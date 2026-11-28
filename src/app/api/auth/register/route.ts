@@ -84,6 +84,8 @@ export async function POST(req: NextRequest) {
       data: {
         id: slug,
         ownerUserId: user.id,
+        plan: "PRUEBA",
+        trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
         brandName,
         companyName,
         primaryColor,

@@ -25,9 +25,10 @@ model User {
 model CompanySettings {
   id                  String   @id @default("default")
   ownerUserId         String   @default("superadmin")
-  active              Boolean  @default(true)
-  plan                String   @default("PRO")
-  suspendedReason     String   @default("")
+  active              Boolean   @default(true)
+  plan                String    @default("PRO") // "PRUEBA" | "BASICO" | "PRO" | "ENTERPRISE"
+  trialEndsAt         DateTime?
+  suspendedReason     String    @default("")
   companyName         String   @default("Esquivel y Alfaro El Caminante S.A")
   brandName           String   @default("Caminante Corporativo")
   primaryColor        String   @default("#1E1046")

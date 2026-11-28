@@ -24,6 +24,8 @@ interface AdminCompanyRow {
   phone: string;
   active: boolean;
   plan: string;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
   suspendedReason: string;
   createdAt: string;
   ownerEmail: string;
@@ -67,7 +69,7 @@ export default function PlatformAdminConsolePage() {
     ownerName: "",
     ownerEmail: "",
     ownerPassword: "",
-    plan: "PRO",
+    plan: "PRUEBA",
     defaultCurrency: "CRC",
   });
 
@@ -167,7 +169,7 @@ export default function PlatformAdminConsolePage() {
 
   const activeCount = companies.filter((c) => c.active).length;
   const suspendedCount = companies.length - activeCount;
-  const proOrEntCount = companies.filter((c) => c.plan === "PRO" || c.plan === "ENTERPRISE").length;
+  const trialCount = companies.filter((c) => c.plan === "PRUEBA").length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -251,8 +253,8 @@ export default function PlatformAdminConsolePage() {
             <div className="text-2xl font-black text-rose-700 mt-1">{suspendedCount}</div>
           </div>
           <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <div className="text-[11px] font-bold text-indigo-600 uppercase">Planes Pro / Enterprise</div>
-            <div className="text-2xl font-black text-indigo-900 mt-1">{proOrEntCount}</div>
+            <div className="text-[11px] font-bold text-amber-600 uppercase">En Modo Prueba</div>
+            <div className="text-2xl font-black text-amber-700 mt-1">{trialCount}</div>
           </div>
         </div>
 
@@ -342,6 +344,7 @@ export default function PlatformAdminConsolePage() {
                   onChange={(e) => setNewCompany({ ...newCompany, plan: e.target.value })}
                   className="px-3 py-2 border border-slate-200 rounded-xl bg-white font-bold"
                 >
+                  <option value="PRUEBA">🧪 Modo Prueba (14 días)</option>
                   <option value="BASICO">Plan BÁSICO</option>
                   <option value="PRO">Plan PRO</option>
                   <option value="ENTERPRISE">Plan ENTERPRISE</option>
@@ -379,6 +382,21 @@ export default function PlatformAdminConsolePage() {
                         <span className="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
                           {c.id}
                         </span>
+                        {c.plan === "PRUEBA" && (
+                          <span
+                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                              c.trialDaysLeft !== null && c.trialDaysLeft !== undefined && c.trialDaysLeft <= 0
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-900"
+                            }`}
+                          >
+                            {c.trialDaysLeft !== null && c.trialDaysLeft !== undefined
+                              ? c.trialDaysLeft <= 0
+                                ? "⏰ PRUEBA VENCIDA"
+                                : `🧪 PRUEBA · ${c.trialDaysLeft} día(s) restantes`
+                              : "🧪 MODO PRUEBA"}
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5">
                         Dueño: <strong>{c.ownerEmail || "Sin dueño propio"}</strong>
@@ -396,22 +414,54 @@ export default function PlatformAdminConsolePage() {
                         value={c.plan}
                         onChange={async (e) => {
                           const plan = e.target.value;
+                          let trialDays: number | undefined;
+                          if (plan === "PRUEBA") {
+                            const rawDays = prompt(`¿Cuántos días de prueba gratuita para "${c.brandName}"?`, "14");
+                            if (rawDays === null) return;
+                            trialDays = Math.max(1, Math.min(90, Number(rawDays) || 14));
+                          }
                           const r = await fetch("/api/admin/companies", {
                             method: "PATCH",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ id: c.id, plan }),
+                            body: JSON.stringify({ id: c.id, plan, ...(trialDays ? { trialDays } : {}) }),
                           });
                           if (r.ok) {
-                            setStatusMsg(`✅ Plan de "${c.brandName}" actualizado a ${plan}.`);
+                            setStatusMsg(
+                              plan === "PRUEBA"
+                                ? `🧪 "${c.brandName}" puesto en Modo Prueba por ${trialDays} días.`
+                                : `✅ Plan de "${c.brandName}" actualizado a ${plan}.`
+                            );
                             loadAll();
                           }
                         }}
                         className="px-2.5 py-1.5 font-bold bg-slate-50 border border-slate-200 rounded-lg"
                       >
+                        <option value="PRUEBA">🧪 Modo Prueba</option>
                         <option value="BASICO">Plan BÁSICO</option>
                         <option value="PRO">Plan PRO</option>
                         <option value="ENTERPRISE">Plan ENTERPRISE</option>
                       </select>
+
+                      {c.plan === "PRUEBA" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const r = await fetch("/api/admin/companies", {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ id: c.id, extendTrialDays: 7 }),
+                            });
+                            if (r.ok) {
+                              setStatusMsg(`⏳ Se extendió la prueba de "${c.brandName}" por +7 días.`);
+                              loadAll();
+                            }
+                          }}
+                          className="px-2.5 py-1.5 font-bold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg"
+                          title="Sumar 7 días extra de prueba gratuita"
+                        >
+                          +7 días
+                        </button>
+                      )}
 
                       {c.ownerUserId === "superadmin" ? (
                         <button

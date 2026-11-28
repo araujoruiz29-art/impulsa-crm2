@@ -1677,6 +1677,7 @@ export default function ConfiguracionPage() {
                         }}
                         className="px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg"
                       >
+                        <option value="PRUEBA">🧪 Modo Prueba (14 días)</option>
                         <option value="BASICO">Plan BÁSICO</option>
                         <option value="PRO">Plan PRO</option>
                         <option value="ENTERPRISE">Plan ENTERPRISE</option>

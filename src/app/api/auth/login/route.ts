@@ -122,19 +122,19 @@ export async function POST(req: NextRequest) {
       if (user.workspaceId) {
         targetWorkspace = await prisma.companySettings.findUnique({
           where: { id: user.workspaceId },
-          select: { id: true, active: true, brandName: true, suspendedReason: true },
+          select: { id: true, active: true, brandName: true, suspendedReason: true, plan: true, trialEndsAt: true },
         });
       }
     } else if (role === "OWNER") {
       targetWorkspace = await prisma.companySettings.findFirst({
         where: { ownerUserId: user.id },
         orderBy: { createdAt: "asc" },
-        select: { id: true, active: true, brandName: true, suspendedReason: true },
+        select: { id: true, active: true, brandName: true, suspendedReason: true, plan: true, trialEndsAt: true },
       });
     } else {
       targetWorkspace = await prisma.companySettings.findFirst({
         orderBy: { createdAt: "asc" },
-        select: { id: true, active: true, brandName: true, suspendedReason: true },
+        select: { id: true, active: true, brandName: true, suspendedReason: true, plan: true, trialEndsAt: true },
       });
     }
 
@@ -144,6 +144,21 @@ export async function POST(req: NextRequest) {
           error: `La cuenta de ${targetWorkspace.brandName} se encuentra temporalmente suspendida.${
             targetWorkspace.suspendedReason ? ` Motivo: ${targetWorkspace.suspendedReason}` : " Contacta a soporte de impulsa CRM."
           }`,
+        },
+        { status: 403 }
+      );
+    }
+
+    if (
+      role !== "SUPERADMIN" &&
+      targetWorkspace &&
+      targetWorkspace.plan === "PRUEBA" &&
+      targetWorkspace.trialEndsAt &&
+      targetWorkspace.trialEndsAt.getTime() < Date.now()
+    ) {
+      return NextResponse.json(
+        {
+          error: `Tu período de prueba gratuita de ${targetWorkspace.brandName} finalizó. Contacta a soporte de impulsa CRM para activar tu plan.`,
         },
         { status: 403 }
       );

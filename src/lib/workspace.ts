@@ -47,9 +47,12 @@ export async function getActiveWorkspaceId(): Promise<string> {
       if (agent?.active && agent.workspaceId) {
         const company = await prisma.companySettings.findUnique({
           where: { id: agent.workspaceId },
-          select: { id: true, active: true },
+          select: { id: true, active: true, plan: true, trialEndsAt: true },
         });
-        if (company?.active) return company.id;
+        const trialExpired =
+          company?.plan === "PRUEBA" &&
+          Boolean(company.trialEndsAt && company.trialEndsAt.getTime() < Date.now());
+        if (company?.active && !trialExpired) return company.id;
       }
       return `__disabled_${session.userId}`;
     }
@@ -58,16 +61,23 @@ export async function getActiveWorkspaceId(): Promise<string> {
       if (requestedId) {
         const owned = await prisma.companySettings.findFirst({
           where: { id: requestedId, ownerUserId: session.userId, active: true },
-          select: { id: true },
+          select: { id: true, plan: true, trialEndsAt: true },
         });
-        if (owned) return owned.id;
+        const trialExpired =
+          owned?.plan === "PRUEBA" &&
+          Boolean(owned.trialEndsAt && owned.trialEndsAt.getTime() < Date.now());
+        if (owned && !trialExpired) return owned.id;
       }
       const firstOwned = await prisma.companySettings.findFirst({
         where: { ownerUserId: session.userId, active: true },
         orderBy: { createdAt: "asc" },
-        select: { id: true },
+        select: { id: true, plan: true, trialEndsAt: true },
       });
-      return firstOwned?.id || `__unowned_${session.userId}`;
+      const firstExpired =
+        firstOwned?.plan === "PRUEBA" &&
+        Boolean(firstOwned.trialEndsAt && firstOwned.trialEndsAt.getTime() < Date.now());
+      if (firstOwned && !firstExpired) return firstOwned.id;
+      return `__unowned_${session.userId}`;
     }
 
     if (requestedId) return requestedId;

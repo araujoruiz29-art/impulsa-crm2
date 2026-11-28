@@ -37,6 +37,11 @@ export async function GET() {
       const owner = c.ownerUserId !== "superadmin" ? userById.get(c.ownerUserId) : null;
       const agentsCount = usersList.filter((u) => u.workspaceId === c.id && u.role === "AGENT").length;
 
+      const trialDaysLeft =
+        c.plan === "PRUEBA" && c.trialEndsAt
+          ? Math.ceil((c.trialEndsAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+          : null;
+
       return {
         id: c.id,
         brandName: c.brandName,
@@ -45,6 +50,8 @@ export async function GET() {
         phone: c.phone || c.whatsapp,
         active: c.active,
         plan: c.plan || "PRO",
+        trialEndsAt: c.trialEndsAt,
+        trialDaysLeft,
         suspendedReason: c.suspendedReason || "",
         createdAt: c.createdAt,
         ownerEmail: owner?.email || (c.ownerUserId === "superadmin" ? "SuperAdmin" : ""),
@@ -152,9 +159,36 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    const updateData: { active?: boolean; plan?: string; suspendedReason?: string } = {};
+    const updateData: {
+      active?: boolean;
+      plan?: string;
+      trialEndsAt?: Date | null;
+      suspendedReason?: string;
+    } = {};
     if (body.active !== undefined) updateData.active = Boolean(body.active);
-    if (typeof body.plan === "string" && body.plan.trim()) updateData.plan = body.plan.trim().toUpperCase();
+    if (typeof body.plan === "string" && body.plan.trim()) {
+      const nextPlan = body.plan.trim().toUpperCase();
+      updateData.plan = nextPlan;
+      if (nextPlan === "PRUEBA") {
+        const days = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
+        updateData.trialEndsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+      } else {
+        updateData.trialEndsAt = null;
+      }
+    }
+    if (body.extendTrialDays !== undefined) {
+      const addDays = Math.max(1, Math.min(90, Number(body.extendTrialDays) || 7));
+      const existing = await prisma.companySettings.findUnique({
+        where: { id },
+        select: { trialEndsAt: true },
+      });
+      const baseMs =
+        existing?.trialEndsAt && existing.trialEndsAt.getTime() > Date.now()
+          ? existing.trialEndsAt.getTime()
+          : Date.now();
+      updateData.plan = "PRUEBA";
+      updateData.trialEndsAt = new Date(baseMs + addDays * 24 * 60 * 60 * 1000);
+    }
     if (body.suspendedReason !== undefined) updateData.suspendedReason = String(body.suspendedReason);
 
     const updated = await prisma.companySettings.update({
@@ -194,9 +228,11 @@ export async function POST(req: NextRequest) {
     const ownerName = String(body.ownerName || "").trim();
     const ownerEmail = String(body.ownerEmail || "").trim().toLowerCase();
     const ownerPassword = String(body.ownerPassword || "");
-    const plan = ["BASICO", "PRO", "ENTERPRISE"].includes(String(body.plan || "").toUpperCase())
+    const plan = ["PRUEBA", "BASICO", "PRO", "ENTERPRISE"].includes(String(body.plan || "").toUpperCase())
       ? String(body.plan).toUpperCase()
-      : "PRO";
+      : "PRUEBA";
+    const trialDays = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
+    const trialEndsAt = plan === "PRUEBA" ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000) : null;
     const defaultCurrency = body.defaultCurrency === "USD" ? "USD" : "CRC";
 
     if (!brandName || !ownerEmail || !ownerEmail.includes("@") || ownerPassword.length < 8) {
@@ -241,6 +277,7 @@ export async function POST(req: NextRequest) {
         brandName,
         companyName: brandName,
         plan,
+        trialEndsAt,
         active: true,
         email: ownerEmail,
         defaultSeller: ownerName || "Asesor",
