@@ -93,6 +93,7 @@ export async function getCompanySettings(explicitWorkspaceId?: string) {
         active: true,
         plan: "PRO",
         trialEndsAt: null,
+        enabledModulesJson: "",
         suspendedReason: "",
         companyName: "Mi Empresa",
         brandName: "Mi Empresa",

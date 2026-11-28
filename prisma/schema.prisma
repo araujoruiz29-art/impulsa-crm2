@@ -28,6 +28,7 @@ model CompanySettings {
   active              Boolean   @default(true)
   plan                String    @default("PRO") // "PRUEBA" | "BASICO" | "PRO" | "ENTERPRISE"
   trialEndsAt         DateTime?
+  enabledModulesJson  String    @default("")    // JSON array of ModuleKey overrides; empty = plan preset
   suspendedReason     String    @default("")
   companyName         String   @default("Esquivel y Alfaro El Caminante S.A")
   brandName           String   @default("Caminante Corporativo")

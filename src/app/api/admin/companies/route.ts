@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/workspace";
 import { hashPassword } from "@/lib/password";
+import { ALL_MODULE_KEYS, normalizePlan, resolveEnabledModules } from "@/lib/plans";
 
 // SuperAdmin-only SaaS companies control panel API (fail-closed)
 export async function GET() {
@@ -49,9 +50,11 @@ export async function GET() {
         email: c.email,
         phone: c.phone || c.whatsapp,
         active: c.active,
-        plan: c.plan || "PRO",
+        plan: normalizePlan(c.plan),
         trialEndsAt: c.trialEndsAt,
         trialDaysLeft,
+        enabledModules: resolveEnabledModules(c.plan, c.enabledModulesJson),
+        hasCustomModules: Boolean((c.enabledModulesJson || "").trim()),
         suspendedReason: c.suspendedReason || "",
         createdAt: c.createdAt,
         ownerEmail: owner?.email || (c.ownerUserId === "superadmin" ? "SuperAdmin" : ""),
@@ -163,18 +166,29 @@ export async function PATCH(req: NextRequest) {
       active?: boolean;
       plan?: string;
       trialEndsAt?: Date | null;
+      enabledModulesJson?: string;
       suspendedReason?: string;
     } = {};
     if (body.active !== undefined) updateData.active = Boolean(body.active);
     if (typeof body.plan === "string" && body.plan.trim()) {
-      const nextPlan = body.plan.trim().toUpperCase();
+      const nextPlan = normalizePlan(body.plan);
       updateData.plan = nextPlan;
+      // Reset custom overrides so switching plan cleanly applies that plan's module preset
+      updateData.enabledModulesJson = "";
       if (nextPlan === "PRUEBA") {
         const days = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
         updateData.trialEndsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
       } else {
         updateData.trialEndsAt = null;
       }
+    }
+    if (Array.isArray(body.enabledModules)) {
+      const validSet = new Set<string>(ALL_MODULE_KEYS);
+      const clean = body.enabledModules.filter((k: unknown): k is string => typeof k === "string" && validSet.has(k));
+      updateData.enabledModulesJson = JSON.stringify(clean);
+    }
+    if (body.resetModulesToPlan === true) {
+      updateData.enabledModulesJson = "";
     }
     if (body.extendTrialDays !== undefined) {
       const addDays = Math.max(1, Math.min(90, Number(body.extendTrialDays) || 7));

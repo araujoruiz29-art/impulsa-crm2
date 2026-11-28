@@ -29,9 +29,11 @@ import {
   Smartphone,
   Volume2,
   VolumeX,
+  Lock,
 } from "lucide-react";
 import { EmberAssistant } from "@/components/EmberAssistant";
 import { WhatsAppSoftphone } from "@/components/WhatsAppSoftphone";
+import { requiredModuleForRoute, type ModuleKey, type PlanCode } from "@/lib/plans";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -74,6 +76,9 @@ interface WorkspaceSummary {
   defaultCurrency: string;
   defaultTaxMode: string;
   defaultSeller: string;
+  plan?: PlanCode;
+  trialDaysLeft?: number | null;
+  enabledModules?: ModuleKey[];
   clientsCount: number;
   quotesCount: number;
 }
@@ -249,6 +254,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const activeWs = workspaces.find((w) => w.id === activeWsId) || workspaces[0];
+  const enabledModules = activeWs?.enabledModules;
+  const requiredMod = requiredModuleForRoute(pathname);
+  const currentRouteLocked = Boolean(
+    requiredMod && enabledModules && !enabledModules.includes(requiredMod.key)
+  );
+  const voipEnabled = !enabledModules || enabledModules.includes("voip");
+  const aiEnabledForPlan = !enabledModules || enabledModules.includes("ai_agent");
   const currentNav =
     ALL_ITEMS.find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href))) ||
     ALL_ITEMS[0];
@@ -375,6 +387,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       ? status.unread
                       : 0;
 
+                  const itemReqMod = requiredModuleForRoute(item.href);
+                  const itemLocked = Boolean(
+                    itemReqMod && enabledModules && !enabledModules.includes(itemReqMod.key)
+                  );
                   return (
                     <Link
                       key={item.href}
@@ -391,6 +407,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition ${
                         active
                           ? "font-bold"
+                          : itemLocked
+                          ? "text-slate-400 font-medium hover:bg-slate-100/60"
                           : "text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900"
                       }`}
                     >
@@ -407,16 +425,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         />
                         <span className="truncate">{item.label}</span>
                       </span>
-                      {badgeCount > 0 && (
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                            "badgeKey" in item && item.badgeKey === "alerts"
-                              ? "bg-rose-600 text-white"
-                              : "bg-indigo-900 text-white"
-                          }`}
-                        >
-                          {badgeCount}
-                        </span>
+                      {itemLocked ? (
+                        <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      ) : (
+                        badgeCount > 0 && (
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                              "badgeKey" in item && item.badgeKey === "alerts"
+                                ? "bg-rose-600 text-white"
+                                : "bg-indigo-900 text-white"
+                            }`}
+                          >
+                            {badgeCount}
+                          </span>
+                        )
                       )}
                     </Link>
                   );
@@ -428,6 +450,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Sidebar Footer: Connection Status + User Profile (Impulsa style) */}
         <div className="p-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+          {activeWs?.plan && (
+            <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-100 text-[10px] font-extrabold text-[#1e1046]">
+              <span>
+                {activeWs.plan === "PRUEBA"
+                  ? "🧪 MODO PRUEBA"
+                  : activeWs.plan === "BASICO"
+                  ? "📦 PLAN BÁSICO"
+                  : activeWs.plan === "PRO"
+                  ? "⚡ PLAN PRO"
+                  : "👑 ENTERPRISE"}
+              </span>
+              {activeWs.plan === "PRUEBA" &&
+                activeWs.trialDaysLeft !== null &&
+                activeWs.trialDaysLeft !== undefined && (
+                  <span className="text-amber-700">{Math.max(0, activeWs.trialDaysLeft)}d</span>
+                )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-1">
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">
               BD Local
@@ -646,7 +686,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 md:p-6 lg:p-7 max-w-[1600px] w-full mx-auto">
-          {children}
+          {currentRouteLocked && requiredMod ? (
+            <div className="max-w-lg mx-auto mt-14 bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-[#1e1046] flex items-center justify-center mx-auto">
+                <Lock className="w-7 h-7" />
+              </div>
+              <h1 className="text-xl font-black text-slate-900">
+                Módulo «{requiredMod.label}» bloqueado en tu plan actual
+              </h1>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {requiredMod.description}
+              </p>
+              <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
+                Plan actual: {activeWs?.plan || "BÁSICO"}
+              </div>
+              <p className="text-xs text-slate-500">
+                Contacta a tu asesor de <strong>impulsa CRM</strong> para activar este módulo o subir a Plan PRO / Enterprise.
+              </p>
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#1e1046] hover:bg-indigo-950 text-white text-xs font-extrabold"
+              >
+                Volver al Resumen
+              </Link>
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
 
@@ -778,10 +844,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Global WhatsApp Business Calling VoIP Softphone (WebRTC) */}
-      <WhatsAppSoftphone />
+      {voipEnabled && <WhatsAppSoftphone />}
 
       {/* Global In-App AI Help Agent: Ember */}
-      <EmberAssistant />
+      {aiEnabledForPlan && <EmberAssistant />}
     </div>
   );
 }

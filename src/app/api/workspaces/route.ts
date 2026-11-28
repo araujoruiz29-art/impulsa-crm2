@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getActiveWorkspaceId, getCurrentSession, requireOwnerOrAdmin, WORKSPACE_COOKIE } from "@/lib/workspace";
+import { normalizePlan, resolveEnabledModules } from "@/lib/plans";
 
 export async function GET() {
   const session = await getCurrentSession();
@@ -26,6 +27,10 @@ export async function GET() {
         prisma.client.count({ where: { workspaceId: c.id } }),
         prisma.quote.count({ where: { workspaceId: c.id } }),
       ]);
+      const trialDaysLeft =
+        c.plan === "PRUEBA" && c.trialEndsAt
+          ? Math.ceil((c.trialEndsAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+          : null;
       return {
         id: c.id,
         brandName: c.brandName,
@@ -36,6 +41,9 @@ export async function GET() {
         defaultCurrency: c.defaultCurrency,
         defaultTaxMode: c.defaultTaxMode,
         defaultSeller: c.defaultSeller,
+        plan: normalizePlan(c.plan),
+        trialDaysLeft,
+        enabledModules: resolveEnabledModules(c.plan, c.enabledModulesJson),
         clientsCount,
         quotesCount,
       };

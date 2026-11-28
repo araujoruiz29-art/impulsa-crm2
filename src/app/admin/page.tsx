@@ -14,7 +14,11 @@ import {
   Trash2,
   Lock,
   UserCheck,
+  SlidersHorizontal,
+  Check,
+  RotateCcw,
 } from "lucide-react";
+import { CRM_MODULES, PLAN_PRESETS, type ModuleKey, type PlanCode } from "@/lib/plans";
 
 interface AdminCompanyRow {
   id: string;
@@ -23,9 +27,11 @@ interface AdminCompanyRow {
   email: string;
   phone: string;
   active: boolean;
-  plan: string;
+  plan: PlanCode;
   trialEndsAt?: string | null;
   trialDaysLeft?: number | null;
+  enabledModules?: ModuleKey[];
+  hasCustomModules?: boolean;
   suspendedReason: string;
   createdAt: string;
   ownerEmail: string;
@@ -63,6 +69,8 @@ export default function PlatformAdminConsolePage() {
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPlanMatrix, setShowPlanMatrix] = useState(true);
+  const [expandedModulesId, setExpandedModulesId] = useState<string | null>(null);
 
   const [newCompany, setNewCompany] = useState({
     brandName: "",
@@ -165,6 +173,46 @@ export default function PlatformAdminConsolePage() {
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
+  };
+
+  const toggleCompanyModule = async (company: AdminCompanyRow, modKey: ModuleKey) => {
+    const current = company.enabledModules || PLAN_PRESETS[company.plan]?.modules || [];
+    const exists = current.includes(modKey);
+    const next = exists ? current.filter((k) => k !== modKey) : [...current, modKey];
+
+    // Optimistic UI update
+    setCompanies((prev) =>
+      prev.map((row) =>
+        row.id === company.id ? { ...row, enabledModules: next, hasCustomModules: true } : row
+      )
+    );
+    const res = await fetch("/api/admin/companies", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: company.id, enabledModules: next }),
+    });
+    if (res.ok) {
+      const modLabel = CRM_MODULES.find((m) => m.key === modKey)?.shortLabel || modKey;
+      setStatusMsg(
+        exists
+          ? `🔒 Módulo «${modLabel}» apagado para "${company.brandName}".`
+          : `✅ Módulo «${modLabel}» encendido para "${company.brandName}".`
+      );
+    } else {
+      loadAll();
+    }
+  };
+
+  const resetCompanyModules = async (company: AdminCompanyRow) => {
+    const res = await fetch("/api/admin/companies", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: company.id, resetModulesToPlan: true }),
+    });
+    if (res.ok) {
+      setStatusMsg(`🔄 Módulos de "${company.brandName}" restaurados al preset de ${PLAN_PRESETS[company.plan].name}.`);
+      loadAll();
+    }
   };
 
   const activeCount = companies.filter((c) => c.active).length;
@@ -299,6 +347,91 @@ export default function PlatformAdminConsolePage() {
         {/* TAB 1: COMPANIES MANAGEMENT */}
         {tab === "companies" && (
           <div className="space-y-5">
+            {/* Visual Plan Comparison Matrix */}
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden text-xs">
+              <button
+                type="button"
+                onClick={() => setShowPlanMatrix(!showPlanMatrix)}
+                className="w-full px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 transition"
+              >
+                <span className="font-extrabold text-[#140A33] text-sm flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-[#0070C0]" />
+                  Diferencias de Acceso por Plan (Prueba · Básico · Pro · Enterprise)
+                </span>
+                <span className="text-[11px] font-bold text-[#0070C0]">
+                  {showPlanMatrix ? "Ocultar tabla" : "Ver tabla de módulos"}
+                </span>
+              </button>
+
+              {showPlanMatrix && (
+                <div className="p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {(["PRUEBA", "BASICO", "PRO", "ENTERPRISE"] as PlanCode[]).map((code) => {
+                      const p = PLAN_PRESETS[code];
+                      return (
+                        <div
+                          key={code}
+                          className={`p-3 rounded-xl border ${
+                            code === "PRUEBA"
+                              ? "bg-amber-50/70 border-amber-200"
+                              : code === "BASICO"
+                              ? "bg-slate-50 border-slate-200"
+                              : code === "PRO"
+                              ? "bg-sky-50/60 border-sky-200"
+                              : "bg-indigo-50/70 border-indigo-200"
+                          }`}
+                        >
+                          <div className="font-black text-slate-900 text-xs">{p.badge}</div>
+                          <div className="text-[11px] font-bold text-[#0070C0] mt-0.5">
+                            {p.modules.length} / {CRM_MODULES.length} módulos activos
+                          </div>
+                          <p className="text-[11px] text-slate-600 mt-1 leading-snug">{p.summary}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <table className="w-full text-[11px]">
+                      <thead className="bg-slate-100 text-slate-600 font-extrabold">
+                        <tr>
+                          <th className="py-2 px-3 text-left">Módulo</th>
+                          <th className="py-2 px-2 text-center">🧪 Prueba</th>
+                          <th className="py-2 px-2 text-center">📦 Básico</th>
+                          <th className="py-2 px-2 text-center">⚡ Pro</th>
+                          <th className="py-2 px-2 text-center">👑 Enterprise</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {CRM_MODULES.map((m) => (
+                          <tr key={m.key} className="hover:bg-slate-50/70">
+                            <td className="py-2 px-3">
+                              <div className="font-bold text-slate-800">{m.label}</div>
+                              <div className="text-[10px] text-slate-500">{m.description}</div>
+                            </td>
+                            {(["PRUEBA", "BASICO", "PRO", "ENTERPRISE"] as PlanCode[]).map((code) => {
+                              const included = PLAN_PRESETS[code].modules.includes(m.key);
+                              return (
+                                <td key={code} className="py-2 px-2 text-center">
+                                  {included ? (
+                                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black">
+                                      ✓
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-300 font-bold">—</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Create new Client Company form */}
             <form
               onSubmit={handleCreateCompany}
@@ -574,6 +707,17 @@ export default function PlatformAdminConsolePage() {
                       🧑‍💼 {c.stats.agentsCount} vendedores
                     </span>
                     <span className="ml-auto flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedModulesId(expandedModulesId === c.id ? null : c.id)
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#140A33] font-extrabold border border-indigo-200"
+                      >
+                        <SlidersHorizontal className="w-3 h-3" />
+                        Módulos ({(c.enabledModules || []).length}/{CRM_MODULES.length})
+                        {c.hasCustomModules ? " · Custom" : ""}
+                      </button>
                       <span className={`px-2 py-0.5 rounded font-bold ${c.connections.whatsapp ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-400"}`}>
                         WA
                       </span>
@@ -588,6 +732,58 @@ export default function PlatformAdminConsolePage() {
                       </span>
                     </span>
                   </div>
+
+                  {/* Interactive Per-Company Module ON/OFF Switches */}
+                  {expandedModulesId === c.id && (
+                    <div className="pt-3 border-t border-slate-200 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-extrabold text-[#140A33]">
+                          🎛️ Encender / Apagar módulos para «{c.brandName}» (efecto inmediato):
+                        </span>
+                        {c.hasCustomModules && (
+                          <button
+                            type="button"
+                            onClick={() => resetCompanyModules(c)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                          >
+                            <RotateCcw className="w-3 h-3" /> Restaurar preset {c.plan}
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                        {CRM_MODULES.map((mod) => {
+                          const isOn = (c.enabledModules || []).includes(mod.key);
+                          return (
+                            <button
+                              key={mod.key}
+                              type="button"
+                              onClick={() => toggleCompanyModule(c, mod.key)}
+                              title={mod.description}
+                              className={`p-2.5 rounded-xl border text-left transition flex items-start justify-between gap-1.5 ${
+                                isOn
+                                  ? "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100/70"
+                                  : "bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="font-extrabold text-[11px] truncate">{mod.shortLabel}</div>
+                                <div className="text-[10px] opacity-80 truncate">
+                                  {isOn ? "Encendido" : "Apagado"}
+                                </div>
+                              </div>
+                              <span
+                                className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-black ${
+                                  isOn ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
+                                }`}
+                              >
+                                {isOn ? <Check className="w-3 h-3" /> : "✕"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
