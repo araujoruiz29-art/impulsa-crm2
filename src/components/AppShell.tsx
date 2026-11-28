@@ -212,6 +212,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isPublicClientPage =
     pathname === "/login" ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
     pathname.startsWith("/proforma/") ||
     pathname.startsWith("/tienda/") ||
     pathname.startsWith("/agendar/");

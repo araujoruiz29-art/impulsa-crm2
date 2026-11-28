@@ -86,10 +86,70 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (id === "default" && body.active === false) {
-      return NextResponse.json(
-        { error: "No puedes suspender la empresa principal del SuperAdmin." },
-        { status: 400 }
-      );
+      const current = await prisma.companySettings.findUnique({
+        where: { id: "default" },
+        select: { ownerUserId: true },
+      });
+      if (!current || current.ownerUserId === "superadmin") {
+        return NextResponse.json(
+          { error: "Asigna primero un dueño propio a esta empresa antes de suspenderla." },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Assign or create a dedicated OWNER user for an existing workspace (e.g. separate El Caminante from SuperAdmin)
+    if (body.assignOwner && typeof body.assignOwner === "object") {
+      const ownerEmail = String(body.assignOwner.email || "").trim().toLowerCase();
+      const ownerName = String(body.assignOwner.name || "").trim();
+      const ownerPassword = String(body.assignOwner.password || "");
+      if (!ownerEmail || !ownerEmail.includes("@") || ownerPassword.length < 8) {
+        return NextResponse.json(
+          { error: "Correo válido y contraseña de mínimo 8 caracteres son obligatorios para el dueño." },
+          { status: 400 }
+        );
+      }
+      const existingOwner = await prisma.user.findUnique({ where: { email: ownerEmail } });
+      let ownerId = existingOwner?.id;
+      if (!existingOwner) {
+        const createdOwner = await prisma.user.create({
+          data: {
+            email: ownerEmail,
+            name: ownerName || ownerEmail.split("@")[0],
+            passwordHash: hashPassword(ownerPassword),
+            role: "OWNER",
+            workspaceId: id,
+            active: true,
+          },
+        });
+        ownerId = createdOwner.id;
+      } else {
+        if (existingOwner.role === "PLATFORM_ADMIN") {
+          return NextResponse.json(
+            { error: "Ese correo pertenece a un Administrador SaaS. Usa un correo distinto para el cliente." },
+            { status: 400 }
+          );
+        }
+        await prisma.user.update({
+          where: { id: existingOwner.id },
+          data: {
+            name: ownerName || existingOwner.name,
+            passwordHash: hashPassword(ownerPassword),
+            role: "OWNER",
+            active: true,
+          },
+        });
+      }
+
+      const reassigned = await prisma.companySettings.update({
+        where: { id },
+        data: { ownerUserId: ownerId! },
+      });
+      return NextResponse.json({
+        ok: true,
+        company: reassigned,
+        message: `✅ Dueño propio (${ownerEmail}) asignado correctamente a "${reassigned.brandName}".`,
+      });
     }
 
     const updateData: { active?: boolean; plan?: string; suspendedReason?: string } = {};
@@ -115,9 +175,101 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({ ok: true, company: updated });
+  return NextResponse.json({ ok: true, company: updated });
   } catch (err) {
     console.error("Admin patch company error:", err);
     return NextResponse.json({ error: "No se pudo actualizar la compañía." }, { status: 500 });
+  }
+}
+
+// POST: Create a new client company + its isolated OWNER user directly from /admin SaaS console
+export async function POST(req: NextRequest) {
+  try {
+    const guard = await requireSuperAdmin();
+    if (!guard.ok) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
+    }
+    const body = await req.json();
+    const brandName = String(body.brandName || "").trim();
+    const ownerName = String(body.ownerName || "").trim();
+    const ownerEmail = String(body.ownerEmail || "").trim().toLowerCase();
+    const ownerPassword = String(body.ownerPassword || "");
+    const plan = ["BASICO", "PRO", "ENTERPRISE"].includes(String(body.plan || "").toUpperCase())
+      ? String(body.plan).toUpperCase()
+      : "PRO";
+    const defaultCurrency = body.defaultCurrency === "USD" ? "USD" : "CRC";
+
+    if (!brandName || !ownerEmail || !ownerEmail.includes("@") || ownerPassword.length < 8) {
+      return NextResponse.json(
+        { error: "Completa nombre de empresa, correo del dueño y contraseña de al menos 8 caracteres." },
+        { status: 400 }
+      );
+    }
+
+    const dup = await prisma.user.findUnique({ where: { email: ownerEmail } });
+    if (dup) {
+      return NextResponse.json({ error: "Ya existe un usuario registrado con ese correo." }, { status: 409 });
+    }
+
+    const slug =
+      "ws_" +
+      brandName
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "")
+        .slice(0, 22) +
+      "_" +
+      Date.now().toString().slice(-4);
+
+    const user = await prisma.user.create({
+      data: {
+        email: ownerEmail,
+        name: ownerName || brandName,
+        passwordHash: hashPassword(ownerPassword),
+        role: "OWNER",
+        workspaceId: slug,
+        active: true,
+      },
+    });
+
+    const company = await prisma.companySettings.create({
+      data: {
+        id: slug,
+        ownerUserId: user.id,
+        brandName,
+        companyName: brandName,
+        plan,
+        active: true,
+        email: ownerEmail,
+        defaultSeller: ownerName || "Asesor",
+        defaultCurrency,
+        defaultTaxMode: "IVA_INCLUIDO",
+        nextQuoteNumber: 1001,
+        footerMotto: `Gracias por preferir a ${brandName}`,
+        logoPath: "",
+        bankAccountsJson: "[]",
+      },
+    });
+
+    await prisma.integrationSettings.create({
+      data: {
+        id: slug,
+        smtpFromName: brandName,
+        smtpFromEmail: ownerEmail,
+        metaVerifyToken: `${slug}_verify_${Date.now().toString().slice(-4)}`,
+        aiSystemPrompt: `Eres el asistente comercial de ${brandName}. Responde con amabilidad, califica al cliente y avisa al vendedor cuando esté listo para comprar.`,
+        aiKnowledgeBase: `Empresa: ${brandName}\nMoneda: ${defaultCurrency}`,
+      },
+    });
+
+    return NextResponse.json(
+      { ok: true, company, ownerEmail: user.email, message: `✅ Empresa "${brandName}" creada y aislada para ${user.email}.` },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("Admin create company error:", err);
+    return NextResponse.json({ error: "No se pudo crear la empresa." }, { status: 500 });
   }
 }

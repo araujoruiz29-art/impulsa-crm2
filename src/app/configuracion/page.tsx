@@ -1605,13 +1605,21 @@ export default function ConfiguracionPage() {
                   Control centralizado de todas las empresas en impulsa CRM: planes, conexiones activas, uso real y botón para suspender o reactivar accesos por suscripción.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={loadAdminCompanies}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Actualizar lista
-              </button>
+              <div className="flex items-center gap-2">
+                <a
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#140A33] hover:bg-indigo-950 text-white text-xs font-bold rounded-xl"
+                >
+                  🛡️ Abrir Consola SaaS (/admin)
+                </a>
+                <button
+                  type="button"
+                  onClick={loadAdminCompanies}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Actualizar lista
+                </button>
+              </div>
             </div>
 
             <div className="space-y-3">

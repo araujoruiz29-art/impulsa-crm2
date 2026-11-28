@@ -2,7 +2,7 @@
 
 export const SESSION_COOKIE = "impulsa_session";
 
-export type SessionRole = "SUPERADMIN" | "OWNER" | "AGENT";
+export type SessionRole = "SUPERADMIN" | "PLATFORM_ADMIN" | "OWNER" | "AGENT";
 
 export interface AuthSession {
   userId: string;
@@ -14,6 +14,8 @@ export function getAuthConfig() {
   return {
     adminEmail: (process.env.CRM_ADMIN_EMAIL || "ventas@elcaminantecr.com").trim().toLowerCase(),
     adminPassword: process.env.CRM_ADMIN_PASSWORD || "Caminante2026!",
+    platformAdminEmail: (process.env.CRM_PLATFORM_ADMIN_EMAIL || "").trim().toLowerCase(),
+    platformAdminPassword: process.env.CRM_PLATFORM_ADMIN_PASSWORD || "",
     secret: process.env.CRM_AUTH_SECRET || "impulsa-crm-local-secret-change-in-prod-2026",
   };
 }
@@ -57,7 +59,13 @@ export async function verifySessionToken(token: string | undefined): Promise<Aut
     const exp = Number(expStr);
     if (!userId || !email || !Number.isFinite(exp) || Date.now() > exp) return null;
     const role: SessionRole =
-      roleRaw === "SUPERADMIN" ? "SUPERADMIN" : roleRaw === "AGENT" ? "AGENT" : "OWNER";
+      roleRaw === "SUPERADMIN"
+        ? "SUPERADMIN"
+        : roleRaw === "PLATFORM_ADMIN"
+        ? "PLATFORM_ADMIN"
+        : roleRaw === "AGENT"
+        ? "AGENT"
+        : "OWNER";
     const expected = await hmacSign(`${userId}|${email}|${role}|${expStr}`, secret);
     if (sig.length !== expected.length) return null;
     let diff = 0;

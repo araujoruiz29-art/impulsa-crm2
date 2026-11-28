@@ -104,6 +104,8 @@ export function EmberAssistant() {
 
   if (
     pathname === "/login" ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
     pathname.startsWith("/proforma/") ||
     pathname.startsWith("/tienda/") ||
     pathname.startsWith("/agendar/")

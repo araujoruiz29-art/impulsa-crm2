@@ -34,6 +34,11 @@ export async function getActiveWorkspaceId(): Promise<string> {
       return "__unauthenticated";
     }
 
+    if (session.role === "PLATFORM_ADMIN") {
+      // Strict zero-access: Platform Admin manages SaaS subscriptions only and NEVER accesses tenant operational data
+      return "__platform_admin";
+    }
+
     if (session.role === "AGENT") {
       const agent = await prisma.user.findUnique({
         where: { id: session.userId },
@@ -88,6 +93,13 @@ export async function requireOwnerOrAdmin(): Promise<
     }
     return { ok: false, status: 401, error: "Sesión requerida. Inicia sesión nuevamente." };
   }
+  if (session.role === "PLATFORM_ADMIN") {
+    return {
+      ok: false,
+      status: 403,
+      error: "El Administrador SaaS no tiene acceso a los datos privados de las empresas.",
+    };
+  }
   if (session.role === "AGENT") {
     return {
       ok: false,
@@ -112,8 +124,8 @@ export async function requireSuperAdmin(): Promise<
     }
     return { ok: false, status: 401, error: "No autorizado." };
   }
-  if (session.role !== "SUPERADMIN") {
-    return { ok: false, status: 403, error: "Solo el SuperAdmin puede gestionar compañías." };
+  if (session.role !== "SUPERADMIN" && session.role !== "PLATFORM_ADMIN") {
+    return { ok: false, status: 403, error: "Solo el Administrador SaaS puede gestionar compañías." };
   }
   return { ok: true, session };
 }

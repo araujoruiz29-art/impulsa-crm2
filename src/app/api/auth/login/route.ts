@@ -32,6 +32,26 @@ export async function POST(req: NextRequest) {
       !req.url.includes("localhost") &&
       !req.url.includes("127.0.0.1");
 
+    // 0. Check dedicated env-based Platform Admin credentials (zero access to tenant data)
+    if (
+      cfg.platformAdminEmail &&
+      cfg.platformAdminPassword &&
+      timingSafeEqualStr(email, cfg.platformAdminEmail) &&
+      timingSafeEqualStr(password, cfg.platformAdminPassword)
+    ) {
+      const token = await createSessionToken(email, "platform_admin", "PLATFORM_ADMIN");
+      const res = NextResponse.json({ ok: true, email, role: "PLATFORM_ADMIN" });
+      res.cookies.set(SESSION_COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isProd,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 14,
+      });
+      res.cookies.delete(WORKSPACE_COOKIE);
+      return res;
+    }
+
     // 1. Check SuperAdmin credentials (constant-time compare)
     if (timingSafeEqualStr(email, cfg.adminEmail) && timingSafeEqualStr(password, cfg.adminPassword)) {
       const token = await createSessionToken(email, "superadmin", "SUPERADMIN");
@@ -70,7 +90,32 @@ export async function POST(req: NextRequest) {
     }
 
     const role: SessionRole =
-      user.role === "SUPERADMIN" ? "SUPERADMIN" : user.role === "AGENT" ? "AGENT" : "OWNER";
+      user.role === "SUPERADMIN"
+        ? "SUPERADMIN"
+        : user.role === "PLATFORM_ADMIN"
+        ? "PLATFORM_ADMIN"
+        : user.role === "AGENT"
+        ? "AGENT"
+        : "OWNER";
+
+    if (role === "PLATFORM_ADMIN") {
+      const token = await createSessionToken(user.email, user.id, "PLATFORM_ADMIN");
+      const res = NextResponse.json({
+        ok: true,
+        email: user.email,
+        name: user.name,
+        role: "PLATFORM_ADMIN",
+      });
+      res.cookies.set(SESSION_COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isProd,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 14,
+      });
+      res.cookies.delete(WORKSPACE_COOKIE);
+      return res;
+    }
 
     let targetWorkspace = null;
     if (role === "AGENT") {

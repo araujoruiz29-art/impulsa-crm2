@@ -60,6 +60,33 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Strict zero-data-access isolation for PLATFORM_ADMIN: only /admin and /api/admin/* + /api/auth/*
+  if (session.role === "PLATFORM_ADMIN") {
+    const allowedForPlatformAdmin =
+      pathname === "/admin" ||
+      pathname.startsWith("/admin/") ||
+      pathname.startsWith("/api/admin/") ||
+      pathname.startsWith("/api/auth/");
+    if (!allowedForPlatformAdmin) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { error: "Acceso restringido: el Administrador SaaS no puede ver datos privados de empresas." },
+          { status: 403 }
+        );
+      }
+      return NextResponse.redirect(new URL("/admin", req.url));
+    }
+  }
+
+  // Block non-admins from /admin page
+  if (
+    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+    session.role !== "SUPERADMIN" &&
+    session.role !== "PLATFORM_ADMIN"
+  ) {
+    return NextResponse.redirect(new URL("/", req.url));
+  }
+
   return NextResponse.next();
 }
 

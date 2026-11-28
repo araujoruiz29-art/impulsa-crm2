@@ -39,6 +39,11 @@ function LoginFormInner() {
       if (!res.ok) {
         setError(data.error || "No se pudo completar el acceso.");
       } else {
+        if (data.role === "PLATFORM_ADMIN") {
+          router.push("/admin");
+          router.refresh();
+          return;
+        }
         const nextPath = searchParams.get("next") || "/";
         router.push(mode === "register" ? "/" : nextPath.startsWith("/") ? nextPath : "/");
         router.refresh();
