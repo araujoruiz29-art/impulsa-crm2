@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCompanySettings, getIntegrationSettings, prisma } from "@/lib/prisma";
 import { getActiveWorkspaceId } from "@/lib/workspace";
+import { resolveEnabledModules } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -100,11 +101,16 @@ export async function GET() {
       where: { workspaceId, active: true, smtpPass: { not: "" } },
     });
 
+    const enabledModules = resolveEnabledModules(company.plan, company.enabledModulesJson);
+    const hotelMode = enabledModules.includes("hotel_mode");
+
     const connections = {
       whatsappConnected: Boolean(integrations.metaAccessToken && integrations.metaPhoneNumberId),
       emailConnected: Boolean((integrations.smtpHost && integrations.smtpUser && integrations.smtpPass) || emailAccountsConfigured > 0),
       aiConnected: Boolean(integrations.aiApiKey),
       companyName: company.brandName,
+      hotelMode,
+      currency: company.defaultCurrency || "CRC",
     };
 
     const onboardingSteps = [

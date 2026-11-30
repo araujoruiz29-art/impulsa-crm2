@@ -30,9 +30,16 @@ import {
   Volume2,
   VolumeX,
   Lock,
+  BedDouble,
+  CalendarCheck2,
+  ExternalLink,
+  Globe,
+  Sparkles,
+  Star,
 } from "lucide-react";
 import { EmberAssistant } from "@/components/EmberAssistant";
 import { WhatsAppSoftphone } from "@/components/WhatsAppSoftphone";
+import { StaySuiteLogo } from "@/components/StaySuiteLogo";
 import { requiredModuleForRoute, type ModuleKey, type PlanCode } from "@/lib/plans";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -115,6 +122,28 @@ const NAV_GROUPS = [
 ];
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+const HOTEL_GROUP_TITLES: Record<string, string> = {
+  "TU ESPACIO": "RECEPCIÓN Y RESERVAS",
+  "CATÁLOGO Y PROFORMAS": "HABITACIONES Y VOUCHERS",
+  "IA Y SISTEMA": "EMBER AI Y CANALES",
+};
+
+const HOTEL_NAV_OVERRIDES: Record<string, { label: string; icon?: typeof LayoutDashboard }> = {
+  "/": { label: "Dashboard ROI Hotel" },
+  "/bandeja": { label: "Bandeja Omnicanal" },
+  "/avisos": { label: "Alertas de Recepción" },
+  "/embudo": { label: "CRM Reservas" },
+  "/clientes": { label: "Huéspedes y Viajeros" },
+  "/agenda": { label: "Calendario & Citas" },
+  "/cotizaciones": { label: "Reservas & Vouchers", icon: CalendarCheck2 },
+  "/catalogo": { label: "Habitaciones y Tarifas", icon: BedDouble },
+  "/conocimiento": { label: "AI Data Hub (Hotel)" },
+  "/campanas": { label: "Campañas WhatsApp" },
+  "/automatizaciones": { label: "Automatizaciones 24/7" },
+  "/configuracion": { label: "Ember AI & Canales" },
+  "/manual": { label: "Guía del Hotel" },
+};
 
 const COLOR_PRESETS = [
   { name: "Índigo Impulsa", value: "#1E1046" },
@@ -255,6 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const activeWs = workspaces.find((w) => w.id === activeWsId) || workspaces[0];
   const enabledModules = activeWs?.enabledModules;
+  const isHotelMode = Boolean(enabledModules?.includes("hotel_mode"));
   const requiredMod = requiredModuleForRoute(pathname);
   const currentRouteLocked = Boolean(
     requiredMod && enabledModules && !enabledModules.includes(requiredMod.key)
@@ -264,6 +294,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const currentNav =
     ALL_ITEMS.find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href))) ||
     ALL_ITEMS[0];
+  const currentNavLabel =
+    (isHotelMode && HOTEL_NAV_OVERRIDES[currentNav.href]?.label) || currentNav.label;
 
   const switchWorkspace = async (workspaceId: string) => {
     setSwitcherOpen(false);
@@ -318,42 +350,84 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      {/* Left Sidebar (Impulsa clean white layout) */}
+      {/* Left Sidebar (Impulsa clean white layout OR StaySuite dark hospitality theme) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/90 flex flex-col transition-transform lg:translate-x-0 lg:static ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 w-64 flex flex-col transition-transform lg:translate-x-0 lg:static ${
+          isHotelMode
+            ? "bg-slate-950 text-slate-200 border-r border-white/10"
+            : "bg-white border-r border-slate-200/90"
+        } ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
-        {/* Exact Impulsa CRM Brand Header */}
-        <div className="px-4 pt-5 pb-4 border-b border-slate-100 relative flex items-center justify-center">
-          <Link
-            href="/"
-            className="flex flex-col items-center justify-center gap-1 text-[#22115d] select-none"
-            onClick={() => setMobileOpen(false)}
-            aria-label="impulsa CRM"
-          >
-            <img
-              src="/brand/impulsa-symbol.svg"
-              alt=""
-              width={52}
-              height={52}
-              className="w-[52px] h-[52px] object-contain block"
-            />
-            <span className="flex flex-col items-center font-bold text-[26px] leading-[1.08] tracking-[-0.9px] text-[#22115d]">
-              impulsa
-              <small className="text-[9px] font-semibold tracking-[4px] leading-none text-[#22115d] mt-1.5 ml-1 uppercase">
-                CRM
-              </small>
-            </span>
-          </Link>
-          <button
-            className="lg:hidden absolute right-3 top-3 p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Cerrar menú"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        {/* Brand Header: StaySuite Luxury Emblem vs Impulsa CRM */}
+        {isHotelMode ? (
+          <>
+            <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
+              <Link href="/" onClick={() => setMobileOpen(false)} aria-label="STAY SUITE CRM-AI">
+                <StaySuiteLogo size="sm" variant="light" showTagline />
+              </Link>
+              <button
+                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Cerrar menú"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="px-3.5 py-3 border-b border-white/10">
+              <div className="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-cyan-300 font-bold">
+                  <span className="flex items-center gap-1">
+                    <Building2 className="w-3 h-3" /> Propiedad Activa
+                  </span>
+                  <span className="flex items-center text-amber-300">
+                    <Star className="w-2.5 h-2.5 fill-amber-300 mr-0.5" />
+                    Hotel
+                  </span>
+                </div>
+                <div className="text-xs font-extrabold text-white truncate">
+                  {activeWs?.brandName || "Hotel"}
+                </div>
+                <div className="flex items-center justify-between text-[10px] pt-0.5">
+                  <span className="text-slate-400 flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    Ember AI 24/7
+                  </span>
+                  <span className="text-[#C8B595] font-bold">0% Comisión OTA</span>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="px-4 pt-5 pb-4 border-b border-slate-100 relative flex items-center justify-center">
+            <Link
+              href="/"
+              className="flex flex-col items-center justify-center gap-1 text-[#22115d] select-none"
+              onClick={() => setMobileOpen(false)}
+              aria-label="impulsa CRM"
+            >
+              <img
+                src="/brand/impulsa-symbol.svg"
+                alt=""
+                width={52}
+                height={52}
+                className="w-[52px] h-[52px] object-contain block"
+              />
+              <span className="flex flex-col items-center font-bold text-[26px] leading-[1.08] tracking-[-0.9px] text-[#22115d]">
+                impulsa
+                <small className="text-[9px] font-semibold tracking-[4px] leading-none text-[#22115d] mt-1.5 ml-1 uppercase">
+                  CRM
+                </small>
+              </span>
+            </Link>
+            <button
+              className="lg:hidden absolute right-3 top-3 p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Cerrar menú"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        )}
 
         {/* Sidebar Search */}
         <div className="px-3.5 pt-3 pb-1">
@@ -362,8 +436,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <input
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
-              placeholder="Buscar contacto o proforma..."
-              className="w-full pl-8 pr-2.5 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-900/15"
+              placeholder={isHotelMode ? "Buscar huésped o reserva..." : "Buscar contacto o proforma..."}
+              className={`w-full pl-8 pr-2.5 py-2 text-xs rounded-xl focus:outline-none focus:ring-2 ${
+                isHotelMode
+                  ? "bg-slate-900 border border-white/15 text-white placeholder:text-slate-400 focus:ring-cyan-400/40"
+                  : "bg-slate-50 border border-slate-200/80 focus:ring-indigo-900/15"
+              }`}
             />
           </form>
         </div>
@@ -372,12 +450,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="flex-1 px-3 py-2 space-y-4 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
-              <div className="px-3 mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                {group.title}
+              <div
+                className={`px-3 mb-1.5 text-[10px] font-bold tracking-wider uppercase ${
+                  isHotelMode ? "text-[#C8B595]/80" : "text-slate-400"
+                }`}
+              >
+                {isHotelMode ? HOTEL_GROUP_TITLES[group.title] || group.title : group.title}
               </div>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
-                  const Icon = item.icon;
+                  const hotelOverride = isHotelMode ? HOTEL_NAV_OVERRIDES[item.href] : undefined;
+                  const Icon = hotelOverride?.icon || item.icon;
+                  const itemLabel = hotelOverride?.label || item.label;
                   const active =
                     item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
                   const badgeCount =
@@ -397,7 +481,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       style={
-                        active
+                        !isHotelMode && active
                           ? {
                               backgroundColor: "var(--brand-soft)",
                               color: "var(--brand-primary)",
@@ -405,7 +489,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           : undefined
                       }
                       className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition ${
-                        active
+                        isHotelMode
+                          ? active
+                            ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold shadow-md shadow-indigo-900/40"
+                            : itemLocked
+                            ? "text-slate-500 font-medium hover:bg-white/5"
+                            : "text-slate-300 font-medium hover:bg-white/10 hover:text-white"
+                          : active
                           ? "font-bold"
                           : itemLocked
                           ? "text-slate-400 font-medium hover:bg-slate-100/60"
@@ -416,14 +506,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Icon
                           className="w-4 h-4 shrink-0"
                           style={
-                            active
+                            isHotelMode
+                              ? active
+                                ? { color: "#ffffff" }
+                                : "badgeKey" in item && item.badgeKey === "alerts" && badgeCount > 0
+                                ? { color: "#fb7185" }
+                                : { color: "#94a3b8" }
+                              : active
                               ? { color: "var(--brand-primary)" }
                               : "badgeKey" in item && item.badgeKey === "alerts" && badgeCount > 0
                               ? { color: "#e11d48" }
                               : { color: "#94a3b8" }
                           }
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{itemLabel}</span>
                       </span>
                       {itemLocked ? (
                         <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -433,6 +529,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                               "badgeKey" in item && item.badgeKey === "alerts"
                                 ? "bg-rose-600 text-white"
+                                : isHotelMode
+                                ? "bg-cyan-400 text-slate-950"
                                 : "bg-indigo-900 text-white"
                             }`}
                           >
@@ -448,10 +546,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        {/* Sidebar Footer: Connection Status + User Profile (Impulsa style) */}
-        <div className="p-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+        {/* Sidebar Footer: Connection Status + User Profile */}
+        <div
+          className={`p-3.5 border-t space-y-2.5 ${
+            isHotelMode
+              ? "border-white/10 bg-slate-950"
+              : "border-slate-100 bg-slate-50/70"
+          }`}
+        >
+          {isHotelMode && (
+            <div className="space-y-1.5">
+              <a
+                href={`/tienda/${encodeURIComponent(activeWsId)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 px-3 py-2 text-[11px] font-bold text-amber-200 transition"
+              >
+                <span className="flex items-center gap-2">
+                  <Globe className="w-3.5 h-3.5 text-amber-300" />
+                  Catálogo / Web del Hotel
+                </span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href={`/agendar/${encodeURIComponent(activeWsId)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 px-3 py-2 text-[11px] font-bold text-cyan-200 transition"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+                  Reservas / Citas Directas
+                </span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          )}
           {activeWs?.plan && (
-            <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-100 text-[10px] font-extrabold text-[#1e1046]">
+            <div
+              className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-[10px] font-extrabold ${
+                isHotelMode
+                  ? "bg-white/5 border-[#C8B595]/30 text-[#FFF6ED]"
+                  : "bg-indigo-50/80 border-indigo-100 text-[#1e1046]"
+              }`}
+            >
               <span>
                 {activeWs.plan === "PRUEBA"
                   ? "🧪 MODO PRUEBA"
@@ -464,19 +602,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {activeWs.plan === "PRUEBA" &&
                 activeWs.trialDaysLeft !== null &&
                 activeWs.trialDaysLeft !== undefined && (
-                  <span className="text-amber-700">{Math.max(0, activeWs.trialDaysLeft)}d</span>
+                  <span className={isHotelMode ? "text-amber-300" : "text-amber-700"}>
+                    {Math.max(0, activeWs.trialDaysLeft)}d
+                  </span>
                 )}
             </div>
           )}
           <div className="flex flex-wrap gap-1">
-            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">
-              BD Local
+            <span
+              className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
+                isHotelMode ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-800"
+              }`}
+            >
+              Nube PG
             </span>
             <Link
               href="/configuracion"
               className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
                 status.whatsappConnected
-                  ? "bg-emerald-100 text-emerald-800"
+                  ? isHotelMode
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-emerald-100 text-emerald-800"
+                  : isHotelMode
+                  ? "bg-amber-500/20 text-amber-200"
                   : "bg-amber-100 text-amber-800"
               }`}
             >
@@ -486,7 +634,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/configuracion"
               className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
                 status.emailConnected
-                  ? "bg-emerald-100 text-emerald-800"
+                  ? isHotelMode
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-emerald-100 text-emerald-800"
+                  : isHotelMode
+                  ? "bg-amber-500/20 text-amber-200"
                   : "bg-amber-100 text-amber-800"
               }`}
             >
@@ -496,7 +648,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/configuracion"
               className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
                 status.aiConnected
-                  ? "bg-purple-100 text-purple-800"
+                  ? isHotelMode
+                    ? "bg-violet-500/25 text-violet-200"
+                    : "bg-purple-100 text-purple-800"
+                  : isHotelMode
+                  ? "bg-white/10 text-slate-300"
                   : "bg-slate-200 text-slate-700"
               }`}
             >
@@ -508,16 +664,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-                style={{ backgroundColor: "var(--brand-primary)" }}
+                style={{ backgroundColor: isHotelMode ? "#4F46E5" : "var(--brand-primary)" }}
               >
                 {initials}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800 truncate">
-                  {activeWs?.defaultSeller || "Jelsing R."}
+                <div className={`text-xs font-bold truncate ${isHotelMode ? "text-white" : "text-slate-800"}`}>
+                  {activeWs?.defaultSeller || "Recepción"}
                 </div>
-                <div className="text-[10px] text-slate-500 truncate">
-                  {activeWs?.defaultCurrency === "USD" ? "$ USD" : "₡ Colones · IVA 13%"}
+                <div className={`text-[10px] truncate ${isHotelMode ? "text-slate-400" : "text-slate-500"}`}>
+                  {activeWs?.defaultCurrency === "USD" ? "$ USD · IVA 13%" : "₡ Colones · IVA 13%"}
                 </div>
               </div>
             </div>
@@ -526,7 +682,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 await fetch("/api/auth/logout", { method: "POST" });
                 window.location.href = "/login";
               }}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+              className={`p-1.5 rounded-lg transition ${
+                isHotelMode
+                  ? "text-slate-400 hover:text-rose-300 hover:bg-rose-500/20"
+                  : "text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+              }`}
               title="Cerrar sesión"
             >
               <LogOut className="w-4 h-4" />
@@ -535,7 +695,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Area with Impulsa Top Header Bar */}
+      {/* Main Content Area with Top Header Bar */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/90 px-4 md:px-6 h-14 flex items-center justify-between gap-3">
           {/* Left: Mobile Menu + Breadcrumb */}
@@ -548,11 +708,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
-              <span className="hidden sm:inline font-medium">Espacio de trabajo</span>
+              <span className="hidden sm:inline font-medium">
+                {isHotelMode ? "Propiedad Hotelera" : "Espacio de trabajo"}
+              </span>
               <span className="hidden sm:inline">/</span>
               <span className="font-bold text-slate-800 text-sm truncate">
-                {currentNav?.label || "Resumen"}
+                {currentNavLabel}
               </span>
+              {isHotelMode && (
+                <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950 text-[#C8B595] text-[10px] font-black tracking-wide">
+                  🏨 STAYSUITE
+                </span>
+              )}
             </div>
           </div>
 

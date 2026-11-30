@@ -17,6 +17,8 @@ import {
   RefreshCw,
   BellRing,
   AlertTriangle,
+  BadgePercent,
+  Wallet,
 } from "lucide-react";
 import { CLIENT_STAGES, formatDateCR, formatMoney, QUOTE_STATUSES } from "@/lib/format";
 
@@ -49,6 +51,8 @@ interface DashboardData {
     whatsappConnected?: boolean;
     emailConnected?: boolean;
     aiConnected?: boolean;
+    hotelMode?: boolean;
+    currency?: string;
   };
   byStage: Record<string, { count: number; value: number }>;
   bySource: Record<string, number>;
@@ -124,23 +128,37 @@ export default function DashboardPage() {
   if (loading && !data) {
     return (
       <div className="flex items-center justify-center h-64 text-slate-500">
-        Cargando tablero de Caminante Corporativo...
+        Cargando tablero en tiempo real...
       </div>
     );
   }
 
   const k = data?.kpis;
+  const isHotelMode = Boolean(data?.connections?.hotelMode);
+  const currency = data?.connections?.currency || "CRC";
+  const otaSavedConfirmed = Math.round((k?.wonTotal || 0) * 0.18);
+  const otaSavedPipeline = Math.round((k?.quotesSentTotal || 0) * 0.18);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          {isHotelMode && (
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">
+              <Sparkles className="w-3.5 h-3.5" />
+              Panel de Rendimiento de Reservas Directas · StaySuite
+            </div>
+          )}
           <h1 className="text-2xl font-bold text-slate-900">
-            Tablero Comercial · {data?.connections?.companyName || "Mi Empresa"}
+            {isHotelMode
+              ? data?.connections?.companyName || "Mi Hotel"
+              : `Tablero Comercial · ${data?.connections?.companyName || "Mi Empresa"}`}
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Resumen en tiempo real de clientes, proformas PDF, WhatsApp, correos y automatizaciones.
+            {isHotelMode
+              ? "Resumen en tiempo real de reservas directas, ahorro frente al 18% de comisión OTA, bandeja omnicanal y Ember AI 24/7."
+              : "Resumen en tiempo real de clientes, proformas PDF, WhatsApp, correos y automatizaciones."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -153,91 +171,169 @@ export default function DashboardPage() {
           </button>
           <Link
             href="/bandeja"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl shadow-sm ${
+              isHotelMode
+                ? "bg-white border border-slate-200 text-slate-800 hover:bg-slate-50"
+                : "bg-emerald-600 hover:bg-emerald-700 text-white"
+            }`}
           >
-            <MessageSquare className="w-4 h-4" />
+            <MessageSquare className={`w-4 h-4 ${isHotelMode ? "text-indigo-600" : ""}`} />
             Bandeja ({k?.unreadMessages || 0})
           </Link>
           <Link
             href="/cotizaciones?new=1"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-[#0070C0] hover:bg-[#005a9e] text-white rounded-xl shadow-sm"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white rounded-xl shadow-sm ${
+              isHotelMode
+                ? "bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 shadow-indigo-500/20"
+                : "bg-[#0070C0] hover:bg-[#005a9e]"
+            }`}
           >
             <Plus className="w-4 h-4" />
-            Nueva Proforma
+            {isHotelMode ? "Nueva Reserva / Voucher" : "Nueva Proforma"}
           </Link>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Embudo Activo
-            </span>
-            <div className="p-2 bg-sky-50 text-[#0070C0] rounded-xl">
-              <TrendingUp className="w-4 h-4" />
+      {isHotelMode ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 p-5 text-white shadow-lg shadow-indigo-600/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-indigo-100">
+                Ventas Directas Confirmadas
+              </span>
+              <Wallet className="w-5 h-5 text-cyan-300" />
+            </div>
+            <div className="text-2xl font-extrabold mt-2.5">
+              {formatMoney(k?.wonTotal || 0, currency)}
+            </div>
+            <div className="text-xs text-cyan-200 mt-1.5">
+              {k?.quotesCount || 0} reservas/cotizaciones · {formatMoney(k?.quotesSentTotal || 0, currency)} en seguimiento
             </div>
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">
-            {formatMoney(k?.openPipelineValue || 0)}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {k?.totalClients || 0} clientes en base de datos
-          </div>
-        </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Proformas en Seguimiento
-            </span>
-            <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
-              <FileText className="w-4 h-4" />
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">
+                Comisiones OTA Ahorradas (18%)
+              </span>
+              <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                <BadgePercent className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-extrabold text-emerald-600 mt-2.5">
+              {formatMoney(otaSavedConfirmed, currency)}
+            </div>
+            <div className="text-xs text-slate-500 mt-1.5">
+              +{formatMoney(otaSavedPipeline, currency)} ahorro potencial en cotizaciones
             </div>
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">
-            {formatMoney(k?.quotesSentTotal || 0)}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {k?.quotesCount || 0} proformas emitidas · Ganadas: {formatMoney(k?.wonTotal || 0)}
-          </div>
-        </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Mensajes Sin Leer
-            </span>
-            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
-              <MessageSquare className="w-4 h-4" />
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">
+                Bandeja Omnicanal Sin Leer
+              </span>
+              <div className="p-2 bg-cyan-50 text-cyan-600 rounded-xl">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-extrabold text-slate-900 mt-2.5">
+              {k?.unreadMessages || 0}
+            </div>
+            <div className="text-xs text-slate-500 mt-1.5">
+              {k?.totalClients || 0} huéspedes registrados · WhatsApp, IG, Email
             </div>
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">
-            {k?.unreadMessages || 0}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            WhatsApp, Correo Corporativo y Meta
-          </div>
-        </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Automatización e IA
-            </span>
-            <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
-              <Bot className="w-4 h-4" />
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">
+                Automatización Ember AI 24/7
+              </span>
+              <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                <Bot className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-extrabold text-slate-900 mt-2.5">
+              {k?.activeRulesCount || 0} flujos activos
+            </div>
+            <div className="text-xs text-slate-500 mt-1.5">
+              {k?.productsCount || 0} habitaciones/tarifas · {k?.knowledgeCount || 0} guías AI Hub
             </div>
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">
-            {k?.activeRulesCount || 0} reglas activas
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Embudo Activo
+              </span>
+              <div className="p-2 bg-sky-50 text-[#0070C0] rounded-xl">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-2">
+              {formatMoney(k?.openPipelineValue || 0, currency)}
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              {k?.totalClients || 0} clientes en base de datos
+            </div>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {k?.productsCount || 0} productos en catálogo · {k?.pendingTasksCount || 0} tareas
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Proformas en Seguimiento
+              </span>
+              <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                <FileText className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-2">
+              {formatMoney(k?.quotesSentTotal || 0, currency)}
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              {k?.quotesCount || 0} proformas emitidas · Ganadas: {formatMoney(k?.wonTotal || 0, currency)}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Mensajes Sin Leer
+              </span>
+              <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-2">
+              {k?.unreadMessages || 0}
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              WhatsApp, Correo Corporativo y Meta
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Automatización e IA
+              </span>
+              <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
+                <Bot className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-2">
+              {k?.activeRulesCount || 0} reglas activas
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              {k?.productsCount || 0} productos en catálogo · {k?.pendingTasksCount || 0} tareas
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Guided 5-Step Flow + Urgent Seller Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

@@ -12,7 +12,8 @@ export type ModuleKey =
   | "team_sla"
   | "voip"
   | "integrations_api"
-  | "radar_audit";
+  | "radar_audit"
+  | "hotel_mode";
 
 export interface ModuleDefinition {
   key: ModuleKey;
@@ -20,6 +21,7 @@ export interface ModuleDefinition {
   shortLabel: string;
   description: string;
   routes: string[];
+  isVertical?: boolean;
 }
 
 export const CRM_MODULES: ModuleDefinition[] = [
@@ -93,8 +95,17 @@ export const CRM_MODULES: ModuleDefinition[] = [
     description: "Bitácora inmutable, reporte lunes y Radar de Vanguardia IA.",
     routes: [],
   },
+  {
+    key: "hotel_mode",
+    label: "🏨 Modo Hotel · StaySuite (Diseño & Hospitalidad)",
+    shortLabel: "🏨 Modo Hotel",
+    description: "Activa el diseño oscuro StaySuite CRM-AI, vocabulario hotelero (Huéspedes, Habitaciones, Reservas) y métricas de ahorro vs OTAs (Booking/Expedia).",
+    routes: [],
+    isVertical: true,
+  },
 ];
 
+export const STANDARD_MODULE_KEYS: ModuleKey[] = CRM_MODULES.filter((m) => !m.isVertical).map((m) => m.key);
 export const ALL_MODULE_KEYS: ModuleKey[] = CRM_MODULES.map((m) => m.key);
 
 export const PLAN_PRESETS: Record<
@@ -104,8 +115,8 @@ export const PLAN_PRESETS: Record<
   PRUEBA: {
     name: "Modo Prueba (14 días)",
     badge: "🧪 PRUEBA · ACCESO TOTAL",
-    summary: "Todos los 10 módulos habilitados por tiempo limitado para probar la plataforma completa.",
-    modules: [...ALL_MODULE_KEYS],
+    summary: "Todos los 10 módulos base habilitados por tiempo limitado para probar la plataforma completa.",
+    modules: [...STANDARD_MODULE_KEYS],
   },
   BASICO: {
     name: "Plan BÁSICO",
@@ -123,7 +134,7 @@ export const PLAN_PRESETS: Record<
     name: "Plan ENTERPRISE",
     badge: "👑 ENTERPRISE · TOTAL",
     summary: "Acceso total ilimitado: incluye VoIP WhatsApp, Odoo/API/FE 4.4, Auditoría y Radar IA.",
-    modules: [...ALL_MODULE_KEYS],
+    modules: [...STANDARD_MODULE_KEYS],
   },
 };
 

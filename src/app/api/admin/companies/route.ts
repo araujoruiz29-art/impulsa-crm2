@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/workspace";
 import { hashPassword } from "@/lib/password";
-import { ALL_MODULE_KEYS, normalizePlan, resolveEnabledModules } from "@/lib/plans";
+import { ALL_MODULE_KEYS, PLAN_PRESETS, normalizePlan, resolveEnabledModules } from "@/lib/plans";
 
 // SuperAdmin-only SaaS companies control panel API (fail-closed)
 export async function GET() {
@@ -173,8 +173,15 @@ export async function PATCH(req: NextRequest) {
     if (typeof body.plan === "string" && body.plan.trim()) {
       const nextPlan = normalizePlan(body.plan);
       updateData.plan = nextPlan;
-      // Reset custom overrides so switching plan cleanly applies that plan's module preset
-      updateData.enabledModulesJson = "";
+      // Preserve hotel_mode vertical if already active on this company when changing plan
+      const curComp = await prisma.companySettings.findUnique({
+        where: { id },
+        select: { plan: true, enabledModulesJson: true },
+      });
+      const hadHotelMode = resolveEnabledModules(curComp?.plan, curComp?.enabledModulesJson).includes("hotel_mode");
+      updateData.enabledModulesJson = hadHotelMode
+        ? JSON.stringify([...PLAN_PRESETS[nextPlan].modules, "hotel_mode"])
+        : "";
       if (nextPlan === "PRUEBA") {
         const days = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
         updateData.trialEndsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -245,9 +252,14 @@ export async function POST(req: NextRequest) {
     const plan = ["PRUEBA", "BASICO", "PRO", "ENTERPRISE"].includes(String(body.plan || "").toUpperCase())
       ? String(body.plan).toUpperCase()
       : "PRUEBA";
+    const hotelMode = Boolean(body.hotelMode);
     const trialDays = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
     const trialEndsAt = plan === "PRUEBA" ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000) : null;
-    const defaultCurrency = body.defaultCurrency === "USD" ? "USD" : "CRC";
+    const defaultCurrency = hotelMode ? "USD" : body.defaultCurrency === "USD" ? "USD" : "CRC";
+    const normalizedPlan = normalizePlan(plan);
+    const initialModulesJson = hotelMode
+      ? JSON.stringify([...PLAN_PRESETS[normalizedPlan].modules, "hotel_mode"])
+      : "";
 
     if (!brandName || !ownerEmail || !ownerEmail.includes("@") || ownerPassword.length < 8) {
       return NextResponse.json(
@@ -292,6 +304,7 @@ export async function POST(req: NextRequest) {
         companyName: brandName,
         plan,
         trialEndsAt,
+        enabledModulesJson: initialModulesJson,
         active: true,
         email: ownerEmail,
         defaultSeller: ownerName || "Asesor",
@@ -310,8 +323,12 @@ export async function POST(req: NextRequest) {
         smtpFromName: brandName,
         smtpFromEmail: ownerEmail,
         metaVerifyToken: `${slug}_verify_${Date.now().toString().slice(-4)}`,
-        aiSystemPrompt: `Eres el asistente comercial de ${brandName}. Responde con amabilidad, califica al cliente y avisa al vendedor cuando esté listo para comprar.`,
-        aiKnowledgeBase: `Empresa: ${brandName}\nMoneda: ${defaultCurrency}`,
+        aiSystemPrompt: hotelMode
+          ? `Eres Ember AI, el asistente de reservas 24/7 de ${brandName}. Responde con hospitalidad en el idioma del viajero, solicita fechas de check-in/check-out y cantidad de huéspedes, destaca el ahorro de reservar directo sin comisiones de OTAs y deriva grupos o eventos a recepción.`
+          : `Eres el asistente comercial de ${brandName}. Responde con amabilidad, califica al cliente y avisa al vendedor cuando esté listo para comprar.`,
+        aiKnowledgeBase: hotelMode
+          ? `Hotel: ${brandName}\nMoneda: ${defaultCurrency}\nEnfoque: Reservas directas 24/7 sin comisión OTA.`
+          : `Empresa: ${brandName}\nMoneda: ${defaultCurrency}`,
       },
     });
 

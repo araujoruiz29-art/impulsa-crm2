@@ -97,6 +97,7 @@ export default function PlatformAdminConsolePage() {
     ownerPassword: "",
     plan: "PRUEBA",
     defaultCurrency: "CRC",
+    hotelMode: false,
   });
 
   const [newAdmin, setNewAdmin] = useState({
@@ -162,6 +163,7 @@ export default function PlatformAdminConsolePage() {
           ownerPassword: "",
           plan: "PRO",
           defaultCurrency: "CRC",
+          hotelMode: false,
         });
         loadAll();
       }
@@ -446,7 +448,7 @@ export default function PlatformAdminConsolePage() {
                         >
                           <div className="font-black text-slate-900 text-xs">{p.badge}</div>
                           <div className="text-[11px] font-bold text-[#0070C0] mt-0.5">
-                            {p.modules.length} / {CRM_MODULES.length} módulos activos
+                            {p.modules.length} / {CRM_MODULES.filter((m) => !m.isVertical).length} módulos base
                           </div>
                           <p className="text-[11px] text-slate-600 mt-1 leading-snug">{p.summary}</p>
                         </div>
@@ -476,7 +478,11 @@ export default function PlatformAdminConsolePage() {
                               const included = PLAN_PRESETS[code].modules.includes(m.key);
                               return (
                                 <td key={code} className="py-2 px-2 text-center">
-                                  {included ? (
+                                  {m.isVertical ? (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold text-[10px]">
+                                      ON/OFF
+                                    </span>
+                                  ) : included ? (
                                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black">
                                       ✓
                                     </span>
@@ -553,6 +559,17 @@ export default function PlatformAdminConsolePage() {
                   {busy ? "Creando..." : "+ Crear Empresa"}
                 </button>
               </div>
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 text-[#FFF6ED] border border-[#C8B595]/40 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={newCompany.hotelMode}
+                  onChange={(e) => setNewCompany({ ...newCompany, hotelMode: e.target.checked })}
+                  className="accent-indigo-500 rounded"
+                />
+                <span className="font-bold text-[11px]">
+                  🏨 Es un Hotel / Alojamiento — activar diseño y módulo <span className="text-[#C8B595]">STAY SUITE CRM-AI</span> desde el inicio (moneda USD)
+                </span>
+              </label>
             </form>
 
             {/* Companies list (NO "Entrar al espacio" button -> zero snooping!) */}
@@ -578,6 +595,11 @@ export default function PlatformAdminConsolePage() {
                         <span className="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
                           {c.id}
                         </span>
+                        {(c.enabledModules || []).includes("hotel_mode") && (
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-950 text-[#C8B595] border border-[#C8B595]/50">
+                            🏨 STAYSUITE HOTEL
+                          </span>
+                        )}
                         {c.plan === "PRUEBA" && (
                           <span
                             className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
@@ -823,7 +845,11 @@ export default function PlatformAdminConsolePage() {
                               onClick={() => toggleCompanyModule(c, mod.key)}
                               title={mod.description}
                               className={`p-2.5 rounded-xl border text-left transition flex items-start justify-between gap-1.5 ${
-                                isOn
+                                mod.isVertical
+                                  ? isOn
+                                    ? "bg-slate-950 border-[#C8B595] text-[#FFF6ED] hover:bg-slate-900"
+                                    : "bg-indigo-50/40 border-indigo-200/80 text-slate-600 hover:bg-indigo-50"
+                                  : isOn
                                   ? "bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100/70"
                                   : "bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100"
                               }`}
@@ -831,12 +857,22 @@ export default function PlatformAdminConsolePage() {
                               <div className="min-w-0">
                                 <div className="font-extrabold text-[11px] truncate">{mod.shortLabel}</div>
                                 <div className="text-[10px] opacity-80 truncate">
-                                  {isOn ? "Encendido" : "Apagado"}
+                                  {mod.isVertical
+                                    ? isOn
+                                      ? "StaySuite Activo"
+                                      : "Vertical Hotel"
+                                    : isOn
+                                    ? "Encendido"
+                                    : "Apagado"}
                                 </div>
                               </div>
                               <span
                                 className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-black ${
-                                  isOn ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
+                                  mod.isVertical && isOn
+                                    ? "bg-[#C8B595] text-slate-950"
+                                    : isOn
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-slate-200 text-slate-500"
                                 }`}
                               >
                                 {isOn ? <Check className="w-3 h-3" /> : "✕"}
