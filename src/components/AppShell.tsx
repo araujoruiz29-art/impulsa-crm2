@@ -129,15 +129,15 @@ const HOTEL_GROUP_TITLES: Record<string, string> = {
   "IA Y SISTEMA": "EMBER AI Y CANALES",
 };
 
-const HOTEL_NAV_OVERRIDES: Record<string, { label: string; icon?: typeof LayoutDashboard }> = {
+const HOTEL_NAV_OVERRIDES: Record<string, { label: string; href?: string; icon?: typeof LayoutDashboard }> = {
   "/": { label: "Dashboard ROI Hotel" },
   "/bandeja": { label: "Bandeja Omnicanal" },
   "/avisos": { label: "Alertas de Recepción" },
   "/embudo": { label: "CRM Reservas" },
   "/clientes": { label: "Huéspedes y Viajeros" },
-  "/agenda": { label: "Calendario & Citas" },
-  "/cotizaciones": { label: "Reservas & Vouchers", icon: CalendarCheck2 },
-  "/catalogo": { label: "Habitaciones y Tarifas", icon: BedDouble },
+  "/agenda": { label: "Calendario & iCal", href: "/stay/calendario" },
+  "/cotizaciones": { label: "Reservas & Vouchers", href: "/stay/reservas", icon: CalendarCheck2 },
+  "/catalogo": { label: "Habitaciones y Tarifas", href: "/stay/habitaciones", icon: BedDouble },
   "/conocimiento": { label: "AI Data Hub (Hotel)" },
   "/campanas": { label: "Campañas WhatsApp" },
   "/automatizaciones": { label: "Automatizaciones 24/7" },
@@ -250,7 +250,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/admin/") ||
     pathname.startsWith("/proforma/") ||
     pathname.startsWith("/tienda/") ||
-    pathname.startsWith("/agendar/");
+    pathname.startsWith("/agendar/") ||
+    pathname.startsWith("/hotel/") ||
+    pathname.startsWith("/hotel-widget/");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -292,8 +294,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const voipEnabled = !enabledModules || enabledModules.includes("voip");
   const aiEnabledForPlan = !enabledModules || enabledModules.includes("ai_agent");
   const currentNav =
-    ALL_ITEMS.find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href))) ||
-    ALL_ITEMS[0];
+    ALL_ITEMS.find((i) => {
+      const targetHref = (isHotelMode && HOTEL_NAV_OVERRIDES[i.href]?.href) || i.href;
+      return targetHref === "/" ? pathname === "/" : pathname.startsWith(targetHref);
+    }) || ALL_ITEMS[0];
   const currentNavLabel =
     (isHotelMode && HOTEL_NAV_OVERRIDES[currentNav.href]?.label) || currentNav.label;
 
@@ -462,8 +466,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   const hotelOverride = isHotelMode ? HOTEL_NAV_OVERRIDES[item.href] : undefined;
                   const Icon = hotelOverride?.icon || item.icon;
                   const itemLabel = hotelOverride?.label || item.label;
+                  const targetHref = hotelOverride?.href || item.href;
                   const active =
-                    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                    targetHref === "/" ? pathname === "/" : pathname.startsWith(targetHref);
                   const badgeCount =
                     "badgeKey" in item && item.badgeKey === "alerts"
                       ? status.alerts
@@ -471,14 +476,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       ? status.unread
                       : 0;
 
-                  const itemReqMod = requiredModuleForRoute(item.href);
+                  const itemReqMod = requiredModuleForRoute(targetHref);
                   const itemLocked = Boolean(
                     itemReqMod && enabledModules && !enabledModules.includes(itemReqMod.key)
                   );
                   return (
                     <Link
                       key={item.href}
-                      href={item.href}
+                      href={targetHref}
                       onClick={() => setMobileOpen(false)}
                       style={
                         !isHotelMode && active
@@ -557,26 +562,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {isHotelMode && (
             <div className="space-y-1.5">
               <a
-                href={`/tienda/${encodeURIComponent(activeWsId)}`}
+                href={`/hotel/${encodeURIComponent(activeWsId)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 px-3 py-2 text-[11px] font-bold text-amber-200 transition"
               >
                 <span className="flex items-center gap-2">
                   <Globe className="w-3.5 h-3.5 text-amber-300" />
-                  Catálogo / Web del Hotel
+                  Sitio Web del Hotel
                 </span>
                 <ExternalLink className="w-3 h-3" />
               </a>
               <a
-                href={`/agendar/${encodeURIComponent(activeWsId)}`}
+                href={`/hotel-widget/${encodeURIComponent(activeWsId)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 px-3 py-2 text-[11px] font-bold text-cyan-200 transition"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-                  Reservas / Citas Directas
+                  Probar Webchat Ember
                 </span>
                 <ExternalLink className="w-3 h-3" />
               </a>

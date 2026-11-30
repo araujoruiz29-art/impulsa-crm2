@@ -29,6 +29,10 @@ export async function buildBackupPayload(opts: {
     auditLogs,
     whatsAppCalls,
     radarItems,
+    hotelProfiles,
+    hotelRooms,
+    hotelSeasons,
+    hotelReservations,
   ] = await Promise.all([
     fullMigration ? prisma.user.findMany() : Promise.resolve([]),
     prisma.companySettings.findMany({ where: whereId }),
@@ -52,6 +56,10 @@ export async function buildBackupPayload(opts: {
     prisma.auditLog.findMany({ where: whereWs, take: 500, orderBy: { createdAt: "desc" } }),
     prisma.whatsAppCall.findMany({ where: whereWs, take: 300, orderBy: { createdAt: "desc" } }),
     prisma.innovationRadarItem.findMany({ where: whereWs }),
+    prisma.hotelProfile.findMany({ where: whereId }),
+    prisma.hotelRoomType.findMany({ where: whereWs }),
+    prisma.hotelSeasonalRate.findMany({ where: whereWs }),
+    prisma.hotelReservation.findMany({ where: whereWs }),
   ]);
 
   const counts = {
@@ -74,12 +82,16 @@ export async function buildBackupPayload(opts: {
     auditLogs: auditLogs.length,
     whatsAppCalls: whatsAppCalls.length,
     radarItems: radarItems.length,
+    hotelProfiles: hotelProfiles.length,
+    hotelRooms: hotelRooms.length,
+    hotelSeasons: hotelSeasons.length,
+    hotelReservations: hotelReservations.length,
   };
 
   return {
     payload: {
       exportedAt: new Date().toISOString(),
-      version: 3,
+      version: 4,
       fullMigration,
       workspaceId: fullMigration ? "ALL" : workspaceId,
       app: "impulsa CRM Multiempresa",
@@ -103,6 +115,10 @@ export async function buildBackupPayload(opts: {
       auditLogs,
       whatsAppCalls,
       radarItems,
+      hotelProfiles,
+      hotelRooms,
+      hotelSeasons,
+      hotelReservations,
     },
     counts,
   };
@@ -451,6 +467,56 @@ export async function restoreBackupPayload(
       n++;
     }
     counts.radarItems = n;
+  }
+
+  if (Array.isArray(data.hotelProfiles)) {
+    let n = 0;
+    for (const hp of data.hotelProfiles) {
+      if (!isSuperAdmin && hp.id !== activeWorkspaceId) continue;
+      const { updatedAt: _u, createdAt: _c, ...rest } = hp;
+      await prisma.hotelProfile.upsert({ where: { id: rest.id }, update: rest, create: rest });
+      n++;
+    }
+    counts.hotelProfiles = n;
+  }
+
+  if (Array.isArray(data.hotelRooms)) {
+    let n = 0;
+    for (const hr of data.hotelRooms) {
+      if (!allowedWs(hr.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.hotelRoomType, hr.id))) continue;
+      const { updatedAt: _u, createdAt: _c, ...rest } = hr;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.hotelRoomType.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.hotelRooms = n;
+  }
+
+  if (Array.isArray(data.hotelSeasons)) {
+    let n = 0;
+    for (const hs of data.hotelSeasons) {
+      if (!allowedWs(hs.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.hotelSeasonalRate, hs.id))) continue;
+      const { createdAt: _c, ...rest } = hs;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.hotelSeasonalRate.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.hotelSeasons = n;
+  }
+
+  if (Array.isArray(data.hotelReservations)) {
+    let n = 0;
+    for (const resv of data.hotelReservations) {
+      if (!allowedWs(resv.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.hotelReservation, resv.id))) continue;
+      const { updatedAt: _u, createdAt: _c, ...rest } = resv;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.hotelReservation.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.hotelReservations = n;
   }
 
   return counts;

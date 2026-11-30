@@ -104,6 +104,32 @@ export async function GET() {
     const enabledModules = resolveEnabledModules(company.plan, company.enabledModulesJson);
     const hotelMode = enabledModules.includes("hotel_mode");
 
+    let hotelStats:
+      | {
+          confirmedRevenue: number;
+          confirmedBookings: number;
+          pipelineRevenue: number;
+          otaCommissionSaved: number;
+          roomsCount: number;
+        }
+      | undefined;
+
+    if (hotelMode) {
+      const [hReservations, hRoomsCount] = await Promise.all([
+        prisma.hotelReservation.findMany({ where: { workspaceId } }),
+        prisma.hotelRoomType.count({ where: { workspaceId, active: true } }),
+      ]);
+      const confirmedRes = hReservations.filter((r) => r.status === "CONFIRMADA");
+      const openRes = hReservations.filter((r) => r.status === "COTIZADA" || r.status === "ENVIADA");
+      hotelStats = {
+        confirmedRevenue: confirmedRes.reduce((s, r) => s + r.directTotal, 0),
+        confirmedBookings: confirmedRes.length,
+        pipelineRevenue: openRes.reduce((s, r) => s + r.directTotal, 0),
+        otaCommissionSaved: confirmedRes.reduce((s, r) => s + r.otaCommissionSaved, 0),
+        roomsCount: hRoomsCount,
+      };
+    }
+
     const connections = {
       whatsappConnected: Boolean(integrations.metaAccessToken && integrations.metaPhoneNumberId),
       emailConnected: Boolean((integrations.smtpHost && integrations.smtpUser && integrations.smtpPass) || emailAccountsConfigured > 0),
@@ -161,6 +187,7 @@ export async function GET() {
         openAlertsCount: sellerAlerts.length,
       },
       connections,
+      hotelStats,
       onboardingSteps,
       bottleneckStage,
       byStage,

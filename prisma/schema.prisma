@@ -559,3 +559,111 @@ model CloudBackupSnapshot {
   @@index([workspaceId])
   @@index([createdAt])
 }
+
+// ============================================================
+// STAYSUITE VERTICAL: HOTEL / HOSPITALITY MODULE (MULTI-TENANT)
+// ============================================================
+
+model HotelProfile {
+  id                String   @id // matches workspaceId (CompanySettings.id)
+  city              String   @default("Guanacaste")
+  country           String   @default("Costa Rica")
+  stars             Int      @default(5)
+  taxRate           Float    @default(0.13)
+  otaCommissionPct  Float    @default(18)
+  directDiscountPct Float    @default(12)
+  directBenefits    String   @default("Desayuno buffet incluido • Early check-in gratis • Cancelación flexible 48h")
+  checkInTime       String   @default("15:00")
+  checkOutTime      String   @default("12:00")
+  highlights        String   @default("Piscina Infinity • Wi-Fi Fibra • Desayuno Incluido • Parqueo Gratis")
+  aboutText         String   @default("")
+  heroImageUrl      String   @default("")
+  botName           String   @default("Ember")
+  botWelcomeMessage String   @default("¡Hola! Soy Ember, tu asistente de reservas 24/7. ¿Para qué fechas y cuántas personas te gustaría cotizar tu estadía?")
+  sinpePhone        String   @default("")
+  sinpeHolder       String   @default("")
+  bankIban          String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model HotelRoomType {
+  id             String             @id @default(cuid())
+  workspaceId    String             @default("default")
+  code           String
+  name           String
+  subtitle       String             @default("")
+  description    String             @default("")
+  maxAdults      Int                @default(2)
+  maxChildren    Int                @default(1)
+  beds           String             @default("1 Cama King")
+  sizeSqm        Int                @default(45)
+  viewType       String             @default("Vista al Jardín")
+  baseRate       Float
+  extraAdultRate Float              @default(45)
+  extraChildRate Float              @default(25)
+  totalUnits     Int                @default(6)
+  amenitiesJson  String             @default("[]")
+  imageUrl       String             @default("")
+  featured       Boolean            @default(false)
+  active         Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  reservations   HotelReservation[]
+
+  @@unique([workspaceId, code])
+  @@index([workspaceId])
+}
+
+model HotelSeasonalRate {
+  id          String   @id @default(cuid())
+  workspaceId String   @default("default")
+  name        String
+  startDate   String   // YYYY-MM-DD
+  endDate     String   // YYYY-MM-DD
+  multiplier  Float    @default(1.0)
+  minNights   Int      @default(1)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId])
+}
+
+model HotelReservation {
+  id                 String         @id @default(cuid())
+  workspaceId        String         @default("default")
+  code               String         @unique
+  clientId           String?
+  roomTypeId         String?
+  roomType           HotelRoomType? @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+  guestName          String
+  guestEmail         String         @default("")
+  guestPhone         String         @default("")
+  roomName           String
+  checkIn            String         // YYYY-MM-DD
+  checkOut           String         // YYYY-MM-DD
+  nights             Int
+  adults             Int            @default(2)
+  children           Int            @default(0)
+  nightlyRate        Float
+  subtotal           Float
+  taxes              Float
+  directTotal        Float
+  otaEstimatedTotal  Float
+  guestSavings       Float
+  otaCommissionSaved Float
+  status             String         @default("COTIZADA") // COTIZADA | ENVIADA | CONFIRMADA | CANCELADA
+  channel            String         @default("WEBCHAT")  // WEBCHAT | WHATSAPP | INSTAGRAM | EMAIL | RECEPCION
+  createdBy          String         @default("AI")       // AI | AGENT
+  specialRequests    String         @default("")
+  paymentMethod      String         @default("")
+  paymentStatus      String         @default("PENDIENTE") // PENDIENTE | VERIFICANDO_SINPE | PAGADA
+  amountPaid         Float          @default(0)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([workspaceId])
+  @@index([status])
+  @@index([checkIn])
+}

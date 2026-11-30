@@ -52,30 +52,55 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
-    // 1. Check SuperAdmin credentials (constant-time compare)
-    if (timingSafeEqualStr(email, cfg.adminEmail) && timingSafeEqualStr(password, cfg.adminPassword)) {
-      const token = await createSessionToken(email, "superadmin", "SUPERADMIN");
-      const res = NextResponse.json({ ok: true, email, role: "SUPERADMIN" });
-      res.cookies.set(SESSION_COOKIE, token, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isProd,
-        path: "/",
-        maxAge: 60 * 60 * 24 * 14,
-      });
-      res.cookies.set(WORKSPACE_COOKIE, "default", {
-        httpOnly: false,
-        sameSite: "lax",
-        secure: isProd,
-        path: "/",
-        maxAge: 60 * 60 * 24 * 365,
-      });
-      return res;
+    // 1. Check registered database users FIRST (OWNER, AGENT, PLATFORM_ADMIN)
+    // This guarantees that once a company email (e.g. ventas@...) is assigned as OWNER in DB,
+    // it NEVER falls back to the legacy env-based SUPERADMIN role.
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      // Only allow legacy env-based SUPERADMIN if this email is NOT a DB user AND
+      // either no PLATFORM_ADMIN exists yet OR the default company has not been decoupled yet.
+      const [activePlatformAdmins, defaultCompany] = await Promise.all([
+        prisma.user.count({ where: { role: "PLATFORM_ADMIN", active: true } }),
+        prisma.companySettings.findUnique({
+          where: { id: "default" },
+          select: { ownerUserId: true },
+        }),
+      ]);
+      const legacySuperAdminAllowed =
+        activePlatformAdmins === 0 || !defaultCompany || defaultCompany.ownerUserId === "superadmin";
+
+      if (
+        legacySuperAdminAllowed &&
+        timingSafeEqualStr(email, cfg.adminEmail) &&
+        timingSafeEqualStr(password, cfg.adminPassword)
+      ) {
+        const token = await createSessionToken(email, "superadmin", "SUPERADMIN");
+        const res = NextResponse.json({ ok: true, email, role: "SUPERADMIN" });
+        res.cookies.set(SESSION_COOKIE, token, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: isProd,
+          path: "/",
+          maxAge: 60 * 60 * 24 * 14,
+        });
+        res.cookies.set(WORKSPACE_COOKIE, "default", {
+          httpOnly: false,
+          sameSite: "lax",
+          secure: isProd,
+          path: "/",
+          maxAge: 60 * 60 * 24 * 365,
+        });
+        return res;
+      }
+
+      return NextResponse.json(
+        { error: "Correo o contraseña incorrectos." },
+        { status: 401 }
+      );
     }
 
-    // 2. Check registered SaaS company user (OWNER or AGENT) in database
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!verifyPassword(password, user.passwordHash)) {
       return NextResponse.json(
         { error: "Correo o contraseña incorrectos." },
         { status: 401 }

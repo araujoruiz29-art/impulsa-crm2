@@ -99,8 +99,8 @@ export const CRM_MODULES: ModuleDefinition[] = [
     key: "hotel_mode",
     label: "🏨 Modo Hotel · StaySuite (Diseño & Hospitalidad)",
     shortLabel: "🏨 Modo Hotel",
-    description: "Activa el diseño oscuro StaySuite CRM-AI, vocabulario hotelero (Huéspedes, Habitaciones, Reservas) y métricas de ahorro vs OTAs (Booking/Expedia).",
-    routes: [],
+    description: "Activa el diseño oscuro StaySuite CRM-AI, Habitaciones y Temporadas vs Booking/Expedia, Reservas & Vouchers, Calendario iCal y Webchat 24/7.",
+    routes: ["/stay"],
     isVertical: true,
   },
 ];

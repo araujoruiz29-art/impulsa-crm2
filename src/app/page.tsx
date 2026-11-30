@@ -54,6 +54,13 @@ interface DashboardData {
     hotelMode?: boolean;
     currency?: string;
   };
+  hotelStats?: {
+    confirmedRevenue: number;
+    confirmedBookings: number;
+    pipelineRevenue: number;
+    otaCommissionSaved: number;
+    roomsCount: number;
+  };
   byStage: Record<string, { count: number; value: number }>;
   bySource: Record<string, number>;
   recentQuotes: Array<{
@@ -136,8 +143,11 @@ export default function DashboardPage() {
   const k = data?.kpis;
   const isHotelMode = Boolean(data?.connections?.hotelMode);
   const currency = data?.connections?.currency || "CRC";
-  const otaSavedConfirmed = Math.round((k?.wonTotal || 0) * 0.18);
-  const otaSavedPipeline = Math.round((k?.quotesSentTotal || 0) * 0.18);
+  const hs = data?.hotelStats;
+  const hotelConfirmedTotal = hs ? hs.confirmedRevenue : k?.wonTotal || 0;
+  const hotelPipelineTotal = hs ? hs.pipelineRevenue : k?.quotesSentTotal || 0;
+  const otaSavedConfirmed = hs ? hs.otaCommissionSaved : Math.round((k?.wonTotal || 0) * 0.18);
+  const otaSavedPipeline = Math.round(hotelPipelineTotal * 0.18);
 
   return (
     <div className="space-y-6">
@@ -181,7 +191,7 @@ export default function DashboardPage() {
             Bandeja ({k?.unreadMessages || 0})
           </Link>
           <Link
-            href="/cotizaciones?new=1"
+            href={isHotelMode ? "/stay/reservas" : "/cotizaciones?new=1"}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white rounded-xl shadow-sm ${
               isHotelMode
                 ? "bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 shadow-indigo-500/20"
@@ -205,10 +215,10 @@ export default function DashboardPage() {
               <Wallet className="w-5 h-5 text-cyan-300" />
             </div>
             <div className="text-2xl font-extrabold mt-2.5">
-              {formatMoney(k?.wonTotal || 0, currency)}
+              {formatMoney(hotelConfirmedTotal, currency)}
             </div>
             <div className="text-xs text-cyan-200 mt-1.5">
-              {k?.quotesCount || 0} reservas/cotizaciones · {formatMoney(k?.quotesSentTotal || 0, currency)} en seguimiento
+              {hs?.confirmedBookings ?? k?.quotesCount ?? 0} reservas confirmadas · {formatMoney(hotelPipelineTotal, currency)} en cotizaciones
             </div>
           </div>
 
@@ -259,7 +269,7 @@ export default function DashboardPage() {
               {k?.activeRulesCount || 0} flujos activos
             </div>
             <div className="text-xs text-slate-500 mt-1.5">
-              {k?.productsCount || 0} habitaciones/tarifas · {k?.knowledgeCount || 0} guías AI Hub
+              {hs?.roomsCount ?? k?.productsCount ?? 0} habitaciones activas · {k?.knowledgeCount || 0} guías AI Hub
             </div>
           </div>
         </div>
