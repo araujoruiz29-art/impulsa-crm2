@@ -10,10 +10,12 @@ import {
   Code2,
   Copy,
   Loader2,
+  Pencil,
   Plus,
   Save,
   Sparkles,
   Trash2,
+  Upload,
   Users,
   X,
 } from "lucide-react";
@@ -103,6 +105,8 @@ export default function StayHabitacionesPage() {
   const [simLoading, setSimLoading] = useState(false);
 
   const [showRoomModal, setShowRoomModal] = useState(false);
+  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [roomForm, setRoomForm] = useState({
     name: "",
     subtitle: "",
@@ -116,6 +120,81 @@ export default function StayHabitacionesPage() {
     amenities: "Desayuno buffet, Wi-Fi fibra, A/C, Terraza privada",
     imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80",
   });
+
+  const openNewRoomModal = () => {
+    setEditingRoomId(null);
+    setRoomForm({
+      name: "",
+      subtitle: "",
+      beds: "1 Cama King",
+      sizeSqm: 52,
+      viewType: "Vista al Jardín",
+      baseRate: 195,
+      maxAdults: 2,
+      maxChildren: 1,
+      totalUnits: 6,
+      amenities: "Desayuno buffet, Wi-Fi fibra, A/C, Terraza privada",
+      imageUrl: "",
+    });
+    setShowRoomModal(true);
+  };
+
+  const openEditRoomModal = (r: Room) => {
+    let amList: string[] = [];
+    try {
+      amList = JSON.parse(r.amenitiesJson || "[]");
+    } catch {
+      amList = [];
+    }
+    setEditingRoomId(r.id);
+    setRoomForm({
+      name: r.name,
+      subtitle: r.subtitle || "",
+      beds: r.beds || "1 Cama King",
+      sizeSqm: r.sizeSqm || 45,
+      viewType: r.viewType || "Vista al Jardín",
+      baseRate: r.baseRate || 195,
+      maxAdults: r.maxAdults || 2,
+      maxChildren: r.maxChildren || 0,
+      totalUnits: r.totalUnits || 1,
+      amenities: amList.join(", "),
+      imageUrl: r.imageUrl || "",
+    });
+    setShowRoomModal(true);
+  };
+
+  const handleRoomPhotoUpload = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setToast("❌ Selecciona una imagen JPG, PNG o WebP.");
+      return;
+    }
+    setUploadingPhoto(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const maxH = 600;
+        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          setRoomForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+        }
+        setUploadingPhoto(false);
+      };
+      img.onerror = () => setUploadingPhoto(false);
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => setUploadingPhoto(false);
+    reader.readAsDataURL(file);
+  };
 
   const [showSeasonModal, setShowSeasonModal] = useState(false);
   const [seasonForm, setSeasonForm] = useState({
@@ -175,17 +254,18 @@ export default function StayHabitacionesPage() {
     await loadData();
   };
 
-  const handleCreateRoom = async (e: React.FormEvent) => {
+  const handleSaveRoom = async (e: React.FormEvent) => {
     e.preventDefault();
+    const isEdit = Boolean(editingRoomId);
     const res = await fetch("/api/hotel/rooms", {
-      method: "POST",
+      method: isEdit ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(roomForm),
+      body: JSON.stringify(isEdit ? { kind: "room", id: editingRoomId, ...roomForm } : roomForm),
     });
     if (res.ok) {
       setShowRoomModal(false);
-      setRoomForm({ ...roomForm, name: "", subtitle: "" });
-      setToast("✅ Habitación creada correctamente.");
+      setEditingRoomId(null);
+      setToast(isEdit ? "✅ Habitación actualizada correctamente." : "✅ Habitación creada correctamente.");
       loadData();
     }
   };
@@ -266,7 +346,7 @@ export default function StayHabitacionesPage() {
           </button>
           <button
             type="button"
-            onClick={() => setShowRoomModal(true)}
+            onClick={openNewRoomModal}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-xs font-extrabold shadow-sm"
           >
             <Plus className="w-4 h-4" /> Nueva Habitación
@@ -408,18 +488,28 @@ export default function StayHabitacionesPage() {
                     <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/80 text-[#C8B595] text-[10px] font-extrabold">
                       {r.totalUnits} unidades
                     </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm(`¿Eliminar "${r.name}"?`)) return;
-                        await fetch(`/api/hotel/rooms?roomId=${encodeURIComponent(r.id)}`, { method: "DELETE" });
-                        loadData();
-                      }}
-                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-slate-950/70 text-rose-300 hover:bg-rose-600 hover:text-white"
-                      title="Eliminar habitación"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditRoomModal(r)}
+                        className="p-1.5 rounded-lg bg-slate-950/75 text-cyan-300 hover:bg-indigo-600 hover:text-white"
+                        title="Editar habitación y foto"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm(`¿Eliminar "${r.name}"?`)) return;
+                          await fetch(`/api/hotel/rooms?roomId=${encodeURIComponent(r.id)}`, { method: "DELETE" });
+                          loadData();
+                        }}
+                        className="p-1.5 rounded-lg bg-slate-950/75 text-rose-300 hover:bg-rose-600 hover:text-white"
+                        title="Eliminar habitación"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <div>
@@ -638,17 +728,19 @@ export default function StayHabitacionesPage() {
         )}
       </div>
 
-      {/* Modal: New Room */}
+      {/* Modal: New / Edit Room with direct Photo Upload */}
       {showRoomModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleCreateRoom} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-3 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <form onSubmit={handleSaveRoom} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-3 text-xs shadow-2xl my-auto">
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base text-slate-900">Nueva Categoría de Habitación</h3>
+              <h3 className="font-extrabold text-base text-slate-900">
+                {editingRoomId ? "Editar Habitación y Tarifa" : "Nueva Categoría de Habitación"}
+              </h3>
               <button type="button" onClick={() => setShowRoomModal(false)}><X className="w-5 h-5 text-slate-400" /></button>
             </div>
             <div className="grid sm:grid-cols-2 gap-2.5">
               <input required placeholder="Nombre (ej. Master Suite Vista Mar) *" value={roomForm.name} onChange={(e) => setRoomForm({ ...roomForm, name: e.target.value })} className="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl" />
-              <input placeholder="Subtítulo corto" value={roomForm.subtitle} onChange={(e) => setRoomForm({ ...roomForm, subtitle: e.target.value })} className="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl" />
+              <input placeholder="Subtítulo corto (ej. Ideal para familias)" value={roomForm.subtitle} onChange={(e) => setRoomForm({ ...roomForm, subtitle: e.target.value })} className="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl" />
               <div>
                 <label className="font-bold text-slate-500">Tarifa base / noche ({currency})</label>
                 <input type="number" required value={roomForm.baseRate} onChange={(e) => setRoomForm({ ...roomForm, baseRate: Number(e.target.value) })} className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl" />
@@ -674,11 +766,46 @@ export default function StayHabitacionesPage() {
                 <input type="number" min={0} value={roomForm.maxChildren} onChange={(e) => setRoomForm({ ...roomForm, maxChildren: Number(e.target.value) })} className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl" />
               </div>
               <input placeholder="Amenidades (separadas por coma)" value={roomForm.amenities} onChange={(e) => setRoomForm({ ...roomForm, amenities: e.target.value })} className="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl" />
-              <input placeholder="URL de foto (opcional)" value={roomForm.imageUrl} onChange={(e) => setRoomForm({ ...roomForm, imageUrl: e.target.value })} className="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl" />
+
+              {/* Direct Photo Upload from PC / Phone */}
+              <div className="sm:col-span-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-700">Foto de la habitación</span>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingPhoto ? "Optimizando..." : "Subir foto (PC / celular)"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleRoomPhotoUpload(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                {roomForm.imageUrl && (
+                  <img
+                    src={roomForm.imageUrl}
+                    alt="Vista previa"
+                    className="w-full h-28 object-cover rounded-xl border border-slate-200"
+                  />
+                )}
+                <input
+                  placeholder="O pega una URL de foto externa (opcional)"
+                  value={roomForm.imageUrl.startsWith("data:") ? "" : roomForm.imageUrl}
+                  onChange={(e) => setRoomForm({ ...roomForm, imageUrl: e.target.value })}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-[11px]"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowRoomModal(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600">Cancelar</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold">Guardar Habitación</button>
+              <button type="submit" disabled={uploadingPhoto} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold disabled:opacity-50">
+                {editingRoomId ? "Guardar Cambios" : "Guardar Habitación"}
+              </button>
             </div>
           </form>
         </div>

@@ -240,6 +240,47 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, profile: updated });
     }
 
+    if (body.kind === "room") {
+      const roomId = String(body.id || "").trim();
+      if (!roomId) return NextResponse.json({ error: "Falta id de habitación." }, { status: 400 });
+      const existing = await prisma.hotelRoomType.findFirst({ where: { id: roomId, workspaceId } });
+      if (!existing) return NextResponse.json({ error: "Habitación no encontrada." }, { status: 404 });
+
+      const amenitiesJson =
+        body.amenities !== undefined
+          ? JSON.stringify(
+              Array.isArray(body.amenities)
+                ? body.amenities
+                : String(body.amenities)
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+            )
+          : undefined;
+
+      const updatedRoom = await prisma.hotelRoomType.update({
+        where: { id: roomId },
+        data: {
+          ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
+          ...(body.subtitle !== undefined ? { subtitle: String(body.subtitle) } : {}),
+          ...(body.description !== undefined ? { description: String(body.description) } : {}),
+          ...(body.beds !== undefined ? { beds: String(body.beds) } : {}),
+          ...(body.sizeSqm !== undefined ? { sizeSqm: Number(body.sizeSqm) || 45 } : {}),
+          ...(body.viewType !== undefined ? { viewType: String(body.viewType) } : {}),
+          ...(body.baseRate !== undefined ? { baseRate: Number(body.baseRate) || 195 } : {}),
+          ...(body.extraAdultRate !== undefined ? { extraAdultRate: Number(body.extraAdultRate) || 45 } : {}),
+          ...(body.extraChildRate !== undefined ? { extraChildRate: Number(body.extraChildRate) || 25 } : {}),
+          ...(body.maxAdults !== undefined ? { maxAdults: Number(body.maxAdults) || 2 } : {}),
+          ...(body.maxChildren !== undefined ? { maxChildren: Number(body.maxChildren) || 0 } : {}),
+          ...(body.totalUnits !== undefined ? { totalUnits: Math.max(1, Number(body.totalUnits) || 1) } : {}),
+          ...(amenitiesJson !== undefined ? { amenitiesJson } : {}),
+          ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl) } : {}),
+          ...(body.active !== undefined ? { active: Boolean(body.active) } : {}),
+        },
+      });
+      return NextResponse.json({ ok: true, room: updatedRoom });
+    }
+
     return NextResponse.json({ error: "Acción PATCH no reconocida" }, { status: 400 });
   } catch (err) {
     console.error("Hotel rooms PATCH error:", err);
