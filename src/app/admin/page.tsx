@@ -799,6 +799,18 @@ export default function PlatformAdminConsolePage() {
                     <span className="ml-auto flex items-center gap-1.5">
                       <button
                         type="button"
+                        onClick={() => toggleCompanyModule(c, "fe_cr_44")}
+                        title="Encender o apagar Facturación Electrónica CR 4.4 para esta empresa"
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-extrabold border transition ${
+                          (c.enabledModules || []).includes("fe_cr_44")
+                            ? "bg-sky-700 text-white border-sky-800 hover:bg-sky-800"
+                            : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                        }`}
+                      >
+                        🧾 FE 4.4 {(c.enabledModules || []).includes("fe_cr_44") ? "ON" : "OFF"}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() =>
                           setExpandedModulesId(expandedModulesId === c.id ? null : c.id)
                         }

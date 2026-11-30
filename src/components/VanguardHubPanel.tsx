@@ -476,34 +476,50 @@ export function VanguardHubPanel({
           />
         </div>
 
-        <div className="p-4 rounded-2xl bg-emerald-50/40 border border-emerald-200 space-y-2.5">
+        <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-2.5">
           <div className="font-extrabold text-emerald-950 flex items-center gap-1.5 text-sm">
             <FileCheck2 className="w-4 h-4 text-emerald-700" /> Facturación Electrónica CR (Hacienda 4.4)
           </div>
-          <select
-            value={String(integrations.feProvider || "")}
-            onChange={(e) => setIntegrations({ ...integrations, feProvider: e.target.value })}
-            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl"
+          <p className="text-xs text-emerald-900/80">
+            Usa el <strong>Facturador Nativo CR 4.4</strong> integrado (llave .p12 XAdES-EPES, ATV Sandbox/Producción, CABYS en vivo, FE/TE/NC y PDF/XML). Actívalo por empresa en <code>/admin</code> → <strong>🧾 FE 4.4</strong>.
+          </p>
+          <a
+            href="/facturacion"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs"
           >
-            <option value="">Solo JSON borrador Hacienda 4.4</option>
-            <option value="GTI">GTI Factura Electrónica</option>
-            <option value="ALANUBE">Alanube API (CR 4.4)</option>
-            <option value="FINANZAPRO">FinanzaPro / ERP CR</option>
-            <option value="CUSTOM">API Emisor Propio / Webhook</option>
-          </select>
-          <input
-            value={String(integrations.feApiUrl || "")}
-            onChange={(e) => setIntegrations({ ...integrations, feApiUrl: e.target.value })}
-            placeholder="Endpoint HTTPS del emisor FE 4.4 (opcional)"
-            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl"
-          />
-          <input
-            type="password"
-            value={String(integrations.feApiKey || "")}
-            onChange={(e) => setIntegrations({ ...integrations, feApiKey: e.target.value })}
-            placeholder="Token / API Key del emisor FE"
-            className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl"
-          />
+            <FileCheck2 className="w-4 h-4" /> Abrir Facturador Nativo CR 4.4
+          </a>
+          <details className="pt-1 text-xs">
+            <summary className="cursor-pointer font-bold text-emerald-900/80 hover:text-emerald-950">
+              ¿Usas un facturador externo (GTI / Alanube / FinanzaPro)? (Opcional)
+            </summary>
+            <div className="space-y-2 mt-2">
+              <select
+                value={String(integrations.feProvider || "")}
+                onChange={(e) => setIntegrations({ ...integrations, feProvider: e.target.value })}
+                className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl"
+              >
+                <option value="">Facturador Nativo impulsa CRM (Recomendado)</option>
+                <option value="GTI">GTI Factura Electrónica</option>
+                <option value="ALANUBE">Alanube API (CR 4.4)</option>
+                <option value="FINANZAPRO">FinanzaPro / ERP CR</option>
+                <option value="CUSTOM">API Emisor Propio / Webhook</option>
+              </select>
+              <input
+                value={String(integrations.feApiUrl || "")}
+                onChange={(e) => setIntegrations({ ...integrations, feApiUrl: e.target.value })}
+                placeholder="Endpoint HTTPS del emisor externo (opcional)"
+                className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl"
+              />
+              <input
+                type="password"
+                value={String(integrations.feApiKey || "")}
+                onChange={(e) => setIntegrations({ ...integrations, feApiKey: e.target.value })}
+                placeholder="Token / API Key del emisor externo"
+                className="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl"
+              />
+            </div>
+          </details>
         </div>
       </div>
 
