@@ -72,6 +72,13 @@ const HOTEL_SERVICES = [
     href: "/bandeja",
     color: "from-rose-500 to-pink-600",
   },
+  {
+    icon: CheckCircle2,
+    title: "Complemento Opcional: Facturación Electrónica CR 4.4",
+    desc: "Si tu hotel tiene activo el módulo 🧾 FE CR 4.4 en /admin, puedes emitir Facturas, Tiquetes y Notas de Crédito firmados con .p12 directo ante Hacienda.",
+    href: "/facturacion",
+    color: "from-sky-600 to-indigo-700",
+  },
 ];
 
 const HOTEL_SETUP_STEPS = [

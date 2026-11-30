@@ -678,10 +678,10 @@ export const MANUAL_SECTIONS: ManualSection[] = [
           "Crea usuarios individuales de acceso para tus vendedores (aislados dentro de tu empresa), permite Pausar acceso, Cambiar contraseña o Eliminar vendedores.",
       },
       {
-        control: "Pestaña 6 · Respaldos y Nube (+ Respaldo Semanal Automático)",
+        control: "Pestaña 6 · Respaldos y Nube (+ Nube PostgreSQL 25 Tablas)",
         location: "Sexta pestaña",
         purpose:
-          "Todos los domingos 2:00 AM (CR) envía automáticamente un respaldo completo (.json) por correo (incluye clientes, chats, proformas, campañas, ciclo 1-7-90, catálogo y usuarios). Incluye «Enviar respaldo por correo ahora», descarga/restauración aislada por empresa y limpieza segura de datos de prueba.",
+          "Guarda puntos de restauración completos directamente en la nube de PostgreSQL (25 tablas, retención automática de 12 copias sin depender de SMTP) y todos los domingos 2:00 AM (CR) guarda copia automática y envía respaldo por correo si tienes SMTP activo.",
       },
       {
         control: "Pestaña 7 · Admin Compañías (SaaS · Solo SuperAdmin)",
@@ -759,6 +759,100 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         location: "Conexiones y empresa → Pestaña Vanguardia",
         purpose:
           "Escanea internet con Google Search + Gemini (manualmente o cada lunes en automático) buscando novedades en WhatsApp/Meta API, CRM líderes, Ads y Hacienda CR 4.4, filtrando lo que ya tienes y guardando solo mejoras nuevas priorizadas en tu base de datos.",
+      },
+    ],
+  },
+  {
+    id: "consola-saas",
+    number: "15",
+    title: "Consola SaaS Independiente (/admin), Planes y Respaldos en la Nube (25 Tablas)",
+    route: "/admin",
+    group: "IA Y SISTEMA",
+    summary:
+      "Consola administrativa 100% independiente de las empresas clientes bajo Modo Privacidad Cero Acceso (PLATFORM_ADMIN): permite dar de alta empresas, gestionar planes (Modo Prueba 14 días, Básico, Pro, Enterprise), encender o apagar cualquiera de los 10 módulos base y verticales (🏨 Modo Hotel y 🧾 FE CR 4.4) por empresa, y administrar Respaldos Maestros en la Nube de PostgreSQL.",
+    tip: "Nunca uses tu usuario de Administrador SaaS para operar ventas: mantén separado tu correo PLATFORM_ADMIN (/admin) del correo OWNER de cada empresa.",
+    buttons: [
+      {
+        control: "Pestaña 1 · Empresas Clientes + Interruptores ON/OFF",
+        location: "/admin",
+        purpose:
+          "Crea empresas aisladas, asigna dueño propio, cambia plan (Prueba/Básico/Pro/Enterprise), extiende días de prueba (+7 días), suspende/activa cuentas y abre «Módulos» para encender o apagar funciones en vivo.",
+      },
+      {
+        control: "Pestaña 2 · Administradores SaaS (PLATFORM_ADMIN)",
+        location: "/admin",
+        purpose:
+          "Crea administradores SaaS independientes que solo ven métricas agregadas y suscripciones, con bloqueo por código a chats, contactos o proformas privadas de clientes.",
+      },
+      {
+        control: "Pestaña 3 · ☁️ Respaldos en la Nube (PostgreSQL · 25 Tablas)",
+        location: "/admin",
+        purpose:
+          "Guarda instantáneas completas (Todas las empresas o una específica) en 1 clic, programa respaldo automático cada domingo 2:00 AM CR (retiene 12 copias), descarga .json y restaura en producción en 1 clic.",
+      },
+    ],
+  },
+  {
+    id: "modo-hotel",
+    number: "16",
+    title: "Módulo Vertical StaySuite · Modo Hotel (🏨 Modo Hotel)",
+    route: "/stay/habitaciones",
+    group: "IA Y SISTEMA",
+    summary:
+      "Al encender «🏨 Modo Hotel» en /admin, el CRM de esa empresa adopta el diseño oscuro StaySuite CRM-AI, vocabulario de hospitalidad, Dashboard ROI con ahorro frente a OTAs (18%), gestión de habitaciones y temporadas, calendario de ocupación e iCal, micro-sitio público y webchat IA 24/7 embebible.",
+    buttons: [
+      {
+        control: "Habitaciones y Tarifas (/stay/habitaciones)",
+        location: "Menú lateral (Modo Hotel)",
+        purpose:
+          "Crea y edita categorías de habitación con carga directa de fotos desde PC o celular, unidades totales, temporadas alta/verde con multiplicador, simulador en vivo vs Booking/Expedia, perfil hotelero/SINPE y copiador de código <script> del Webchat.",
+      },
+      {
+        control: "Reservas & Vouchers (/stay/reservas)",
+        location: "Menú lateral (Modo Hotel)",
+        purpose:
+          "Registra reservas directas (0% comisión OTA), confirma pagos, envía vouchers por correo y escribe al huésped por WhatsApp en 1 clic.",
+      },
+      {
+        control: "Calendario & iCal (/stay/calendario)",
+        location: "Menú lateral (Modo Hotel)",
+        purpose:
+          "Muestra la grilla de disponibilidad de 14 días por categoría de habitación y genera el enlace iCal (.ics) para sincronizar con Booking, Airbnb y Expedia.",
+      },
+      {
+        control: "Sitio Web del Hotel (/hotel/[id]) y Webchat Ember (/hotel-widget/[id])",
+        location: "Pie del menú lateral (Modo Hotel)",
+        purpose:
+          "Micro-sitio público y asistente IA multilingüe (ES/EN/PT/FR) que cotiza estadías reales y registra reservas directo en Bandeja, Kanban y Alertas de Recepción.",
+      },
+    ],
+  },
+  {
+    id: "fe-cr-44",
+    number: "17",
+    title: "Módulo Vertical Facturación Electrónica CR 4.4 (🧾 FE CR 4.4)",
+    route: "/facturacion",
+    group: "IA Y SISTEMA",
+    summary:
+      "Facturador electrónico nativo de Hacienda Costa Rica versión 4.4 con interruptor ON/OFF en /admin. Cada empresa configura su propia cédula, actividad económica, llave criptográfica (.p12 + PIN) y credenciales ATV cifradas con AES-256-GCM para emitir en Pruebas (Sandbox) o Producción.",
+    buttons: [
+      {
+        control: "Pestaña 1 · Emitir Comprobante 4.4",
+        location: "/facturacion",
+        purpose:
+          "Emite Factura Electrónica (01), Tiquete Electrónico (04) o Nota de Crédito (03) en CRC o USD, Contado/Crédito, con buscador oficial CABYS en vivo contra Hacienda, firma digital XAdES-EPES y envío directo.",
+      },
+      {
+        control: "Pestaña 2 · Comprobantes Emitidos",
+        location: "/facturacion",
+        purpose:
+          "Consulta el estado en Hacienda (aceptado/rechazado), descarga el PDF Fiscal, XML Firmado y Respuesta XML de Hacienda, y envía el comprobante al correo del cliente en 1 clic.",
+      },
+      {
+        control: "Pestaña 3 · Configuración Emisor, Llave .p12 y ATV",
+        location: "/facturacion",
+        purpose:
+          "Alterna entre Pruebas (Sandbox) y Producción, configura consecutivos, sube tu archivo .p12 con PIN, guarda credenciales ATV y prueba la conexión OAuth2 en vivo.",
       },
     ],
   },
