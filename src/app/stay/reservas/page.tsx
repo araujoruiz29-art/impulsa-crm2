@@ -50,6 +50,7 @@ export default function StayReservasPage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [toast, setToast] = useState("");
+  const sym = currency === "CRC" ? "₡" : "$";
 
   const d1 = new Date();
   d1.setDate(d1.getDate() + 14);
@@ -253,8 +254,8 @@ export default function StayReservasPage() {
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <div className="font-black text-slate-900">${r.directTotal.toLocaleString("en-US")} {currency}</div>
-                      <div className="text-[10px] text-emerald-600 font-bold">Ahorro OTA: ${r.otaCommissionSaved}</div>
+                      <div className="font-black text-slate-900">{sym}{r.directTotal.toLocaleString("en-US")} {currency}</div>
+                      <div className="text-[10px] text-emerald-600 font-bold">Ahorro OTA: {sym}{r.otaCommissionSaved}</div>
                     </td>
                     <td className="py-3.5 px-4 text-center space-y-1">
                       <div>
@@ -299,7 +300,7 @@ export default function StayReservasPage() {
                         {r.guestPhone && (
                           <a
                             href={`https://wa.me/${r.guestPhone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                              `¡Hola ${r.guestName}! Confirmamos tu reserva directa ${r.code} (${r.roomName}, ${r.checkIn} al ${r.checkOut}, Total $${r.directTotal} ${currency}). ¡Te esperamos!`
+                              `¡Hola ${r.guestName}! Confirmamos tu reserva directa ${r.code} (${r.roomName}, ${r.checkIn} al ${r.checkOut}, Total ${sym}${r.directTotal} ${currency}). ¡Te esperamos!`
                             )}`}
                             target="_blank"
                             rel="noreferrer"

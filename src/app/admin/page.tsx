@@ -98,7 +98,17 @@ export default function PlatformAdminConsolePage() {
     plan: "PRUEBA",
     defaultCurrency: "CRC",
     hotelMode: false,
+    enableAllModules: false,
   });
+
+  const [lastCreatedCreds, setLastCreatedCreds] = useState<{
+    brandName: string;
+    ownerName: string;
+    ownerEmail: string;
+    ownerPassword: string;
+    workspaceId: string;
+    hotelMode: boolean;
+  } | null>(null);
 
   const [newAdmin, setNewAdmin] = useState({
     name: "",
@@ -156,6 +166,14 @@ export default function PlatformAdminConsolePage() {
         setStatusMsg(`❌ ${d.error || "No se pudo crear la empresa."}`);
       } else {
         setStatusMsg(d.message || "✅ Empresa creada.");
+        setLastCreatedCreds({
+          brandName: newCompany.brandName,
+          ownerName: newCompany.ownerName,
+          ownerEmail: newCompany.ownerEmail,
+          ownerPassword: newCompany.ownerPassword,
+          workspaceId: d.company?.id || "",
+          hotelMode: newCompany.hotelMode,
+        });
         setNewCompany({
           brandName: "",
           ownerName: "",
@@ -164,6 +182,7 @@ export default function PlatformAdminConsolePage() {
           plan: "PRO",
           defaultCurrency: "CRC",
           hotelMode: false,
+          enableAllModules: false,
         });
         loadAll();
       }
@@ -559,18 +578,106 @@ export default function PlatformAdminConsolePage() {
                   {busy ? "Creando..." : "+ Crear Empresa"}
                 </button>
               </div>
-              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 text-[#FFF6ED] border border-[#C8B595]/40 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={newCompany.hotelMode}
-                  onChange={(e) => setNewCompany({ ...newCompany, hotelMode: e.target.checked })}
-                  className="accent-indigo-500 rounded"
-                />
-                <span className="font-bold text-[11px]">
-                  🏨 Es un Hotel / Alojamiento — activar diseño y módulo <span className="text-[#C8B595]">STAY SUITE CRM-AI</span> desde el inicio (moneda USD)
-                </span>
-              </label>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 text-[#FFF6ED] border border-[#C8B595]/40 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={newCompany.hotelMode}
+                    onChange={(e) => setNewCompany({ ...newCompany, hotelMode: e.target.checked })}
+                    className="accent-indigo-500 rounded"
+                  />
+                  <span className="font-bold text-[11px]">
+                    🏨 Es un Hotel / Alojamiento — activar diseño y módulo <span className="text-[#C8B595]">STAY SUITE CRM-AI</span> desde el inicio (moneda USD)
+                  </span>
+                </label>
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={newCompany.enableAllModules}
+                    onChange={(e) => setNewCompany({ ...newCompany, enableAllModules: e.target.checked })}
+                    className="accent-emerald-600 rounded"
+                  />
+                  <span className="font-bold text-[11px]">
+                    ⚡ Activar TODOS los módulos (incl. FE CR 4.4)
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  disabled={!newCompany.ownerEmail || !newCompany.ownerPassword}
+                  onClick={() => {
+                    const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+                    const lines = [
+                      `¡Hola ${newCompany.ownerName || newCompany.brandName || "cliente"}! 👋`,
+                      `Ya está lista tu cuenta en *${newCompany.hotelMode ? "StaySuite CRM-AI" : "Impulsa CRM"}* para *${newCompany.brandName || "tu empresa"}*.`,
+                      ``,
+                      `🔗 *Acceso a la app:* ${origin}/login`,
+                      `📧 *Correo:* ${newCompany.ownerEmail}`,
+                      `🔑 *Contraseña:* ${newCompany.ownerPassword}`,
+                    ];
+                    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener,noreferrer");
+                  }}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] disabled:opacity-40"
+                >
+                  📲 Compartir por WhatsApp
+                </button>
+              </div>
             </form>
+
+            {lastCreatedCreds && (
+              <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="space-y-0.5 text-emerald-950">
+                  <div className="font-extrabold">
+                    ✅ Accesos listos para {lastCreatedCreds.brandName}
+                  </div>
+                  <div>
+                    🔗 <span className="font-mono">{typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app"}/login</span> · 📧 <span className="font-mono font-bold">{lastCreatedCreds.ownerEmail}</span> · 🔑 <span className="font-mono font-bold">{lastCreatedCreds.ownerPassword}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={(() => {
+                      const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+                      const lines = [
+                        `¡Hola ${lastCreatedCreds.ownerName || lastCreatedCreds.brandName}! 👋`,
+                        `Ya está lista tu cuenta en *${lastCreatedCreds.hotelMode ? "StaySuite CRM-AI" : "Impulsa CRM"}* para *${lastCreatedCreds.brandName}*.`,
+                        ``,
+                        `🔗 *Acceso a la app:* ${origin}/login`,
+                        `📧 *Correo:* ${lastCreatedCreds.ownerEmail}`,
+                        `🔑 *Contraseña:* ${lastCreatedCreds.ownerPassword}`,
+                        ...(lastCreatedCreds.hotelMode && lastCreatedCreds.workspaceId
+                          ? [`🏨 *Web directa de tu hotel:* ${origin}/hotel/${lastCreatedCreds.workspaceId}`]
+                          : []),
+                      ];
+                      return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+                    })()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold"
+                  >
+                    📲 Enviar accesos por WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+                      const txt = `Acceso: ${origin}/login\nCorreo: ${lastCreatedCreds.ownerEmail}\nContraseña: ${lastCreatedCreds.ownerPassword}`;
+                      navigator.clipboard?.writeText(txt);
+                      setStatusMsg("📋 Accesos copiados al portapapeles.");
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-900 font-bold hover:bg-emerald-100"
+                  >
+                    📋 Copiar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLastCreatedCreds(null)}
+                    className="px-2.5 py-2 rounded-xl text-emerald-800 hover:bg-emerald-100 font-bold"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Companies list (NO "Entrar al espacio" button -> zero snooping!) */}
             <div className="space-y-3">

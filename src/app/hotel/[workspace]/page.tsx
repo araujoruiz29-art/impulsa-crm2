@@ -150,7 +150,7 @@ export default async function PublicHotelMicrositePage({
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-extrabold text-slate-900 text-base">{r.name}</h3>
                     <div className="text-right shrink-0">
-                      <div className="text-lg font-black text-indigo-700">${r.baseRate}</div>
+                      <div className="text-lg font-black text-indigo-700">{currency === "CRC" ? "₡" : "$"}{r.baseRate}</div>
                       <div className="text-[10px] text-slate-400">{currency}/noche</div>
                     </div>
                   </div>

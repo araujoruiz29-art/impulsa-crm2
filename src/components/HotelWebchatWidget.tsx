@@ -314,15 +314,15 @@ export function HotelWebchatWidget({
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="text-[10px] text-slate-400 line-through">Booking ${q.bookingTotal}</div>
+                          <div className="text-[10px] text-slate-400 line-through">Booking {hotel?.currency === "CRC" ? "₡" : "$"}{q.bookingTotal}</div>
                           <div className="text-sm font-black text-indigo-700">
-                            ${q.directTotal} {currency}
+                            {hotel?.currency === "CRC" ? "₡" : "$"}{q.directTotal} {currency}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
                         <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                          <BadgePercent className="w-3 h-3" /> Ahorras ${q.guestSavings} ({q.guestSavingsPct}%)
+                          <BadgePercent className="w-3 h-3" /> Ahorras {hotel?.currency === "CRC" ? "₡" : "$"}{q.guestSavings} ({q.guestSavingsPct}%)
                         </span>
                         <button
                           type="button"
@@ -349,7 +349,7 @@ export function HotelWebchatWidget({
                   {m.confirmedBooking.checkIn} → {m.confirmedBooking.checkOut} ({m.confirmedBooking.nights} noches)
                 </div>
                 <div className="text-[11px] font-extrabold">
-                  Total Directo: ${m.confirmedBooking.directTotal} {currency} · Ahorro: ${m.confirmedBooking.guestSavings}
+                  Total Directo: {hotel?.currency === "CRC" ? "₡" : "$"}{m.confirmedBooking.directTotal} {currency} · Ahorro: {hotel?.currency === "CRC" ? "₡" : "$"}{m.confirmedBooking.guestSavings}
                 </div>
               </div>
             )}

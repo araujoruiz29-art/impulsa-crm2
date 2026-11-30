@@ -207,12 +207,20 @@ export async function signHacienda44Xml(
   xml: string,
   now = new Date()
 ): Promise<{ xml: string; fingerprint: string }> {
-  xades.setNodeDependencies({ DOMParser, XMLSerializer, DOMImplementation, xpath } as unknown as Parameters<typeof xades.setNodeDependencies>[0]);
-  xades.Application.setEngine("NodeJS", globalThis.crypto);
+  const xadesAny = xades as unknown as {
+    setNodeDependencies?: (deps: unknown) => void;
+    Application?: { setEngine: (name: string, crypto: Crypto) => void };
+  };
+  xadesAny.setNodeDependencies?.({ DOMParser, XMLSerializer, DOMImplementation, xpath });
+  xadesAny.Application?.setEngine("NodeJS", globalThis.crypto);
 
   const info = inspectP12Certificate(certificateBase64, pin);
+  const pkiAny = forge.pki as unknown as {
+    wrapRsaPrivateKey: (asn1: unknown) => forge.asn1.Asn1;
+    privateKeyToAsn1: (key: forge.pki.rsa.PrivateKey) => unknown;
+  };
   const pkcs8 = bytesFromBinary(
-    forge.asn1.toDer(forge.pki.wrapRsaPrivateKey(forge.pki.privateKeyToAsn1(info.key))).getBytes()
+    forge.asn1.toDer(pkiAny.wrapRsaPrivateKey(pkiAny.privateKeyToAsn1(info.key))).getBytes()
   );
   const algorithm = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
   const privateKey = await globalThis.crypto.subtle.importKey(

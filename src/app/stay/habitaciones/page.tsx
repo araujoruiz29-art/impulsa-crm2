@@ -89,6 +89,21 @@ export default function StayHabitacionesPage() {
   const [workspaceId, setWorkspaceId] = useState("default");
   const [hotelName, setHotelName] = useState("Mi Hotel");
   const [currency, setCurrency] = useState("USD");
+  const [exchangeRate, setExchangeRate] = useState(515);
+  const sym = currency === "CRC" ? "₡" : "$";
+  const altAmount = (amt: number) =>
+    currency === "USD"
+      ? `₡${Math.round(amt * exchangeRate).toLocaleString("es-CR")}`
+      : `$${(amt / Math.max(1, exchangeRate)).toFixed(2)} USD`;
+
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem("stay_exchange_rate") || "");
+      if (saved > 0) setExchangeRate(saved);
+    } catch {
+      // ignore
+    }
+  }, []);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [profile, setProfile] = useState<HotelProfileData | null>(null);
@@ -290,7 +305,7 @@ export default function StayHabitacionesPage() {
     const res = await fetch("/api/hotel/rooms", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "profile", ...profile }),
+      body: JSON.stringify({ kind: "profile", ...profile, currency }),
     });
     if (res.ok) {
       setToast("✅ Configuración hotelera guardada.");
@@ -437,19 +452,20 @@ export default function StayHabitacionesPage() {
                 <div className="flex items-baseline justify-between pt-1">
                   <div>
                     <div className="text-[10px] text-slate-300 line-through">Booking: ${q.bookingTotal}</div>
-                    <div className="text-[10px] text-slate-300 line-through">Expedia: ${q.expediaTotal}</div>
+                    <div className="text-[10px] text-slate-300 line-through">Expedia: {sym}{q.expediaTotal}</div>
                   </div>
                   <div className="text-right">
                     <div className="text-lg font-black text-cyan-300">
-                      ${q.directTotal} <span className="text-[10px]">{currency}</span>
+                      {sym}{q.directTotal} <span className="text-[10px]">{currency}</span>
                     </div>
+                    <div className="text-[10px] text-slate-300">≈ {altAmount(q.directTotal)}</div>
                     <div className="text-[10px] font-bold text-emerald-300">
-                      Huésped ahorra ${q.guestSavings} ({q.guestSavingsPct}%)
+                      Huésped ahorra {sym}{q.guestSavings} ({q.guestSavingsPct}%)
                     </div>
                   </div>
                 </div>
                 <div className="text-[10px] text-amber-200 pt-1 border-t border-white/10 flex items-center gap-1">
-                  <BadgePercent className="w-3 h-3" /> Comisión OTA ahorrada por tu hotel: <strong>${q.otaCommissionSaved}</strong>
+                  <BadgePercent className="w-3 h-3" /> Comisión OTA ahorrada por tu hotel: <strong>{sym}{q.otaCommissionSaved}</strong>
                 </div>
               </div>
             ))}
@@ -519,7 +535,8 @@ export default function StayHabitacionesPage() {
                           <div className="text-[11px] text-slate-500">{r.subtitle || r.viewType}</div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="text-lg font-black text-indigo-700">${r.baseRate}</div>
+                          <div className="text-lg font-black text-indigo-700">{sym}{r.baseRate}</div>
+                          <div className="text-[10px] text-slate-500 font-semibold">≈ {altAmount(r.baseRate)}</div>
                           <div className="text-[10px] text-slate-400">{currency}/noche</div>
                         </div>
                       </div>
@@ -624,6 +641,38 @@ export default function StayHabitacionesPage() {
               >
                 <Save className="w-3.5 h-3.5" /> Guardar Perfil
               </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <label className="font-bold text-slate-600">Moneda del Hotel</label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-bold"
+                >
+                  <option value="USD">USD ($) — Dólares</option>
+                  <option value="CRC">CRC (₡) — Colones</option>
+                </select>
+              </div>
+              <div>
+                <label className="font-bold text-slate-600">Tipo de cambio (₡ / $1 USD)</label>
+                <input
+                  type="number"
+                  min={1}
+                  step="0.5"
+                  value={exchangeRate}
+                  onChange={(e) => {
+                    const val = Math.max(1, Number(e.target.value) || 515);
+                    setExchangeRate(val);
+                    try {
+                      localStorage.setItem("stay_exchange_rate", String(val));
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="mt-1 w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-bold"
+                />
+              </div>
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
               <div>

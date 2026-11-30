@@ -237,7 +237,17 @@ export async function PATCH(req: NextRequest) {
           ...(body.bankIban !== undefined ? { bankIban: String(body.bankIban) } : {}),
         },
       });
-      return NextResponse.json({ ok: true, profile: updated });
+      if (body.currency === "USD" || body.currency === "CRC") {
+        await prisma.companySettings.update({
+          where: { id: workspaceId },
+          data: { defaultCurrency: body.currency },
+        });
+      }
+      return NextResponse.json({
+        ok: true,
+        profile: updated,
+        ...(body.currency === "USD" || body.currency === "CRC" ? { currency: body.currency } : {}),
+      });
     }
 
     if (body.kind === "room") {

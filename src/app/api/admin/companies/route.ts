@@ -258,11 +258,19 @@ export async function POST(req: NextRequest) {
       ? String(body.plan).toUpperCase()
       : "PRUEBA";
     const hotelMode = Boolean(body.hotelMode);
+    const enableAllModules = Boolean(body.enableAllModules);
     const trialDays = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
     const trialEndsAt = plan === "PRUEBA" ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000) : null;
-    const defaultCurrency = hotelMode ? "USD" : body.defaultCurrency === "USD" ? "USD" : "CRC";
+    const defaultCurrency =
+      body.defaultCurrency === "USD" || body.defaultCurrency === "CRC"
+        ? body.defaultCurrency
+        : hotelMode
+        ? "USD"
+        : "CRC";
     const normalizedPlan = normalizePlan(plan);
-    const initialModulesJson = hotelMode
+    const initialModulesJson = enableAllModules
+      ? JSON.stringify(ALL_MODULE_KEYS.filter((k) => k !== "hotel_mode" || hotelMode))
+      : hotelMode
       ? JSON.stringify([...PLAN_PRESETS[normalizedPlan].modules, "hotel_mode"])
       : "";
 
