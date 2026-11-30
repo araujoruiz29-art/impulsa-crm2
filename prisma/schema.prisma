@@ -544,3 +544,18 @@ model InnovationRadarItem {
   @@index([workspaceId])
   @@index([status])
 }
+
+model CloudBackupSnapshot {
+  id          String   @id @default(cuid())
+  workspaceId String   @default("ALL") // "ALL" for full SaaS master backup, or specific workspaceId
+  label       String   @default("Respaldo Automático")
+  trigger     String   @default("MANUAL") // "MANUAL" | "CRON_SEMANAL"
+  createdBy   String   @default("sistema")
+  sizeKb      Int      @default(0)
+  countsJson  String   @default("{}")
+  payloadJson String
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId])
+  @@index([createdAt])
+}

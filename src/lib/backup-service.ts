@@ -17,6 +17,7 @@ export async function buildBackupPayload(opts: {
     clients,
     products,
     quotes,
+    quotePayments,
     conversations,
     rules,
     activities,
@@ -24,6 +25,10 @@ export async function buildBackupPayload(opts: {
     alerts,
     campaigns,
     sequences,
+    bookings,
+    auditLogs,
+    whatsAppCalls,
+    radarItems,
   ] = await Promise.all([
     fullMigration ? prisma.user.findMany() : Promise.resolve([]),
     prisma.companySettings.findMany({ where: whereId }),
@@ -32,6 +37,7 @@ export async function buildBackupPayload(opts: {
     prisma.client.findMany({ where: whereWs }),
     prisma.product.findMany({ where: whereWs }),
     prisma.quote.findMany({ where: whereWs, include: { items: true } }),
+    prisma.quotePayment.findMany({ where: whereWs }),
     prisma.conversation.findMany({ where: whereWs, include: { messages: true } }),
     prisma.automationRule.findMany({ where: whereWs }),
     prisma.activity.findMany({ where: whereWs }),
@@ -42,6 +48,10 @@ export async function buildBackupPayload(opts: {
       where: whereWs,
       include: { steps: true, enrollments: true },
     }),
+    prisma.booking.findMany({ where: whereWs }),
+    prisma.auditLog.findMany({ where: whereWs, take: 500, orderBy: { createdAt: "desc" } }),
+    prisma.whatsAppCall.findMany({ where: whereWs, take: 300, orderBy: { createdAt: "desc" } }),
+    prisma.innovationRadarItem.findMany({ where: whereWs }),
   ]);
 
   const counts = {
@@ -52,6 +62,7 @@ export async function buildBackupPayload(opts: {
     clients: clients.length,
     products: products.length,
     quotes: quotes.length,
+    quotePayments: quotePayments.length,
     conversations: conversations.length,
     rules: rules.length,
     activities: activities.length,
@@ -59,12 +70,16 @@ export async function buildBackupPayload(opts: {
     alerts: alerts.length,
     campaigns: campaigns.length,
     sequences: sequences.length,
+    bookings: bookings.length,
+    auditLogs: auditLogs.length,
+    whatsAppCalls: whatsAppCalls.length,
+    radarItems: radarItems.length,
   };
 
   return {
     payload: {
       exportedAt: new Date().toISOString(),
-      version: 2,
+      version: 3,
       fullMigration,
       workspaceId: fullMigration ? "ALL" : workspaceId,
       app: "impulsa CRM Multiempresa",
@@ -76,6 +91,7 @@ export async function buildBackupPayload(opts: {
       clients,
       products,
       quotes,
+      quotePayments,
       conversations,
       rules,
       activities,
@@ -83,6 +99,10 @@ export async function buildBackupPayload(opts: {
       alerts,
       campaigns,
       sequences,
+      bookings,
+      auditLogs,
+      whatsAppCalls,
+      radarItems,
     },
     counts,
   };
@@ -381,7 +401,112 @@ export async function restoreBackupPayload(
     counts.sequences = n;
   }
 
+  if (Array.isArray(data.quotePayments)) {
+    let n = 0;
+    for (const qp of data.quotePayments) {
+      if (!allowedWs(qp.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.quotePayment, qp.id))) continue;
+      const { createdAt: _c, ...rest } = qp;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.quotePayment.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.quotePayments = n;
+  }
+
+  if (Array.isArray(data.bookings)) {
+    let n = 0;
+    for (const bk of data.bookings) {
+      if (!allowedWs(bk.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.booking, bk.id))) continue;
+      const { createdAt: _c, ...rest } = bk;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.booking.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.bookings = n;
+  }
+
+  if (Array.isArray(data.whatsAppCalls)) {
+    let n = 0;
+    for (const wc of data.whatsAppCalls) {
+      if (!allowedWs(wc.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.whatsAppCall, wc.id))) continue;
+      const { updatedAt: _u, createdAt: _c, ...rest } = wc;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.whatsAppCall.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.whatsAppCalls = n;
+  }
+
+  if (Array.isArray(data.radarItems)) {
+    let n = 0;
+    for (const ri of data.radarItems) {
+      if (!allowedWs(ri.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.innovationRadarItem, ri.id))) continue;
+      const { createdAt: _c, ...rest } = ri;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.innovationRadarItem.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.radarItems = n;
+  }
+
   return counts;
+}
+
+export async function saveCloudBackupSnapshot(opts: {
+  workspaceId: string;
+  fullMigration: boolean;
+  trigger?: "MANUAL" | "CRON_SEMANAL";
+  createdBy?: string;
+  label?: string;
+}) {
+  const { workspaceId, fullMigration } = opts;
+  const { payload, counts } = await buildBackupPayload({ workspaceId, fullMigration });
+  const serialized = JSON.stringify(payload);
+  const sizeKb = Math.max(1, Math.round(Buffer.byteLength(serialized, "utf8") / 1024));
+  const scopeId = fullMigration ? "ALL" : workspaceId;
+
+  const snap = await prisma.cloudBackupSnapshot.create({
+    data: {
+      workspaceId: scopeId,
+      label:
+        opts.label ||
+        (fullMigration ? "Respaldo Maestro SaaS (Todas las empresas)" : `Respaldo Empresa (${workspaceId})`),
+      trigger: opts.trigger || "MANUAL",
+      createdBy: opts.createdBy || "sistema",
+      sizeKb,
+      countsJson: JSON.stringify(counts),
+      payloadJson: serialized,
+    },
+    select: {
+      id: true,
+      workspaceId: true,
+      label: true,
+      trigger: true,
+      createdBy: true,
+      sizeKb: true,
+      countsJson: true,
+      createdAt: true,
+    },
+  });
+
+  // Retention: keep latest 12 cloud snapshots per scope so PostgreSQL stays lean
+  const older = await prisma.cloudBackupSnapshot.findMany({
+    where: { workspaceId: scopeId },
+    orderBy: { createdAt: "desc" },
+    skip: 12,
+    select: { id: true },
+  });
+  if (older.length > 0) {
+    await prisma.cloudBackupSnapshot.deleteMany({
+      where: { id: { in: older.map((o) => o.id) } },
+    });
+  }
+
+  return { snapshot: snap, counts, sizeKb };
 }
 
 export async function emailBackupSnapshot(opts: {

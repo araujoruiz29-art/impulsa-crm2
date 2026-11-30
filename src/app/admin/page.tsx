@@ -17,6 +17,9 @@ import {
   SlidersHorizontal,
   Check,
   RotateCcw,
+  Cloud,
+  Download,
+  Database,
 } from "lucide-react";
 import { CRM_MODULES, PLAN_PRESETS, type ModuleKey, type PlanCode } from "@/lib/plans";
 
@@ -60,10 +63,25 @@ interface PlatformAdminRow {
   createdAt: string;
 }
 
+interface CloudSnapshotRow {
+  id: string;
+  workspaceId: string;
+  label: string;
+  trigger: string;
+  createdBy: string;
+  sizeKb: number;
+  counts: Record<string, number>;
+  createdAt: string;
+}
+
 export default function PlatformAdminConsolePage() {
-  const [tab, setTab] = useState<"companies" | "admins">("companies");
+  const [tab, setTab] = useState<"companies" | "admins" | "backups">("companies");
   const [companies, setCompanies] = useState<AdminCompanyRow[]>([]);
   const [admins, setAdmins] = useState<PlatformAdminRow[]>([]);
+  const [snapshots, setSnapshots] = useState<CloudSnapshotRow[]>([]);
+  const [backupTargetWs, setBackupTargetWs] = useState("ALL");
+  const [backupLabel, setBackupLabel] = useState("");
+  const [backupEmailCopy, setBackupEmailCopy] = useState("");
   const [currentEmail, setCurrentEmail] = useState("");
   const [currentRole, setCurrentRole] = useState("");
   const [loading, setLoading] = useState(true);
@@ -90,9 +108,10 @@ export default function PlatformAdminConsolePage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [cRes, uRes] = await Promise.all([
+      const [cRes, uRes, bRes] = await Promise.all([
         fetch("/api/admin/companies"),
         fetch("/api/admin/users"),
+        fetch("/api/admin/backups"),
       ]);
       if (cRes.status === 401 || cRes.status === 403) {
         window.location.href = "/login";
@@ -107,6 +126,10 @@ export default function PlatformAdminConsolePage() {
         setAdmins(ud.admins || []);
         setCurrentEmail(ud.currentEmail || "");
         setCurrentRole(ud.currentRole || "");
+      }
+      if (bRes.ok) {
+        const bd = await bRes.json();
+        setSnapshots(bd.snapshots || []);
       }
     } finally {
       setLoading(false);
@@ -173,6 +196,35 @@ export default function PlatformAdminConsolePage() {
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
+  };
+
+  const handleSaveCloudBackup = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setBusy(true);
+    setStatusMsg("");
+    try {
+      const res = await fetch("/api/admin/backups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_cloud_snapshot",
+          workspaceId: backupTargetWs,
+          label: backupLabel.trim() || undefined,
+          alsoEmail: Boolean(backupEmailCopy.trim()),
+          toEmail: backupEmailCopy.trim() || undefined,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setStatusMsg(`❌ ${d.error || "No se pudo guardar el respaldo en la nube."}`);
+      } else {
+        setStatusMsg(d.message || "☁️ Respaldo guardado en la nube.");
+        setBackupLabel("");
+        loadAll();
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   const toggleCompanyModule = async (company: AdminCompanyRow, modKey: ModuleKey) => {
@@ -341,6 +393,17 @@ export default function PlatformAdminConsolePage() {
             }`}
           >
             <Users className="w-4 h-4" /> Administradores SaaS ({admins.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("backups")}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
+              tab === "backups"
+                ? "bg-[#140A33] text-white shadow-sm"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <Cloud className="w-4 h-4" /> Respaldos en la Nube ({snapshots.length})
           </button>
         </div>
 
@@ -908,6 +971,197 @@ export default function PlatformAdminConsolePage() {
               {admins.length === 0 && (
                 <div className="p-6 text-center text-slate-400">
                   Aún no has creado un usuario Administrador SaaS independiente. Créalo arriba (ej. <code>admin@impulsacrm.cr</code>) y podrás administrar todas las empresas sin ver la información de El Caminante ni de ningún cliente.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: CLOUD BACKUPS IN POSTGRESQL (ALL 19 TABLES · ZERO DATA EXPOSURE) */}
+        {tab === "backups" && (
+          <div className="space-y-5 text-xs">
+            <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Database className="w-5 h-5 text-[#0070C0] shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold text-sky-950 text-sm">
+                    Respaldos Versionados en la Nube (PostgreSQL · 19 Tablas Completas)
+                  </div>
+                  <p className="text-sky-900/80 mt-0.5 leading-relaxed">
+                    Guarda instantáneas completas selladas directamente en la nube (empresas, usuarios, clientes, chats, proformas, abonos, citas, llamadas VoIP, campañas, ciclo 1-7-90, documentos IA, auditoría y configuraciones). El sistema guarda automáticamente un <strong>Respaldo Maestro cada domingo a las 2:00 AM</strong> y retiene las últimas 12 copias por alcance, sin depender de SMTP.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSaveCloudBackup}
+              className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3"
+            >
+              <div className="font-extrabold text-[#140A33] text-sm flex items-center gap-1.5">
+                <Cloud className="w-4 h-4 text-[#0070C0]" /> Crear Punto de Restauración en la Nube Ahora
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <select
+                  value={backupTargetWs}
+                  onChange={(e) => setBackupTargetWs(e.target.value)}
+                  className="px-3 py-2 border border-slate-200 rounded-xl bg-white font-bold"
+                >
+                  <option value="ALL">🌐 Todas las empresas (Respaldo Maestro)</option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      🏢 Solo {c.brandName} ({c.id})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={backupLabel}
+                  onChange={(e) => setBackupLabel(e.target.value)}
+                  placeholder="Etiqueta opcional (ej. Pre-lanzamiento)"
+                  className="px-3 py-2 border border-slate-200 rounded-xl"
+                />
+                <input
+                  type="email"
+                  value={backupEmailCopy}
+                  onChange={(e) => setBackupEmailCopy(e.target.value)}
+                  placeholder="Copia por correo opcional (requiere SMTP)"
+                  className="px-3 py-2 border border-slate-200 rounded-xl"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-white font-extrabold disabled:opacity-50"
+                >
+                  <Cloud className="w-4 h-4" />
+                  {busy ? "Guardando en la nube..." : "Guardar Respaldo en la Nube Ahora"}
+                </button>
+              </div>
+            </form>
+
+            <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+              {snapshots.map((s) => (
+                <div key={s.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-slate-900 text-sm">{s.label}</span>
+                      <span
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                          s.trigger.startsWith("CRON")
+                            ? "bg-indigo-100 text-indigo-800"
+                            : "bg-emerald-100 text-emerald-800"
+                        }`}
+                      >
+                        {s.trigger.startsWith("CRON") ? "🤖 AUTOMÁTICO" : "👆 MANUAL"}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                        {s.workspaceId === "ALL" ? "🌐 TODAS LAS EMPRESAS" : `🏢 ${s.workspaceId}`}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-500">{s.sizeKb} KB</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Guardado:{" "}
+                      <strong>
+                        {new Date(s.createdAt).toLocaleString("es-CR", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </strong>{" "}
+                      · Por: {s.createdBy || "sistema"}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] pt-0.5">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        🏢 {s.counts.company ?? 0} empresas
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        👥 {s.counts.clients ?? 0} contactos
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        💬 {s.counts.conversations ?? 0} chats
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        📄 {s.counts.quotes ?? 0} proformas
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        📦 {s.counts.products ?? 0} productos
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        📅 {s.counts.bookings ?? 0} citas
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                        📞 {s.counts.whatsAppCalls ?? 0} llamadas
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={`/api/admin/backups?downloadId=${encodeURIComponent(s.id)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Descargar .json
+                    </a>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (
+                          !confirm(
+                            `¿Restaurar en producción el respaldo "${s.label}" (${new Date(
+                              s.createdAt
+                            ).toLocaleString("es-CR")})?\n\nEsto recuperará los registros guardados en ese punto de restauración.`
+                          )
+                        ) {
+                          return;
+                        }
+                        setBusy(true);
+                        setStatusMsg("");
+                        try {
+                          const r = await fetch("/api/admin/backups", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ action: "restore_snapshot", snapshotId: s.id }),
+                          });
+                          const d = await r.json();
+                          setStatusMsg(r.ok ? d.message || "✅ Respaldo restaurado." : `❌ ${d.error}`);
+                          if (r.ok) loadAll();
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Restaurar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (!confirm(`¿Eliminar el respaldo en la nube "${s.label}"?`)) return;
+                        const r = await fetch(`/api/admin/backups?id=${encodeURIComponent(s.id)}`, {
+                          method: "DELETE",
+                        });
+                        if (r.ok) {
+                          setStatusMsg(`🗑️ Respaldo "${s.label}" eliminado de la nube.`);
+                          loadAll();
+                        }
+                      }}
+                      className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
+                      title="Eliminar respaldo"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {snapshots.length === 0 && (
+                <div className="p-8 text-center text-slate-400 space-y-2">
+                  <Cloud className="w-8 h-8 mx-auto text-slate-300" />
+                  <div className="font-bold text-slate-600">
+                    Todavía no hay puntos de restauración guardados en la nube.
+                  </div>
+                  <div>
+                    Haz clic arriba en <strong>«Guardar Respaldo en la Nube Ahora»</strong> para crear tu primera copia sellada de las 19 tablas en PostgreSQL.
+                  </div>
                 </div>
               )}
             </div>

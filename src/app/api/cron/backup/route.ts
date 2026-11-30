@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { emailBackupSnapshot } from "@/lib/backup-service";
+import { emailBackupSnapshot, saveCloudBackupSnapshot } from "@/lib/backup-service";
 import { getCurrentSession } from "@/lib/workspace";
 import { timingSafeEqualStr } from "@/lib/security";
 
@@ -29,6 +29,20 @@ export async function GET(req: NextRequest) {
     }
 
     const results: Array<{ workspaceId: string; ok: boolean; detail: string }> = [];
+
+    // 0. Always persist a Master Cloud Snapshot in PostgreSQL first (works even without SMTP!)
+    const cloudMaster = await saveCloudBackupSnapshot({
+      workspaceId: "default",
+      fullMigration: true,
+      trigger: "CRON_SEMANAL",
+      createdBy: "cron-semanal",
+      label: `Respaldo Semanal Maestro (${new Date().toISOString().slice(0, 10)})`,
+    });
+    results.push({
+      workspaceId: "CLOUD_SNAPSHOT (Maestro)",
+      ok: true,
+      detail: `☁️ Guardado en la nube (${cloudMaster.sizeKb} KB · ${cloudMaster.counts.company} empresas, ${cloudMaster.counts.clients} contactos)`,
+    });
 
     // 1. Send full multi-company master backup to SuperAdmin's default workspace email
     const masterRes = await emailBackupSnapshot({
