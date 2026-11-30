@@ -176,15 +176,17 @@ export async function PATCH(req: NextRequest) {
     if (typeof body.plan === "string" && body.plan.trim()) {
       const nextPlan = normalizePlan(body.plan);
       updateData.plan = nextPlan;
-      // Preserve hotel_mode vertical if already active on this company when changing plan
+      // Preserve active vertical modules (hotel_mode, fe_cr_44) when changing plan
       const curComp = await prisma.companySettings.findUnique({
         where: { id },
         select: { plan: true, enabledModulesJson: true },
       });
-      const hadHotelMode = resolveEnabledModules(curComp?.plan, curComp?.enabledModulesJson).includes("hotel_mode");
-      updateData.enabledModulesJson = hadHotelMode
-        ? JSON.stringify([...PLAN_PRESETS[nextPlan].modules, "hotel_mode"])
-        : "";
+      const currentMods = resolveEnabledModules(curComp?.plan, curComp?.enabledModulesJson);
+      const activeVerticals = currentMods.filter((m) => m === "hotel_mode" || m === "fe_cr_44");
+      updateData.enabledModulesJson =
+        activeVerticals.length > 0
+          ? JSON.stringify([...PLAN_PRESETS[nextPlan].modules, ...activeVerticals])
+          : "";
       if (nextPlan === "PRUEBA") {
         const days = Math.max(1, Math.min(90, Number(body.trialDays) || 14));
         updateData.trialEndsAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);

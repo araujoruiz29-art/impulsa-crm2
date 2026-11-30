@@ -600,6 +600,11 @@ export default function PlatformAdminConsolePage() {
                             🏨 STAYSUITE HOTEL
                           </span>
                         )}
+                        {(c.enabledModules || []).includes("fe_cr_44") && (
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-900 text-sky-100 border border-sky-400/50">
+                            🧾 FE CR 4.4
+                          </span>
+                        )}
                         {c.plan === "PRUEBA" && (
                           <span
                             className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${

@@ -667,3 +667,77 @@ model HotelReservation {
   @@index([status])
   @@index([checkIn])
 }
+
+// ============================================================
+// HACIENDA COSTA RICA v4.4 — NATIVE ELECTRONIC INVOICING (MULTI-TENANT)
+// ============================================================
+
+model FiscalConfig {
+  id                  String   @id // matches workspaceId
+  environment         String   @default("sandbox") // "sandbox" | "production"
+  issuerIdType        String   @default("02")      // "01" Fisica | "02" Juridica | "03" DIMEX | "04" NITE
+  issuerLegalId       String   @default("")
+  issuerLegalName     String   @default("")
+  issuerCommercial    String   @default("")
+  issuerActivity      String   @default("")
+  issuerEmail         String   @default("")
+  issuerPhone         String   @default("")
+  province            String   @default("1")
+  canton              String   @default("01")
+  district            String   @default("01")
+  directions          String   @default("")
+  branch              String   @default("001")
+  terminal            String   @default("00001")
+  nextFeNumber        Int      @default(1)
+  nextTeNumber        Int      @default(1)
+  nextNcNumber        Int      @default(1)
+  certVaultJson       String   @default("")
+  certSubject         String   @default("")
+  certValidTo         String   @default("")
+  certFingerprint     String   @default("")
+  atvVaultJson        String   @default("")
+  atvUsernameHint     String   @default("")
+  defaultCabys        String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model FiscalDocument {
+  id                 String   @id @default(cuid())
+  workspaceId        String   @default("default")
+  environment        String   @default("sandbox")
+  docType            String   @default("01") // "01" FE | "04" TE | "03" NC
+  clave              String   @unique
+  consecutive        String
+  issueDate          String
+  quoteId            String?
+  referenceClave     String   @default("")
+  referenceReason    String   @default("")
+  recipientName      String
+  recipientIdType    String   @default("01")
+  recipientLegalId   String   @default("")
+  recipientEmail     String   @default("")
+  recipientActivity  String   @default("")
+  saleCondition      String   @default("01") // "01" Contado | "02" Credito
+  creditDays         Int      @default(0)
+  paymentMethod      String   @default("06") // "01" Efectivo | "02" Tarjeta | "04" Transf | "06" SINPE
+  currency           String   @default("CRC")
+  exchangeRate       Float    @default(1)
+  subtotal           Float    @default(0)
+  discountTotal      Float    @default(0)
+  taxTotal           Float    @default(0)
+  total              Float    @default(0)
+  linesJson          String   @default("[]")
+  state              String   @default("preparando")
+  httpStatus         Int      @default(0)
+  haciendaDetail     String   @default("")
+  signedXml          String   @default("")
+  haciendaReplyXml   String   @default("")
+  createdBy          String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([workspaceId])
+  @@index([state])
+  @@index([createdAt])
+}

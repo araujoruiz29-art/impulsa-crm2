@@ -33,6 +33,8 @@ export async function buildBackupPayload(opts: {
     hotelRooms,
     hotelSeasons,
     hotelReservations,
+    fiscalConfigs,
+    fiscalDocuments,
   ] = await Promise.all([
     fullMigration ? prisma.user.findMany() : Promise.resolve([]),
     prisma.companySettings.findMany({ where: whereId }),
@@ -60,6 +62,8 @@ export async function buildBackupPayload(opts: {
     prisma.hotelRoomType.findMany({ where: whereWs }),
     prisma.hotelSeasonalRate.findMany({ where: whereWs }),
     prisma.hotelReservation.findMany({ where: whereWs }),
+    prisma.fiscalConfig.findMany({ where: whereId }),
+    prisma.fiscalDocument.findMany({ where: whereWs, take: 500, orderBy: { createdAt: "desc" } }),
   ]);
 
   const counts = {
@@ -86,12 +90,14 @@ export async function buildBackupPayload(opts: {
     hotelRooms: hotelRooms.length,
     hotelSeasons: hotelSeasons.length,
     hotelReservations: hotelReservations.length,
+    fiscalConfigs: fiscalConfigs.length,
+    fiscalDocuments: fiscalDocuments.length,
   };
 
   return {
     payload: {
       exportedAt: new Date().toISOString(),
-      version: 4,
+      version: 5,
       fullMigration,
       workspaceId: fullMigration ? "ALL" : workspaceId,
       app: "impulsa CRM Multiempresa",
@@ -119,6 +125,8 @@ export async function buildBackupPayload(opts: {
       hotelRooms,
       hotelSeasons,
       hotelReservations,
+      fiscalConfigs,
+      fiscalDocuments,
     },
     counts,
   };
@@ -517,6 +525,30 @@ export async function restoreBackupPayload(
       n++;
     }
     counts.hotelReservations = n;
+  }
+
+  if (Array.isArray(data.fiscalConfigs)) {
+    let n = 0;
+    for (const fc of data.fiscalConfigs) {
+      if (!isSuperAdmin && fc.id !== activeWorkspaceId) continue;
+      const { updatedAt: _u, createdAt: _c, ...rest } = fc;
+      await prisma.fiscalConfig.upsert({ where: { id: rest.id }, update: rest, create: rest });
+      n++;
+    }
+    counts.fiscalConfigs = n;
+  }
+
+  if (Array.isArray(data.fiscalDocuments)) {
+    let n = 0;
+    for (const fd of data.fiscalDocuments) {
+      if (!allowedWs(fd.workspaceId)) continue;
+      if (!(await canSafelyUpsert(prisma.fiscalDocument, fd.id))) continue;
+      const { updatedAt: _u, createdAt: _c, ...rest } = fd;
+      const safeRest = isSuperAdmin ? rest : { ...rest, workspaceId: activeWorkspaceId };
+      await prisma.fiscalDocument.upsert({ where: { id: safeRest.id }, update: safeRest, create: safeRest });
+      n++;
+    }
+    counts.fiscalDocuments = n;
   }
 
   return counts;

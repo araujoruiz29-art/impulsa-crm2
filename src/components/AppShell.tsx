@@ -36,6 +36,7 @@ import {
   Globe,
   Sparkles,
   Star,
+  Receipt,
 } from "lucide-react";
 import { EmberAssistant } from "@/components/EmberAssistant";
 import { WhatsAppSoftphone } from "@/components/WhatsAppSoftphone";
@@ -289,6 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const activeWs = workspaces.find((w) => w.id === activeWsId) || workspaces[0];
   const enabledModules = activeWs?.enabledModules;
   const isHotelMode = Boolean(enabledModules?.includes("hotel_mode"));
+  const isFeEnabled = Boolean(enabledModules?.includes("fe_cr_44"));
   const requiredMod = requiredModuleForRoute(pathname);
   const currentRouteLocked = Boolean(
     requiredMod && enabledModules && !enabledModules.includes(requiredMod.key)
@@ -553,6 +555,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           ))}
+          {isFeEnabled && (
+            <div>
+              <div
+                className={`px-3 mb-1.5 text-[10px] font-bold tracking-wider uppercase ${
+                  isHotelMode ? "text-[#C8B595]/80" : "text-slate-400"
+                }`}
+              >
+                HACIENDA COSTA RICA
+              </div>
+              <Link
+                href="/facturacion"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition ${
+                  pathname.startsWith("/facturacion")
+                    ? isHotelMode
+                      ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold"
+                      : "bg-sky-50 text-[#0070C0] font-bold"
+                    : isHotelMode
+                    ? "text-slate-300 font-medium hover:bg-white/10 hover:text-white"
+                    : "text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900"
+                }`}
+              >
+                <Receipt className="w-4 h-4 shrink-0" />
+                <span>Facturación CR 4.4</span>
+              </Link>
+            </div>
+          )}
         </nav>
 
         {/* Sidebar Footer: Connection Status + User Profile */}

@@ -13,7 +13,8 @@ export type ModuleKey =
   | "voip"
   | "integrations_api"
   | "radar_audit"
-  | "hotel_mode";
+  | "hotel_mode"
+  | "fe_cr_44";
 
 export interface ModuleDefinition {
   key: ModuleKey;
@@ -101,6 +102,14 @@ export const CRM_MODULES: ModuleDefinition[] = [
     shortLabel: "🏨 Modo Hotel",
     description: "Activa el diseño oscuro StaySuite CRM-AI, Habitaciones y Temporadas vs Booking/Expedia, Reservas & Vouchers, Calendario iCal y Webchat 24/7.",
     routes: ["/stay"],
+    isVertical: true,
+  },
+  {
+    key: "fe_cr_44",
+    label: "🧾 Facturación Electrónica CR 4.4 (Hacienda Nativa)",
+    shortLabel: "🧾 FE CR 4.4",
+    description: "Facturador electrónico nativo Hacienda Costa Rica v4.4 con llave .p12 XAdES-EPES, CABYS en vivo, FE/TE/NC, XML firmado y PDF fiscal.",
+    routes: ["/facturacion"],
     isVertical: true,
   },
 ];
