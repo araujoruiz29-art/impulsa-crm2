@@ -112,7 +112,7 @@ export default function ConfiguracionPage() {
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [testing, setTesting] = useState(false);
-  const [testWaPhone, setTestWaPhone] = useState("8449-1975");
+  const [testWaPhone, setTestWaPhone] = useState("");
 
   const loadCloudSnapshots = async () => {
     const r = await fetch("/api/backup?cloud=1");

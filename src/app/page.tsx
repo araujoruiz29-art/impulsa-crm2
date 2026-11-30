@@ -352,7 +352,9 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-rose-800 flex items-center gap-2">
               <BellRing className="w-4 h-4 text-rose-600" />
-              Avisos al Vendedor · Listos para Comprar ({data?.sellerAlerts?.length || 0})
+              {isHotelMode
+                ? `Alertas de Recepción · Listos para Reservar (${data?.sellerAlerts?.length || 0})`
+                : `Avisos al Vendedor · Listos para Comprar (${data?.sellerAlerts?.length || 0})`}
             </h2>
             <Link href="/avisos" className="text-xs font-semibold text-rose-700 hover:underline">
               Ver todos los avisos
@@ -429,11 +431,13 @@ export default function DashboardPage() {
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Embudo de Ventas por Etapa</h2>
+            <h2 className="text-base font-bold text-slate-900">
+              {isHotelMode ? "Embudo de Reservas por Etapa" : "Embudo de Ventas por Etapa"}
+            </h2>
             {data?.bottleneckStage && data.bottleneckStage.count > 0 && (
               <div className="inline-flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full mt-1">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                Mayor concentración abierta en <strong>{CLIENT_STAGES.find((s) => s.id === data.bottleneckStage?.stage)?.label || data.bottleneckStage.stage}</strong> ({data.bottleneckStage.count} clientes · {formatMoney(data.bottleneckStage.value)})
+                Mayor concentración abierta en <strong>{CLIENT_STAGES.find((s) => s.id === data.bottleneckStage?.stage)?.label || data.bottleneckStage.stage}</strong> ({data.bottleneckStage.count} {isHotelMode ? "huéspedes" : "clientes"} · {formatMoney(data.bottleneckStage.value, currency)})
               </div>
             )}
           </div>
@@ -451,7 +455,7 @@ export default function DashboardPage() {
                   <span className="text-xs font-semibold text-slate-700 truncate">{st.label}</span>
                 </div>
                 <div className="text-lg font-bold text-slate-900 mt-1">{info.count}</div>
-                <div className="text-[11px] text-slate-500 truncate">{formatMoney(info.value)}</div>
+                <div className="text-[11px] text-slate-500 truncate">{formatMoney(info.value, currency)}</div>
               </div>
             );
           })}
@@ -460,11 +464,16 @@ export default function DashboardPage() {
 
       {/* 2-column detail grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Proformas */}
+        {/* Recent Proformas / Reservations */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-slate-900">Últimas Facturas Proforma</h2>
-            <Link href="/cotizaciones" className="text-xs font-semibold text-[#0070C0] hover:underline">
+            <h2 className="text-base font-bold text-slate-900">
+              {isHotelMode ? "Últimas Reservas y Cotizaciones" : "Últimas Facturas Proforma"}
+            </h2>
+            <Link
+              href={isHotelMode ? "/stay/reservas" : "/cotizaciones"}
+              className="text-xs font-semibold text-[#0070C0] hover:underline"
+            >
               Ver todas
             </Link>
           </div>
@@ -515,7 +524,9 @@ export default function DashboardPage() {
                 {(data?.recentQuotes || []).length === 0 && (
                   <tr>
                     <td colSpan={6} className="py-6 text-center text-slate-400">
-                      Aún no hay proformas registradas.
+                      {isHotelMode
+                        ? "Aún no hay reservas ni cotizaciones registradas."
+                        : "Aún no hay proformas registradas."}
                     </td>
                   </tr>
                 )}
