@@ -168,6 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [activeWsId, setActiveWsId] = useState("default");
+  const [currentUserName, setCurrentUserName] = useState("");
 
   const [newWsForm, setNewWsForm] = useState({
     brandName: "",
@@ -176,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     accentColor: "#0070C0",
     defaultCurrency: "CRC",
     defaultTaxMode: "IVA_INCLUIDO",
-    defaultSeller: "Jelsing R.",
+    defaultSeller: "Asesor",
   });
 
   const [status, setStatus] = useState({
@@ -201,6 +202,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (wsData?.workspaces) {
         setWorkspaces(wsData.workspaces);
         setActiveWsId(wsData.activeWorkspaceId || "default");
+        if (typeof wsData.userName === "string") setCurrentUserName(wsData.userName);
         const active = wsData.workspaces.find(
           (w: WorkspaceSummary) => w.id === (wsData.activeWorkspaceId || "default")
         );
@@ -337,8 +339,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push(`/clientes`);
   };
 
-  const initials = (activeWs?.defaultSeller || "JR")
+  const displayUserName = currentUserName || activeWs?.defaultSeller || (isHotelMode ? "Recepción" : "Usuario");
+  const initials = displayUserName
     .split(" ")
+    .filter(Boolean)
     .map((p) => p[0])
     .join("")
     .slice(0, 2)
@@ -675,7 +679,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
               <div className="min-w-0">
                 <div className={`text-xs font-bold truncate ${isHotelMode ? "text-white" : "text-slate-800"}`}>
-                  {activeWs?.defaultSeller || "Recepción"}
+                  {displayUserName}
                 </div>
                 <div className={`text-[10px] truncate ${isHotelMode ? "text-slate-400" : "text-slate-500"}`}>
                   {activeWs?.defaultCurrency === "USD" ? "$ USD · IVA 13%" : "₡ Colones · IVA 13%"}

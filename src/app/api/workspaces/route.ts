@@ -54,10 +54,20 @@ export async function GET() {
     ? activeId
     : workspaces[0]?.id || "default";
 
+  let userName = "";
+  if (session?.userId && session.userId !== "superadmin" && session.userId !== "platform_admin") {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { name: true },
+    });
+    userName = dbUser?.name || "";
+  }
+
   return NextResponse.json({
     activeWorkspaceId: resolvedActive,
     role: session?.role || "SUPERADMIN",
     userEmail: session?.email || "",
+    userName,
     workspaces,
   });
 }

@@ -153,7 +153,10 @@ export async function PATCH(req: NextRequest) {
 
       const reassigned = await prisma.companySettings.update({
         where: { id },
-        data: { ownerUserId: ownerId! },
+        data: {
+          ownerUserId: ownerId!,
+          ...(ownerName ? { defaultSeller: ownerName } : {}),
+        },
       });
       return NextResponse.json({
         ok: true,
