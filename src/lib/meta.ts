@@ -143,10 +143,7 @@ export async function sendMetaSocialMessage(input: SendMetaSocialInput) {
     return { ok: false, simulated: true, error: "ID de destinatario inválido." };
   }
 
-  const targetNodeId =
-    input.channel === "INSTAGRAM"
-      ? (cfg.metaIgAccountId || cfg.metaPageId || "").trim()
-      : (cfg.metaPageId || "").trim();
+  const targetNodeId = (cfg.metaPageId || cfg.metaIgAccountId || "").trim();
 
   if (!token || !targetNodeId) {
     return {
