@@ -210,6 +210,11 @@ export async function signHacienda44Xml(
   const xadesAny = xades as unknown as {
     setNodeDependencies?: (deps: unknown) => void;
     Application?: { setEngine: (name: string, crypto: Crypto) => void };
+    Parse: (xml: string) => unknown;
+    SignedXml: new () => {
+      Sign: (alg: unknown, key: CryptoKey, doc: unknown, options: unknown) => Promise<unknown>;
+      toString: () => string;
+    };
   };
   xadesAny.setNodeDependencies?.({ DOMParser, XMLSerializer, DOMImplementation, xpath });
   xadesAny.Application?.setEngine("NodeJS", globalThis.crypto);
@@ -233,8 +238,8 @@ export async function signHacienda44Xml(
   pkcs8.fill(0);
 
   const certB64 = btoa(info.certDer);
-  const doc = xades.Parse(xml);
-  const signer = new xades.SignedXml();
+  const doc = xadesAny.Parse(xml);
+  const signer = new xadesAny.SignedXml();
   await signer.Sign(
     { name: algorithm.name },
     privateKey,
@@ -249,7 +254,7 @@ export async function signHacienda44Xml(
         hash: "SHA-256",
         digestValue: SIGNATURE_POLICY_SHA256,
       },
-    } as Parameters<typeof signer.Sign>[3]
+    }
   );
 
   return { xml: signer.toString(), fingerprint: info.fingerprint };
