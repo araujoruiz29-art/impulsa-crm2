@@ -370,9 +370,6 @@ export async function DELETE(req: NextRequest) {
     if (!id) {
       return NextResponse.json({ error: "ID de empresa requerido." }, { status: 400 });
     }
-    if (id === "default") {
-      return NextResponse.json({ error: "No se puede eliminar la empresa principal." }, { status: 400 });
-    }
 
     const existing = await prisma.companySettings.findUnique({ where: { id }, select: { id: true, brandName: true } });
     if (!existing) {
