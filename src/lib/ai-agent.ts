@@ -4,6 +4,7 @@ import { sendCorporateEmail } from "./email";
 import { getActiveWorkspaceId } from "./workspace";
 import { callGeminiResilient } from "./gemini";
 import { fetchLiveShoeDetailsAndSizes, searchCaminanteStore } from "./vision-stock";
+import { runDeterministicBookingRouter } from "./ai-tools";
 
 export interface StorePhotoCard {
   name: string;
@@ -93,6 +94,31 @@ async function callOpenAI(apiKey: string, model: string, systemPrompt: string, u
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data?.error?.message || `Error OpenAI API (${res.status})`);
+  }
+  return (data?.choices?.[0]?.message?.content || "").trim();
+}
+
+async function callOpenRouter(apiKey: string, model: string, systemPrompt: string, userPrompt: string) {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "HTTP-Referer": "https://impulsa-crm2.vercel.app",
+      "X-Title": "impulsa CRM",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: model || "google/gemini-2.5-flash",
+      temperature: 0.4,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `Error OpenRouter API (${res.status})`);
   }
   return (data?.choices?.[0]?.message?.content || "").trim();
 }
@@ -273,6 +299,20 @@ async function lookupLiveStoreForQuery(userMessage: string): Promise<{
 
 export async function generateAiReply(input: AiReplyInput) {
   const workspaceId = input.workspaceId || (await getActiveWorkspaceId());
+
+  const bookingCheck =
+    input.channel !== "INTERNAL"
+      ? await runDeterministicBookingRouter({
+          workspaceId,
+          userMessage: input.userMessage,
+          clientName: input.clientName,
+        })
+      : { handled: false };
+
+  if (bookingCheck.handled && bookingCheck.reply) {
+    return { reply: bookingCheck.reply, mode: "deterministic_tool" as const, storePhotos: [] as StorePhotoCard[] };
+  }
+
   const [company, cfg, catalog, docs, liveStore] = await Promise.all([
     getCompanySettings(workspaceId),
     getIntegrationSettings(workspaceId),
@@ -315,7 +355,7 @@ ${catalog || "(Sin productos cargados aún)"}${
             : ""
         }`
       : ""
-  }`;
+  }${bookingCheck.availabilityContext ? `\n\n${bookingCheck.availabilityContext}` : ""}`;
 
   const historyText = (input.conversationHistory || [])
     .slice(-8)
@@ -362,7 +402,22 @@ Redacta una respuesta comercial clara, amable, breve y orientada a calificar y c
     }
   }
 
-  const reply = await localSmartReply(input, workspaceId);
+  if (cfg.aiApiKey && cfg.aiProvider === "openrouter") {
+    try {
+      const reply = await callOpenRouter(cfg.aiApiKey, cfg.aiModel, systemPrompt, userPrompt);
+      return { reply, mode: "openrouter" as const, storePhotos: liveStore.photos };
+    } catch (err) {
+      const fallback = bookingCheck.fallbackReply || (await localSmartReply(input, workspaceId));
+      return {
+        reply: fallback,
+        mode: "fallback" as const,
+        storePhotos: liveStore.photos,
+        warning: err instanceof Error ? err.message : "Error llamando a OpenRouter",
+      };
+    }
+  }
+
+  const reply = bookingCheck.fallbackReply || (await localSmartReply(input, workspaceId));
   return { reply, mode: "local" as const, storePhotos: liveStore.photos };
 }
 

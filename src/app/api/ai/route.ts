@@ -28,6 +28,28 @@ export async function POST(req: NextRequest) {
           message: `Gemini conectado correctamente (modelo activo: ${res.modelUsed})`,
         });
       }
+      if (cfg.aiProvider === "openrouter") {
+        const model = cfg.aiModel || "google/gemini-2.5-flash";
+        const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${cfg.aiApiKey}`,
+            "HTTP-Referer": "https://impulsa-crm2.vercel.app",
+            "X-Title": "impulsa CRM",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: "user", content: "Responde únicamente: OpenRouter OK" }],
+            max_tokens: 20,
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          return NextResponse.json({ ok: false, error: d?.error?.message || `Error OpenRouter (${r.status})` }, { status: 400 });
+        }
+        return NextResponse.json({ ok: true, message: `OpenRouter conectado correctamente (modelo: ${model})` });
+      }
       return NextResponse.json({ ok: true, message: `Proveedor ${cfg.aiProvider} configurado.` });
     }
 

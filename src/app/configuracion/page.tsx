@@ -1143,6 +1143,7 @@ export default function ConfiguracionPage() {
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl bg-white"
                 >
                   <option value="gemini">Google Gemini API</option>
+                  <option value="openrouter">OpenRouter (1 llave · Multi-modelo)</option>
                   <option value="openai">OpenAI (GPT)</option>
                   <option value="local">Solo Motor Local (sin API Key)</option>
                 </select>
@@ -1152,6 +1153,7 @@ export default function ConfiguracionPage() {
                 <input
                   value={String(integrations.aiModel || "gemini-2.5-flash")}
                   onChange={(e) => setIntegrations({ ...integrations, aiModel: e.target.value })}
+                  placeholder="gemini-2.5-flash o google/gemini-2.5-flash"
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
@@ -1161,7 +1163,7 @@ export default function ConfiguracionPage() {
                   type="password"
                   value={String(integrations.aiApiKey || "")}
                   onChange={(e) => setIntegrations({ ...integrations, aiApiKey: e.target.value })}
-                  placeholder="AIza... o sk-..."
+                  placeholder="AIza... / sk-... / sk-or-..."
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
