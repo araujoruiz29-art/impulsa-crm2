@@ -532,43 +532,68 @@ export default function ConfiguracionPage() {
             </div>
 
             <div className="pt-4 border-t border-slate-100">
-              <h3 className="text-sm font-bold text-slate-800 mb-3">Cuentas Bancarias (PDF Proforma)</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {bankAccounts.map((b, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-                    <input
-                      value={b.bank}
-                      onChange={(e) => {
-                        const next = [...bankAccounts];
-                        next[i] = { ...b, bank: e.target.value };
-                        setBankAccounts(next);
-                      }}
-                      placeholder="Nombre del banco"
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold"
-                    />
-                    <input
-                      value={b.accountNumber}
-                      onChange={(e) => {
-                        const next = [...bankAccounts];
-                        next[i] = { ...b, accountNumber: e.target.value };
-                        setBankAccounts(next);
-                      }}
-                      placeholder="Cuenta corriente"
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg"
-                    />
-                    <input
-                      value={b.iban}
-                      onChange={(e) => {
-                        const next = [...bankAccounts];
-                        next[i] = { ...b, iban: e.target.value };
-                        setBankAccounts(next);
-                      }}
-                      placeholder="Cuenta IBAN (CR...)"
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg"
-                    />
-                  </div>
-                ))}
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="text-sm font-bold text-slate-800">Cuentas Bancarias (PDF Proforma)</h3>
+                <button
+                  type="button"
+                  onClick={() => setBankAccounts([...bankAccounts, { bank: "", accountNumber: "", iban: "" }])}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#22115d] text-xs font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Agregar cuenta bancaria
+                </button>
               </div>
+              {bankAccounts.length === 0 ? (
+                <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
+                  Sin cuentas bancarias aún. Haz clic en «Agregar cuenta bancaria» para incluirlas en tus Proformas PDF.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {bankAccounts.map((b, i) => (
+                    <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={b.bank}
+                          onChange={(e) => {
+                            const next = [...bankAccounts];
+                            next[i] = { ...b, bank: e.target.value };
+                            setBankAccounts(next);
+                          }}
+                          placeholder="Nombre del banco"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-semibold"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setBankAccounts(bankAccounts.filter((_, idx) => idx !== i))}
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0"
+                          title="Eliminar cuenta"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        value={b.accountNumber}
+                        onChange={(e) => {
+                          const next = [...bankAccounts];
+                          next[i] = { ...b, accountNumber: e.target.value };
+                          setBankAccounts(next);
+                        }}
+                        placeholder="Cuenta corriente"
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg"
+                      />
+                      <input
+                        value={b.iban}
+                        onChange={(e) => {
+                          const next = [...bankAccounts];
+                          next[i] = { ...b, iban: e.target.value };
+                          setBankAccounts(next);
+                        }}
+                        placeholder="Cuenta IBAN (CR...)"
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
