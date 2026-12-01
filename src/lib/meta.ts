@@ -207,7 +207,7 @@ export async function fetchMetaSocialProfile(
 ): Promise<{ name: string; username?: string } | null> {
   if (!senderId || !accessToken) return null;
   try {
-    const fields = channel === "INSTAGRAM" ? "name,username" : "name,first_name,last_name";
+    const fields = channel === "INSTAGRAM" ? "name,username" : "first_name,last_name";
     const res = await fetch(
       `https://graph.facebook.com/v21.0/${encodeURIComponent(senderId)}?fields=${fields}`,
       {
