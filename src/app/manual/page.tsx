@@ -6,153 +6,269 @@ import {
   Printer,
   BookOpenCheck,
   CheckCircle2,
-  Sparkles,
-  ArrowUp,
+  Circle,
   Plug,
   ExternalLink,
-  AlertTriangle,
-  Wrench,
-  BedDouble,
-  BadgePercent,
-  CalendarCheck2,
-  CalendarDays,
-  Globe,
-  Inbox,
-  Bot,
+  ChevronDown,
+  ChevronRight,
   ArrowRight,
+  Sparkles,
+  Wrench,
+  Rocket,
+  Layers,
 } from "lucide-react";
-import { DAILY_ROUTINE, MANUAL_SECTIONS } from "@/lib/manual-content";
-import {
-  CONNECTION_GUIDES,
-  QUICK_PORTAL_LINKS,
-  TROUBLESHOOTING_ROWS,
-} from "@/lib/connections-manual-content";
-import { StaySuiteLogo } from "@/components/StaySuiteLogo";
 
-const HOTEL_SERVICES = [
+interface StepItem {
+  id: string;
+  title: string;
+  desc: string;
+  href: string;
+  cta: string;
+}
+
+interface ModuleGuide {
+  id: string;
+  title: string;
+  summary: string;
+  href: string;
+  bullets: string[];
+}
+
+interface ConnectionGuide {
+  id: string;
+  title: string;
+  subtitle: string;
+  needs: string[];
+  steps: string[];
+  portalLabel: string;
+  portalUrl: string;
+  appHref: string;
+  appLabel: string;
+}
+
+const STANDARD_MODULES: ModuleGuide[] = [
   {
-    icon: Bot,
-    title: "Agente de Reservas Ember AI 24/7",
-    desc: "Atiende huéspedes 24/7 en Español, Inglés, Portugués y Francés, consulta tarifas reales sin inventar precios y cierra reservas directas al instante.",
-    href: "/stay/habitaciones",
-    color: "from-indigo-600 to-violet-600",
-  },
-  {
-    icon: BadgePercent,
-    title: "Habitaciones, Temporadas y Comparador OTA",
-    desc: "Administra categorías, unidades disponibles, multiplicadores por temporada (alta/verde) y muestra el ahorro directo frente a Booking.com y Expedia.",
-    href: "/stay/habitaciones",
-    color: "from-emerald-500 to-teal-600",
-  },
-  {
-    icon: CalendarCheck2,
-    title: "Reservas Directas, Vouchers y SINPE",
-    desc: "Genera códigos de reserva automáticos, envía vouchers por correo o WhatsApp en 1 clic y controla depósitos SINPE y ahorro acumulado en comisiones OTA.",
-    href: "/stay/reservas",
-    color: "from-cyan-500 to-blue-600",
-  },
-  {
-    icon: CalendarDays,
-    title: "Calendario de Ocupación & Enlace iCal (.ics)",
-    desc: "Grilla visual de disponibilidad de 14 días por habitación y exportación iCal (.ics) para sincronizar con Booking, Airbnb y Expedia evitando overbooking.",
-    href: "/stay/calendario",
-    color: "from-violet-600 to-fuchsia-600",
-  },
-  {
-    icon: Globe,
-    title: "Micro-sitio Público + Webchat Embebible en 1 línea",
-    desc: "Cada hotel recibe su página pública de reservas directas (/hotel/[id]) y un código <script> para pegar la burbuja de Ember AI en WordPress, Wix o web propia.",
-    href: "/stay/habitaciones",
-    color: "from-amber-500 to-orange-600",
-  },
-  {
-    icon: Inbox,
-    title: "Bandeja Omnicanal, CRM Kanban y Respaldos Nube",
-    desc: "Centraliza Webchat, WhatsApp, Instagram, Messenger y Correo con Alertas de Recepción, AI Data Hub, Campañas WhatsApp y Respaldos Automáticos en PostgreSQL.",
+    id: "bandeja",
+    title: "💬 Conversaciones (Bandeja Omnicanal)",
+    summary: "Todos tus chats de WhatsApp, Messenger, Instagram y Correo en un solo lugar.",
     href: "/bandeja",
-    color: "from-rose-500 to-pink-600",
+    bullets: [
+      "Responde manualmente o usa «Sugerencia IA» para redactar borradores en 1 clic.",
+      "Pausa o reactiva el Agente IA en cualquier chat individual cuando un asesor toma el control.",
+      "Crea una Proforma PDF o mueve la etapa del cliente sin salir de la conversación.",
+    ],
   },
   {
-    icon: CheckCircle2,
-    title: "Complemento Opcional: Facturación Electrónica CR 4.4",
-    desc: "Si tu hotel tiene activo el módulo 🧾 FE CR 4.4 en /admin, puedes emitir Facturas, Tiquetes y Notas de Crédito firmados con .p12 directo ante Hacienda.",
+    id: "embudo",
+    title: "📊 Ventas · Kanban y Contactos",
+    summary: "Visualiza tus oportunidades por etapa y organiza tu cartera de clientes.",
+    href: "/embudo",
+    bullets: [
+      "Arrastra tarjetas entre Nuevo Lead, Contactado, Cotizado, Seguimiento y Ganado.",
+      "En Contactos (/clientes) filtra por etiqueta, etapa o tipo (Cliente / Interno / Proveedor).",
+      "Los contactos marcados como Compañero o Proveedor nunca reciben respuestas automáticas de la IA.",
+    ],
+  },
+  {
+    id: "cotizaciones",
+    title: "📄 Cotizaciones PDF y Catálogo",
+    summary: "Genera proformas profesionales con tu logo, cuentas bancarias y SINPE.",
+    href: "/cotizaciones",
+    bullets: [
+      "Carga tus productos o servicios con precios e IVA en Catálogo e inventario.",
+      "Emite proformas PDF listas para enviar por WhatsApp o correo corporativo.",
+      "Si tienes Facturación Electrónica activa, convierte cualquier proforma en Factura 4.4 en 1 clic.",
+    ],
+  },
+  {
+    id: "ia",
+    title: "🤖 Agente IA y Base de Conocimiento",
+    summary: "Entrena a tu asistente 24/7 con la personalidad y reglas de tu empresa.",
+    href: "/conocimiento",
+    bullets: [
+      "En Conexiones → Agente de IA define el tono, idioma y reglas de atención de tu negocio.",
+      "En Conocimiento y docs sube políticas, horarios, garantías, envíos y preguntas frecuentes.",
+      "En Agente IA y reglas (/automatizaciones) prueba el bot antes de activarlo con clientes reales.",
+    ],
+  },
+  {
+    id: "campanas",
+    title: "📣 Campañas WhatsApp y Ciclo 1-7-90",
+    summary: "Envía plantillas aprobadas por Meta y automatiza seguimientos.",
+    href: "/campanas",
+    bullets: [
+      "Selecciona una plantilla aprobada en WhatsApp Manager y filtra por etapa o etiqueta.",
+      "Activa secuencias automáticas de seguimiento (día 1, día 7, día 90) para no perder ventas.",
+      "Respeta automáticamente a los clientes que solicitaron no recibir mensajes (opt-out).",
+    ],
+  },
+  {
+    id: "fe44",
+    title: "🧾 Facturación Electrónica CR 4.4 (Hacienda)",
+    summary: "Emite Facturas, Tiquetes y Notas de Crédito firmados directo ante Hacienda.",
     href: "/facturacion",
-    color: "from-sky-600 to-indigo-700",
+    bullets: [
+      "Sube tu llave criptográfica (.p12) + PIN y tus credenciales ATV en la pestaña Configuración.",
+      "Busca códigos CABYS oficiales en línea al agregar líneas de producto o servicio.",
+      "Descarga XML firmado, respuesta de Hacienda y PDF desde el historial.",
+    ],
   },
 ];
 
-const HOTEL_SETUP_STEPS = [
+const HOTEL_MODULES: ModuleGuide[] = [
   {
-    num: "01",
-    title: "Cargar Habitaciones, Cantidad de Unidades, Precios y Amenidades",
-    where: "Habitaciones y Tarifas (/stay/habitaciones)",
+    id: "habitaciones",
+    title: "🛏️ Habitaciones, Temporadas y Moneda (USD/CRC)",
+    summary: "Configura tus categorías, inventario, tipo de cambio y simulador vs OTAs.",
     href: "/stay/habitaciones",
-    steps: [
-      "Haz clic en «+ Nueva Habitación» (o usa «Cargar 3 habitaciones ejemplo» para empezar más rápido).",
-      "Indica el nombre de la categoría (ej. Deluxe, Junior Suite, Bungalow), tarifa base por noche, cantidad total de unidades (ej. 10), camas, m², máximo de adultos/niños, amenidades y foto.",
-      "El número de unidades totales alimenta automáticamente el Calendario de Ocupación de 14 días.",
+    bullets: [
+      "Crea tus tipos de habitación con tarifa base, unidades disponibles, amenidades y foto.",
+      "Agrega temporadas (Alta, Verde, Feriados) con multiplicador automático de tarifa.",
+      "Elige moneda principal (USD o CRC) y tipo de cambio para mostrar equivalencias al instante.",
     ],
   },
   {
-    num: "02",
-    title: "Configurar Temporadas y Probar el Simulador vs Booking / Expedia",
-    where: "Habitaciones y Tarifas (/stay/habitaciones)",
-    href: "/stay/habitaciones",
-    steps: [
-      "Haz clic en «+ Temporada» para crear Temporada Alta, Navidad, Semana Santa o Temporada Verde.",
-      "Define fechas de inicio/fin y el multiplicador (ej. 1.35 aumenta +35%; 0.85 aplica 15% de descuento directo).",
-      "Usa el Simulador en Vivo arriba para verificar los precios finales con IVA y el ahorro exacto que verá el huésped.",
-    ],
-  },
-  {
-    num: "03",
-    title: "Completar el Perfil Público del Hotel, Beneficios Directos y SINPE",
-    where: "Habitaciones y Tarifas → Perfil Público",
-    href: "/stay/habitaciones",
-    steps: [
-      "Completa ciudad, país, estrellas, % de comisión OTA (ej. 18%), hora de check-in y check-out.",
-      "Escribe los Beneficios por Reserva Directa (ej. Desayuno buffet incluido • Early check-in gratis • Cancelación flexible 48h).",
-      "Agrega tu SINPE Móvil, titular e IBAN para que salgan automáticamente en los vouchers enviados al huésped.",
-    ],
-  },
-  {
-    num: "04",
-    title: "Alimentar el Cerebro del Hotel (AI Data Hub)",
-    where: "AI Data Hub (/conocimiento)",
-    href: "/conocimiento",
-    steps: [
-      "Carga textos o PDFs con políticas de mascotas (pet friendly), traslados desde aeropuerto SJO/LIR, horarios de restaurante/spa, tours, bodas y cancelaciones.",
-      "Ember AI consulta estos documentos automáticamente antes de responder al viajero en su propio idioma.",
-    ],
-  },
-  {
-    num: "05",
-    title: "Instalar el Webchat en tu Sitio Web y Conectar iCal (.ics)",
-    where: "Habitaciones y Tarifas + Calendario & iCal",
-    href: "/stay/calendario",
-    steps: [
-      "Copia el código <script> de 1 línea desde Habitaciones y Tarifas y pégalo antes de </body> en WordPress, Wix o tu web.",
-      "También puedes compartir directamente el enlace «Sitio Web del Hotel» desde la parte inferior del menú oscuro.",
-      "En Calendario & iCal copia tu URL .ics y pégala en Booking.com / Airbnb para mantener sincronizadas tus reservas directas.",
-    ],
-  },
-  {
-    num: "06",
-    title: "Operación Diaria de Recepción y Reservas",
-    where: "Dashboard ROI · Bandeja · Reservas & Vouchers",
+    id: "reservas",
+    title: "📅 Reservas Directas, Vouchers y Calendario iCal",
+    summary: "Controla reservas sin comisión OTA, envía vouchers y sincroniza con Booking/Airbnb.",
     href: "/stay/reservas",
-    steps: [
-      "Cada cotización o reserva del Webchat aparece al instante en Bandeja Omnicanal, CRM Reservas (Kanban), Alertas de Recepción y Reservas & Vouchers.",
-      "Desde Reservas & Vouchers puedes confirmar, marcar como Pagada, enviar el Voucher por correo o escribir al huésped por WhatsApp en 1 clic.",
+    bullets: [
+      "Confirma reservas, marca pagos y envía el voucher por correo o WhatsApp en 1 clic.",
+      "Revisa ocupación a 14 días en Calendario & iCal (/stay/calendario).",
+      "Copia tu enlace .ics en Booking.com o Airbnb para evitar reservas duplicadas.",
     ],
+  },
+];
+
+const CONNECTIONS: ConnectionGuide[] = [
+  {
+    id: "whatsapp",
+    title: "1. WhatsApp Business (Meta Cloud API)",
+    subtitle: "Recibe y responde mensajes reales de WhatsApp desde la Bandeja.",
+    needs: [
+      "Cuenta en Meta Business / Developers",
+      "Token Permanente (System User Token)",
+      "Phone Number ID y WABA ID",
+    ],
+    steps: [
+      "Entra a Meta Developers → Tu App → WhatsApp → Configuración de la API.",
+      "Copia el Phone Number ID, WABA ID y genera un Token Permanente (System User).",
+      "En el CRM ve a Conexiones y empresa → Meta Cloud API & WhatsApp, pega los datos y guarda.",
+      "Copia la URL del Webhook y tu Verify Token del CRM y pégalos en Meta → Webhook (suscribe el campo «messages»).",
+    ],
+    portalLabel: "Abrir Meta Developers",
+    portalUrl: "https://developers.facebook.com/apps/",
+    appHref: "/configuracion",
+    appLabel: "Ir a Conexiones Meta",
+  },
+  {
+    id: "social",
+    title: "2. Facebook Messenger e Instagram Direct",
+    subtitle: "Centraliza mensajes de tu Página de Facebook e Instagram Profesional.",
+    needs: [
+      "Página de Facebook vinculada a tu Instagram Profesional",
+      "Facebook Page ID",
+      "Token Permanente con permisos pages_messaging e instagram_manage_messages",
+    ],
+    steps: [
+      "En tu Página de Facebook → Configuración → Información de la página copia el Page ID.",
+      "Pega el Page ID en Conexiones y empresa → sección Facebook Messenger e Instagram Direct.",
+      "Guarda y pulsa «Verificar Messenger e Instagram» para detectar tu cuenta de Instagram automáticamente.",
+    ],
+    portalLabel: "Abrir Meta Business Suite",
+    portalUrl: "https://business.facebook.com/",
+    appHref: "/configuracion",
+    appLabel: "Ir a Conexiones Meta",
+  },
+  {
+    id: "email",
+    title: "3. Correo Corporativo (SMTP + IMAP)",
+    subtitle: "Envía proformas y recibe correos de clientes directo en el CRM.",
+    needs: [
+      "Servidor SMTP y puerto (ej. 465 SSL)",
+      "Servidor IMAP y puerto (ej. 993 SSL)",
+      "Correo y contraseña (o contraseña de aplicación si usas Gmail/Workspace)",
+    ],
+    steps: [
+      "Ve a Conexiones y empresa → pestaña Correo SMTP / IMAP.",
+      "Haz clic en «Agregar otro correo» y completa los datos SMTP e IMAP de tu proveedor.",
+      "Guarda y pulsa «Probar» para confirmar envío y recepción.",
+    ],
+    portalLabel: "Contraseñas de aplicación Google",
+    portalUrl: "https://myaccount.google.com/apppasswords",
+    appHref: "/configuracion",
+    appLabel: "Ir a Correo SMTP/IMAP",
+  },
+  {
+    id: "ai",
+    title: "4. Agente de IA (Google Gemini)",
+    subtitle: "Activa respuestas inteligentes 24/7 con la personalidad de tu empresa.",
+    needs: [
+      "API Key gratuita o de pago de Google AI Studio (empieza con AIza...)",
+      "Instrucciones y base de conocimiento de tu negocio",
+    ],
+    steps: [
+      "Crea tu API Key en Google AI Studio y cópiala.",
+      "En el CRM ve a Conexiones y empresa → pestaña Agente de IA, pega la API Key y guarda.",
+      "Redacta las Instrucciones / Personalidad y Base de Conocimiento de tu empresa.",
+      "Pulsa «Probar Conexión IA (Gemini)» para verificar que responde correctamente.",
+    ],
+    portalLabel: "Obtener API Key en Google AI Studio",
+    portalUrl: "https://aistudio.google.com/apikey",
+    appHref: "/configuracion",
+    appLabel: "Ir a Agente de IA",
+  },
+  {
+    id: "fe44",
+    title: "5. Facturación Electrónica CR 4.4 (Hacienda)",
+    subtitle: "Firma y envía comprobantes electrónicos oficiales a Hacienda Costa Rica.",
+    needs: [
+      "Llave criptográfica (.p12) y PIN de ATV",
+      "Usuario y contraseña de API Hacienda (Sandbox o Producción)",
+      "Datos fiscales del emisor (cédula, actividad económica, ubicación)",
+    ],
+    steps: [
+      "Ingresa a Facturación CR 4.4 (/facturacion) → pestaña Configuración.",
+      "Completa los datos del emisor y elige Pruebas (Sandbox) o Producción.",
+      "Sube tu archivo .p12 con su PIN y guarda tus credenciales ATV.",
+      "Pulsa «Probar Conexión ATV» y emite tu primer comprobante de prueba.",
+    ],
+    portalLabel: "Abrir Portal ATV Hacienda",
+    portalUrl: "https://atv.hacienda.go.cr/",
+    appHref: "/facturacion",
+    appLabel: "Ir a Facturación CR 4.4",
+  },
+];
+
+const TROUBLESHOOTING = [
+  {
+    q: "No llegan mensajes de WhatsApp al CRM",
+    a: "Verifica en Meta Developers que el Webhook esté verificado con tu Verify Token y suscrito al campo «messages».",
+  },
+  {
+    q: "El Agente IA no responde en un chat",
+    a: "Revisa que la IA no esté pausada en ese chat, que el Modo Manual Total esté apagado y que tu API Key de Gemini sea válida.",
+  },
+  {
+    q: "El correo corporativo da error de autenticación",
+    a: "Si usas Gmail o Google Workspace, genera una «Contraseña de aplicación» de 16 caracteres en lugar de tu clave normal.",
+  },
+  {
+    q: "Hacienda rechaza una factura",
+    a: "Confirma que el código CABYS sea de 13 dígitos, que el .p12 corresponda al ambiente (Sandbox vs Producción) y revisa el detalle en el historial.",
   },
 ];
 
 export default function ManualPage() {
-  const [activeDoc, setActiveDoc] = useState<"uso" | "conexiones">("uso");
+  const [tab, setTab] = useState<"inicio" | "modulos" | "conexiones">("inicio");
   const [isHotelMode, setIsHotelMode] = useState(false);
-  const [hotelName, setHotelName] = useState("StaySuite Hotel");
+  const [hasFe44, setHasFe44] = useState(false);
+  const [brandName, setBrandName] = useState("tu empresa");
   const [workspaceId, setWorkspaceId] = useState("default");
+  const [doneSteps, setDoneSteps] = useState<string[]>([]);
+  const [openModuleId, setOpenModuleId] = useState<string>("bandeja");
+  const [openConnId, setOpenConnId] = useState<string>("whatsapp");
+  const [showTrouble, setShowTrouble] = useState(false);
 
   useEffect(() => {
     fetch("/api/workspaces")
@@ -163,665 +279,341 @@ export default function ManualPage() {
         setWorkspaceId(activeId);
         const ws = d.workspaces.find((w: { id: string }) => w.id === activeId) || d.workspaces[0];
         if (ws) {
-          setHotelName(ws.brandName || "StaySuite Hotel");
-          if (Array.isArray(ws.enabledModules) && ws.enabledModules.includes("hotel_mode")) {
-            setIsHotelMode(true);
-          }
+          setBrandName(ws.brandName || "tu empresa");
+          const mods: string[] = Array.isArray(ws.enabledModules) ? ws.enabledModules : [];
+          setIsHotelMode(mods.includes("hotel_mode"));
+          setHasFe44(mods.includes("fe_cr_44"));
+        }
+        try {
+          const saved = JSON.parse(localStorage.getItem(`manual_steps_${activeId}`) || "[]");
+          if (Array.isArray(saved)) setDoneSteps(saved);
+        } catch {
+          // ignore
         }
       })
       .catch(() => {});
   }, []);
 
-  const handlePrint = () => {
-    window.print();
+  const toggleStep = (id: string) => {
+    setDoneSteps((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem(`manual_steps_${workspaceId}`, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
+  const quickSteps: StepItem[] = [
+    {
+      id: "empresa",
+      title: "1. Completa los datos de tu empresa",
+      desc: "Sube tu logotipo, teléfono, cuentas bancarias/SINPE y datos de proforma.",
+      href: "/configuracion",
+      cta: "Ir a Empresa",
+    },
+    isHotelMode
+      ? {
+          id: "catalogo",
+          title: "2. Carga tus habitaciones, tarifas y temporadas",
+          desc: "Define categorías, moneda (USD/CRC), tipo de cambio y beneficios por reserva directa.",
+          href: "/stay/habitaciones",
+          cta: "Ir a Habitaciones",
+        }
+      : {
+          id: "catalogo",
+          title: "2. Carga tu catálogo de productos o servicios",
+          desc: "Agrega precios e IVA para cotizar rápido y que la IA responda con datos reales.",
+          href: "/catalogo",
+          cta: "Ir a Catálogo",
+        },
+    {
+      id: "ia",
+      title: "3. Conecta tu Agente IA y Base de Conocimiento",
+      desc: "Pega tu API Key de Gemini, define la personalidad del bot y sube tus políticas.",
+      href: "/conocimiento",
+      cta: "Ir a Conocimiento",
+    },
+    {
+      id: "canales",
+      title: "4. Conecta WhatsApp, Redes y Correo",
+      desc: "Vincula Meta Cloud API y tu correo SMTP/IMAP para recibir todo en la Bandeja.",
+      href: "/configuracion",
+      cta: "Ir a Conexiones",
+    },
+    hasFe44
+      ? {
+          id: "operar",
+          title: "5. Configura Facturación CR 4.4 y empieza a operar",
+          desc: "Sube tu .p12 + ATV si emites facturas electrónicas y atiende clientes desde la Bandeja.",
+          href: "/facturacion",
+          cta: "Ir a Facturación",
+        }
+      : {
+          id: "operar",
+          title: "5. Empieza a atender clientes desde la Bandeja",
+          desc: "Responde chats, mueve etapas en Ventas Kanban y envía cotizaciones PDF.",
+          href: "/bandeja",
+          cta: "Abrir Bandeja",
+        },
+  ];
+
+  const modulesList = [
+    ...(isHotelMode ? HOTEL_MODULES : []),
+    ...STANDARD_MODULES.filter((m) => m.id !== "fe44" || hasFe44),
+  ];
+
   return (
-    <div className="space-y-6 pb-10">
-      {/* Screen-only toolbar + switcher */}
-      <div className="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className={`p-2.5 rounded-xl shrink-0 ${isHotelMode ? "bg-slate-950 text-[#C8B595]" : "bg-indigo-50 text-[#22115d]"}`}>
-              {activeDoc === "uso" ? (
-                isHotelMode ? <BedDouble className="w-6 h-6" /> : <BookOpenCheck className="w-6 h-6" />
-              ) : (
-                <Plug className="w-6 h-6" />
-              )}
+    <div className="max-w-5xl mx-auto space-y-5 pb-12">
+      {/* Header */}
+      <div className="no-print bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-indigo-50 text-[#22115d] shrink-0">
+              <BookOpenCheck className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">
-                {activeDoc === "uso"
-                  ? isHotelMode
-                    ? "Guía del Hotel & Servicios · STAY SUITE CRM-AI"
-                    : "Manual de Uso · impulsa CRM"
-                  : "Manual Interno de Conexiones · Meta, WhatsApp, IG, Messenger, Correos e IA"}
+              <h1 className="text-xl font-extrabold text-slate-900">
+                Centro de Ayuda y Conexiones · {brandName}
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {activeDoc === "uso"
-                  ? isHotelMode
-                    ? "Servicios incluidos en StaySuite y guía paso a paso para cargar habitaciones, tarifas, temporadas, iCal y Webchat IA."
-                    : "Guía completa ventana por ventana y botón por botón para el equipo comercial."
-                  : "Guía técnica paso a paso con todos los enlaces oficiales para conectar cualquier empresa."}
+              <p className="text-xs text-slate-500">
+                Guía práctica paso a paso para poner en marcha tu plataforma sin complicaciones.
               </p>
             </div>
           </div>
           <button
-            onClick={handlePrint}
-            className="btn-brand inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl shadow-sm shrink-0 cursor-pointer"
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl shrink-0"
           >
-            <Printer className="w-4 h-4" />
-            Imprimir / Guardar PDF
+            <Printer className="w-4 h-4" /> Imprimir / PDF
           </button>
         </div>
 
+        {/* 3 Clean Tabs */}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
           <button
             type="button"
-            onClick={() => setActiveDoc("uso")}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeDoc === "uso"
-                ? isHotelMode
-                  ? "bg-slate-950 text-[#FFF6ED] shadow-xs"
-                  : "bg-[#22115d] text-white shadow-xs"
+            onClick={() => setTab("inicio")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              tab === "inicio"
+                ? "bg-[#22115d] text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <BookOpenCheck className="w-4 h-4" />
-            {isHotelMode ? "1. Guía del Hotel y Servicios StaySuite" : "1. Manual de Uso (Ventanas y Botones)"}
+            <Rocket className="w-4 h-4" /> 1. Inicio Rápido (5 pasos)
           </button>
           <button
             type="button"
-            onClick={() => setActiveDoc("conexiones")}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeDoc === "conexiones"
+            onClick={() => setTab("modulos")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              tab === "modulos"
+                ? "bg-[#22115d] text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            <Layers className="w-4 h-4" /> 2. Guía por Módulo
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("conexiones")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              tab === "conexiones"
                 ? "bg-[#0070C0] text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <Plug className="w-4 h-4" />
-            2. Manual Interno de Conexiones (Meta, WhatsApp, IG, Messenger, Correos e IA)
+            <Plug className="w-4 h-4" /> 3. Conectar WhatsApp, Correo, IA y Hacienda
           </button>
         </div>
       </div>
 
-      {/* ================= TAB 1A: HOTEL MODE MANUAL & SERVICES (STAYSUITE) ================= */}
-      {activeDoc === "uso" && isHotelMode && (
-        <div className="space-y-6">
-          {/* Dark Luxury Hero Banner */}
-          <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-6 md:p-8 shadow-lg space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <StaySuiteLogo size="md" variant="light" />
-              <div className="flex flex-wrap gap-2 text-xs">
-                <a
-                  href={`/hotel/${encodeURIComponent(workspaceId)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 font-bold"
-                >
-                  <Globe className="w-4 h-4" /> Ver Sitio Web del Hotel
-                </a>
-                <a
-                  href={`/hotel-widget/${encodeURIComponent(workspaceId)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold"
-                >
-                  <Sparkles className="w-4 h-4" /> Probar Webchat Ember AI
-                </a>
-              </div>
-            </div>
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black tracking-tight">
-                Ecosistema Hotelero StaySuite · {hotelName}
-              </h2>
-              <p className="text-sm text-indigo-100/85 mt-1 max-w-3xl leading-relaxed">
-                Todo lo que incluye tu plataforma de reservas directas sin comisiones OTA (0% frente al 18% de Booking/Expedia) y el paso a paso para alimentarla y operarla en menos de 10 minutos.
-              </p>
-            </div>
+      {/* TAB 1: INICIO RAPIDO */}
+      {tab === "inicio" && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+            <span>Marca cada paso conforme lo completes:</span>
+            <span className="font-bold text-indigo-700">
+              {doneSteps.length} / {quickSteps.length} completados
+            </span>
           </div>
-
-          {/* 6 Core StaySuite Services */}
-          <div className="space-y-3">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Servicios Incluidos en StaySuite CRM-AI
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {HOTEL_SERVICES.map((srv) => {
-                const Icon = srv.icon;
-                return (
-                  <Link
-                    key={srv.title}
-                    href={srv.href}
-                    className="group bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between"
+          {quickSteps.map((st) => {
+            const done = doneSteps.includes(st.id);
+            return (
+              <div
+                key={st.id}
+                className={`bg-white rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+                  done ? "border-emerald-300 bg-emerald-50/40" : "border-slate-200"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleStep(st.id)}
+                    className="mt-0.5 text-emerald-600 shrink-0"
+                    title="Marcar como completado"
                   >
-                    <div>
-                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${srv.color} text-white flex items-center justify-center mb-3.5`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-extrabold text-slate-900 text-sm group-hover:text-indigo-700 transition">
-                        {srv.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{srv.desc}</p>
+                    {done ? (
+                      <CheckCircle2 className="w-5 h-5" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-slate-300 hover:text-indigo-500" />
+                    )}
+                  </button>
+                  <div>
+                    <div className={`font-extrabold text-sm ${done ? "line-through text-slate-500" : "text-slate-900"}`}>
+                      {st.title}
                     </div>
-                    <div className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600">
-                      Ir al módulo <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Step-by-step Hotel Onboarding Guide */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
-            <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
-                Guía de Puesta en Marcha
-              </span>
-              <h2 className="text-lg font-extrabold text-slate-900 mt-0.5">
-                Cómo alimentar y operar tu Hotel paso a paso
-              </h2>
-            </div>
-
-            <div className="space-y-4">
-              {HOTEL_SETUP_STEPS.map((st) => (
-                <div key={st.num} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-lg bg-slate-950 text-[#C8B595] font-black text-xs flex items-center justify-center shrink-0">
-                        {st.num}
-                      </span>
-                      <div>
-                        <h3 className="font-extrabold text-slate-900 text-sm">{st.title}</h3>
-                        <div className="text-[11px] text-indigo-700 font-semibold">{st.where}</div>
-                      </div>
-                    </div>
-                    <Link
-                      href={st.href}
-                      className="no-print inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-indigo-50 text-xs font-bold text-indigo-700"
-                    >
-                      Abrir <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <p className="text-xs text-slate-600 mt-0.5">{st.desc}</p>
                   </div>
-                  <ul className="space-y-1.5 pl-9 text-xs text-slate-700">
-                    {st.steps.map((line) => (
-                      <li key={line} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
-              ))}
-            </div>
-          </div>
+                <Link
+                  href={st.href}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#22115d] text-xs font-extrabold shrink-0 self-start sm:self-center"
+                >
+                  {st.cta} <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      {/* ================= TAB 1B: STANDARD USER MANUAL (NON-HOTEL) ================= */}
-      {activeDoc === "uso" && !isHotelMode && (
-        <>
-          <div className="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-              Índice rápido de ventanas ({MANUAL_SECTIONS.length} secciones)
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {MANUAL_SECTIONS.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-xs font-medium text-slate-700 hover:text-[#22115d] transition"
+      {/* TAB 2: GUIA POR MODULO (ACORDEON) */}
+      {tab === "modulos" && (
+        <div className="space-y-2.5">
+          {modulesList.map((m) => {
+            const isOpen = openModuleId === m.id;
+            return (
+              <div key={m.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setOpenModuleId(isOpen ? "" : m.id)}
+                  className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition"
                 >
-                  <span className="font-bold text-[#0070C0] mr-1">{s.number}.</span>
-                  {s.title.split("(")[0].trim()}
-                </a>
-              ))}
-              <a
-                href="#rutina-diaria"
-                className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-800 transition"
-              >
-                ★ Rutina Diaria del Vendedor
-              </a>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 print:border-0 print:rounded-none shadow-xs print:shadow-none p-6 md:p-10 print:p-0 space-y-8">
-            <div className="border-b-2 border-[#22115d] pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <img
-                  src="/brand/impulsa-symbol.svg"
-                  alt="impulsa CRM"
-                  className="w-14 h-14 object-contain shrink-0"
-                />
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#0070C0]">
-                    Manual Operativo de Usuario
+                  <div>
+                    <div className="font-extrabold text-sm text-slate-900">{m.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">{m.summary}</div>
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold text-[#22115d] leading-tight">
-                    impulsa CRM · Plataforma Multiempresa
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Guía completa de operación: ventas, proformas PDF, bandeja omnicanal, catálogo y Agente IA
-                  </p>
-                </div>
-              </div>
-              <div className="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 shrink-0">
-                <div>
-                  <span className="font-bold text-slate-700">Acceso Web 24/7:</span>{" "}
-                  <span className="text-[#0070C0] font-semibold">impulsa-crm2.vercel.app</span>
-                </div>
-                <div>
-                  <span className="font-bold text-slate-700">Registro nueva empresa:</span>{" "}
-                  impulsa-crm2.vercel.app/login?mode=register
-                </div>
-                <div>
-                  <span className="font-bold text-slate-700">Webhook Meta 24/7:</span>{" "}
-                  /api/webhooks/meta
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs print-break-inside-avoid">
-              <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                <div className="font-bold text-[#22115d] mb-1">TU ESPACIO (Operación diaria)</div>
-                <p className="text-slate-600 leading-relaxed">
-                  02. Resumen · 03. Conversaciones · 04. Avisos al Vendedor · 05. Ventas Kanban · 06. Contactos · 07. Agenda y Reportes
-                </p>
-              </div>
-              <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100">
-                <div className="font-bold text-[#0070C0] mb-1">CATÁLOGO Y PROFORMAS</div>
-                <p className="text-slate-600 leading-relaxed">
-                  08. Cotizaciones PDF (₡/$ · IVA 13% Incluido / Desglosado / Exonerado) · 09. Catálogo e Inventario
-                </p>
-              </div>
-              <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-100">
-                <div className="font-bold text-purple-900 mb-1">IA Y SISTEMA</div>
-                <p className="text-slate-600 leading-relaxed">
-                  10. Conocimiento y Docs · 11. Agente IA y Reglas · 11B. Campañas y Ciclo 1-7-90 · 12. Conexiones, Empresa y Respaldos
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-7">
-              {MANUAL_SECTIONS.map((sec) => (
-                <section
-                  key={sec.id}
-                  id={sec.id}
-                  className="print-break-inside-avoid border border-slate-200 rounded-2xl overflow-hidden"
-                >
-                  <div className="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#22115d] text-white text-xs font-extrabold shrink-0">
-                        {sec.number}
-                      </span>
-                      <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          {sec.group}
-                        </div>
-                        <h2 className="text-base font-extrabold text-slate-900 leading-snug">
-                          {sec.title}
-                        </h2>
-                      </div>
-                    </div>
-                    <span className="text-[11px] font-mono bg-white border border-slate-200 px-2.5 py-1 rounded-lg text-slate-600">
-                      {sec.route}
-                    </span>
+                  {isOpen ? (
+                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  )}
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-4 pt-1 border-t border-slate-100 space-y-3 text-xs text-slate-700">
+                    <ul className="space-y-1.5 list-disc pl-5">
+                      {m.bullets.map((b) => (
+                        <li key={b}>{b}</li>
+                      ))}
+                    </ul>
+                    <Link
+                      href={m.href}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#22115d] text-white font-bold hover:opacity-95"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" /> Abrir módulo <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
-
-                  <div className="p-5 space-y-3.5">
-                    <p className="text-xs md:text-sm text-slate-700 leading-relaxed">{sec.summary}</p>
-
-                    {sec.tip && (
-                      <div className="flex items-start gap-2 p-3 rounded-xl bg-sky-50/80 border border-sky-200 text-xs text-sky-950">
-                        <Sparkles className="w-4 h-4 text-[#0070C0] shrink-0 mt-0.5" />
-                        <div>
-                          <strong>Consejo práctico:</strong> {sec.tip}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs border-collapse">
-                        <thead>
-                          <tr className="bg-slate-100/80 text-left text-[11px] uppercase tracking-wide text-slate-600">
-                            <th className="py-2 px-3 border border-slate-200 w-[28%]">Botón / Control</th>
-                            <th className="py-2 px-3 border border-slate-200 w-[22%]">Ubicación</th>
-                            <th className="py-2 px-3 border border-slate-200">Para qué funciona</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sec.buttons.map((b, idx) => (
-                            <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-slate-50/50"}>
-                              <td className="py-2 px-3 border border-slate-200 font-bold text-[#22115d] align-top">
-                                {b.control}
-                              </td>
-                              <td className="py-2 px-3 border border-slate-200 text-slate-500 align-top">
-                                {b.location}
-                              </td>
-                              <td className="py-2 px-3 border border-slate-200 text-slate-700 leading-relaxed align-top">
-                                {b.purpose}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </section>
-              ))}
-            </div>
-
-            <section
-              id="rutina-diaria"
-              className="print-break-inside-avoid rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 p-5 space-y-4"
-            >
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                <div>
-                  <h2 className="text-base font-extrabold text-emerald-950">
-                    13. Rutina Diaria Recomendada para el Equipo de Ventas
-                  </h2>
-                  <p className="text-xs text-emerald-900/80">
-                    Resumen rápido de 5 pasos para trabajar de forma ordenada todos los días.
-                  </p>
-                </div>
+                )}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {DAILY_ROUTINE.map((item, i) => (
-                  <div
-                    key={i}
-                    className="bg-white rounded-xl border border-emerald-200/80 p-3.5 space-y-1"
-                  >
-                    <div className="text-xs font-extrabold text-emerald-900">{item.step}</div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{item.detail}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span>Manual de Uso Oficial · impulsa CRM</span>
-              <span>https://impulsa-crm2.vercel.app/manual</span>
-            </div>
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
 
-      {/* ================= TAB 2: INTERNAL CONNECTIONS MANUAL ================= */}
-      {activeDoc === "conexiones" && (
-        <>
-          <div className="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-              Saltar a conexión específica
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <a
-                href="#directorio-links"
-                className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-bold text-[#22115d]"
-              >
-                🔗 Directorio de Enlaces
-              </a>
-              {CONNECTION_GUIDES.map((g) => (
-                <a
-                  key={g.id}
-                  href={`#conn-${g.id}`}
-                  className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 text-xs font-medium text-slate-700 hover:text-[#0070C0]"
+      {/* TAB 3: CONEXIONES (ACORDEON) */}
+      {tab === "conexiones" && (
+        <div className="space-y-3">
+          {CONNECTIONS.map((c) => {
+            const isOpen = openConnId === c.id;
+            return (
+              <div key={c.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setOpenConnId(isOpen ? "" : c.id)}
+                  className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition"
                 >
-                  <span className="font-bold text-[#0070C0] mr-1">{g.number}.</span>
-                  {g.title.split("(")[0].trim()}
-                </a>
-              ))}
-              <a
-                href="#troubleshooting"
-                className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900"
-              >
-                🛠️ Solución de Errores
-              </a>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 print:border-0 print:rounded-none shadow-xs print:shadow-none p-6 md:p-10 print:p-0 space-y-8">
-            {/* Printable Header */}
-            <div className="border-b-2 border-[#0070C0] pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <img
-                  src="/brand/impulsa-symbol.svg"
-                  alt="impulsa CRM"
-                  className="w-14 h-14 object-contain shrink-0"
-                />
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#0070C0]">
-                    Manual Técnico Interno · Integraciones
+                  <div>
+                    <div className="font-extrabold text-sm text-slate-900">{c.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">{c.subtitle}</div>
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold text-[#22115d] leading-tight">
-                    Guía de Conexiones · impulsa CRM
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Paso a paso y enlaces oficiales para conectar WhatsApp Cloud API, Messenger, Instagram, Lead Ads, Correos SMTP/IMAP y Gemini IA
-                  </p>
-                </div>
-              </div>
-              <div className="text-xs bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-1 shrink-0">
-                <div className="font-bold text-[#0070C0]">URL del Webhook Universal (24/7):</div>
-                <div className="font-mono text-[11px] font-bold text-slate-900 break-all">
-                  https://impulsa-crm2.vercel.app/api/webhooks/meta
-                </div>
-                <div className="text-[11px] text-slate-600">
-                  Enruta automáticamente cada empresa por Phone Number ID / Page ID.
-                </div>
-              </div>
-            </div>
-
-            {/* Direct Links Directory */}
-            <section id="directorio-links" className="print-break-inside-avoid space-y-3">
-              <h2 className="text-base font-extrabold text-[#22115d]">
-                Directorio Oficial de Enlaces Directos
-              </h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-600">
-                      <th className="py-2 px-3 border border-slate-200 w-[30%]">Portal / Herramienta</th>
-                      <th className="py-2 px-3 border border-slate-200 w-[38%]">Enlace directo</th>
-                      <th className="py-2 px-3 border border-slate-200">Para qué se usa</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {QUICK_PORTAL_LINKS.map((item, idx) => (
-                      <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-slate-50/50"}>
-                        <td className="py-2 px-3 border border-slate-200 font-bold text-slate-900">
-                          {item.label}
-                        </td>
-                        <td className="py-2 px-3 border border-slate-200">
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#0070C0] hover:underline font-mono text-[11px] inline-flex items-center gap-1 break-all"
-                          >
-                            {item.url}
-                            <ExternalLink className="w-3 h-3 shrink-0 no-print" />
-                          </a>
-                        </td>
-                        <td className="py-2 px-3 border border-slate-200 text-slate-600">
-                          {item.note}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            {/* Step-by-step guides for all 5 integrations */}
-            <div className="space-y-8">
-              {CONNECTION_GUIDES.map((guide) => (
-                <section
-                  key={guide.id}
-                  id={`conn-${guide.id}`}
-                  className="border border-slate-200 rounded-2xl overflow-hidden"
-                >
-                  <div className="bg-slate-50 border-b border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#0070C0] text-white text-xs font-extrabold shrink-0">
-                        {guide.number}
-                      </span>
-                      <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#0070C0]">
-                          {guide.badge}
-                        </div>
-                        <h2 className="text-base font-extrabold text-slate-900">{guide.title}</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">{guide.subtitle}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-5 space-y-5">
-                    {/* Prerequisites */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 print-break-inside-avoid">
-                      <div className="font-bold text-slate-800 uppercase tracking-wide text-[10px]">
-                        Requisitos previos
-                      </div>
-                      <ul className="list-disc pl-5 space-y-1 text-slate-700">
-                        {guide.prerequisites.map((req, idx) => (
-                          <li key={idx}>{req}</li>
+                  {isOpen ? (
+                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  )}
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-4 pt-2 border-t border-slate-100 space-y-3 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <div className="font-bold text-slate-800 mb-1">Qué necesitas tener a mano:</div>
+                      <ul className="list-disc pl-5 space-y-0.5 text-slate-600">
+                        {c.needs.map((n) => (
+                          <li key={n}>{n}</li>
                         ))}
                       </ul>
                     </div>
-
-                    {/* Numbered Steps */}
-                    <div className="space-y-3">
-                      {guide.steps.map((st, idx) => (
-                        <div
-                          key={idx}
-                          className="print-break-inside-avoid p-4 rounded-xl border border-slate-200 bg-white space-y-2"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-bold text-sm text-[#22115d]">
-                              Paso {idx + 1}. {st.title}
-                            </div>
-                            {st.link && (
-                              <a
-                                href={st.link.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-[#0070C0] hover:bg-sky-100"
-                              >
-                                {st.link.label}
-                                <ExternalLink className="w-3 h-3 no-print" />
-                              </a>
-                            )}
-                          </div>
-                          {st.link && (
-                            <div className="text-[11px] font-mono text-slate-400 break-all">
-                              {st.link.url}
-                            </div>
-                          )}
-                          <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700 leading-relaxed">
-                            {st.details.map((d, j) => (
-                              <li key={j}>{d}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
+                    <div>
+                      <div className="font-bold text-slate-800 mb-1.5">Pasos para conectar:</div>
+                      <ol className="list-decimal pl-5 space-y-1 text-slate-700">
+                        {c.steps.map((s) => (
+                          <li key={s}>{s}</li>
+                        ))}
+                      </ol>
                     </div>
-
-                    {/* Fields summary table */}
-                    <div className="print-break-inside-avoid space-y-2">
-                      <div className="text-xs font-bold text-slate-800">
-                        Resumen de campos a llenar en impulsa CRM → Conexiones y empresa
-                      </div>
-                      <table className="w-full text-xs border-collapse">
-                        <thead>
-                          <tr className="bg-slate-100 text-left text-[11px] text-slate-600">
-                            <th className="py-2 px-3 border border-slate-200 w-[35%]">Campo en el CRM</th>
-                            <th className="py-2 px-3 border border-slate-200">Dónde obtener el valor</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {guide.crmFields.map((f, idx) => (
-                            <tr key={idx}>
-                              <td className="py-2 px-3 border border-slate-200 font-bold text-[#22115d]">
-                                {f.field}
-                              </td>
-                              <td className="py-2 px-3 border border-slate-200 text-slate-700">
-                                {f.whereToFind}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <a
+                        href={c.portalUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> {c.portalLabel}
+                      </a>
+                      <Link
+                        href={c.appHref}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-white font-bold"
+                      >
+                        {c.appLabel} <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
-
-                    {guide.warning && (
-                      <div className="print-break-inside-avoid flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
-                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                          <strong>Nota importante:</strong> {guide.warning}
-                        </div>
-                      </div>
-                    )}
                   </div>
-                </section>
-              ))}
-            </div>
+                )}
+              </div>
+            );
+          })}
 
-            {/* Troubleshooting */}
-            <section
-              id="troubleshooting"
-              className="print-break-inside-avoid border-2 border-amber-200 rounded-2xl p-5 bg-amber-50/40 space-y-3"
+          {/* Troubleshooting */}
+          <div className="bg-white rounded-2xl border border-amber-200 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowTrouble(!showTrouble)}
+              className="w-full p-4 flex items-center justify-between gap-3 text-left bg-amber-50/60 hover:bg-amber-50 transition"
             >
-              <div className="flex items-center gap-2">
-                <Wrench className="w-5 h-5 text-amber-700" />
-                <h2 className="text-base font-extrabold text-amber-950">
-                  Solución Rápida de Errores Frecuentes
-                </h2>
+              <div className="flex items-center gap-2 font-extrabold text-sm text-amber-950">
+                <Wrench className="w-4 h-4 text-amber-700" /> Solución rápida de problemas frecuentes
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse bg-white">
-                  <thead>
-                    <tr className="bg-amber-100/80 text-left text-[11px] uppercase text-amber-950">
-                      <th className="py-2 px-3 border border-amber-200 w-[30%]">Mensaje / Problema</th>
-                      <th className="py-2 px-3 border border-amber-200 w-[28%]">Causa</th>
-                      <th className="py-2 px-3 border border-amber-200">Solución inmediata</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {TROUBLESHOOTING_ROWS.map((r, idx) => (
-                      <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-amber-50/30"}>
-                        <td className="py-2 px-3 border border-amber-200 font-bold text-rose-800 align-top">
-                          {r.error}
-                        </td>
-                        <td className="py-2 px-3 border border-amber-200 text-slate-600 align-top">
-                          {r.cause}
-                        </td>
-                        <td className="py-2 px-3 border border-amber-200 text-slate-800 align-top">
-                          {r.fix}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {showTrouble ? (
+                <ChevronDown className="w-4 h-4 text-amber-700 shrink-0" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-amber-700 shrink-0" />
+              )}
+            </button>
+            {showTrouble && (
+              <div className="p-4 space-y-2.5 text-xs border-t border-amber-100">
+                {TROUBLESHOOTING.map((t) => (
+                  <div key={t.q} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="font-bold text-slate-900">{t.q}</div>
+                    <div className="text-slate-600 mt-0.5">{t.a}</div>
+                  </div>
+                ))}
               </div>
-            </section>
-
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span>Manual Interno de Conexiones · impulsa CRM</span>
-              <span>https://impulsa-crm2.vercel.app/manual</span>
-            </div>
+            )}
           </div>
-        </>
+        </div>
       )}
-
-      <div className="no-print flex justify-end">
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50"
-        >
-          <ArrowUp className="w-3.5 h-3.5" /> Subir al inicio
-        </button>
-      </div>
     </div>
   );
 }
