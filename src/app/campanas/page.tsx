@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { WeeklyContentStudio } from "@/components/WeeklyContentStudio";
 import {
   Megaphone,
   GitBranch,
@@ -153,7 +154,7 @@ interface ClientSimple {
 }
 
 export default function CampanasPage() {
-  const [tab, setTab] = useState<"campanas" | "secuencias" | "meta_ads">("campanas");
+  const [tab, setTab] = useState<"campanas" | "secuencias" | "meta_ads" | "semanal">("campanas");
   const [banner, setBanner] = useState("");
   const [errorBanner, setErrorBanner] = useState("");
 
@@ -578,6 +579,17 @@ export default function CampanasPage() {
           >
             <TrendingUp className="w-4 h-4" />
             3. Anuncios FB &amp; IG ({adCampaigns.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("semanal")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl transition ${
+              tab === "semanal"
+                ? "bg-[#22115d] text-white shadow-xs"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            ✨ 4. Estudio Semanal IA (7 días)
           </button>
         </div>
       </div>
@@ -1902,6 +1914,8 @@ export default function CampanasPage() {
           </div>
         </div>
       )}
+
+      {tab === "semanal" && <WeeklyContentStudio />}
     </div>
   );
 }
