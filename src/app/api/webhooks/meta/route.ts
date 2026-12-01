@@ -47,15 +47,24 @@ export async function POST(req: NextRequest) {
     const payload = JSON.parse(rawBody);
     const entries = Array.isArray(payload.entry) ? payload.entry : [];
 
-    // Resolve target workspace from Meta phone_number_id (fallback to "default")
+    // Resolve target workspace from Meta phone_number_id or Page/IG entry.id (fallback to "default")
     let targetWorkspaceId = "default";
     const firstPhoneId = entries[0]?.changes?.[0]?.value?.metadata?.phone_number_id;
+    const firstEntryId = entries[0]?.id ? String(entries[0].id) : "";
     if (firstPhoneId) {
       const matched = await prisma.integrationSettings.findFirst({
         where: { metaPhoneNumberId: String(firstPhoneId) },
         select: { id: true },
       });
       if (matched) targetWorkspaceId = matched.id;
+    } else if (firstEntryId) {
+      const matchedSocial = await prisma.integrationSettings.findFirst({
+        where: {
+          OR: [{ metaPageId: firstEntryId }, { metaIgAccountId: firstEntryId }],
+        },
+        select: { id: true },
+      });
+      if (matchedSocial) targetWorkspaceId = matchedSocial.id;
     }
 
     const cfg = await getIntegrationSettings(targetWorkspaceId);
