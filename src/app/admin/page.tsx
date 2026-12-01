@@ -981,10 +981,14 @@ export default function PlatformAdminConsolePage() {
                               <div className="min-w-0">
                                 <div className="font-extrabold text-[11px] truncate">{mod.shortLabel}</div>
                                 <div className="text-[10px] opacity-80 truncate">
-                                  {mod.isVertical
+                                  {mod.key === "hotel_mode"
                                     ? isOn
                                       ? "StaySuite Activo"
                                       : "Vertical Hotel"
+                                    : mod.key === "fe_cr_44"
+                                    ? isOn
+                                      ? "FE CR 4.4 Activa"
+                                      : "Facturación Hacienda CR"
                                     : isOn
                                     ? "Encendido"
                                     : "Apagado"}

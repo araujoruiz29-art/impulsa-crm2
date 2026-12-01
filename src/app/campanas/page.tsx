@@ -188,8 +188,8 @@ export default function CampanasPage() {
   const [scriptForm, setScriptForm] = useState({
     product: "",
     format: "PRESENTER",
-    storeLocation: "Ciudad Quesada y La Fortuna",
-    extraBenefit: "Coopelesca 10% dto · Tasa Cero · Envíos ₡3.000",
+    storeLocation: "",
+    extraBenefit: "",
   });
   const [generatingScript, setGeneratingScript] = useState(false);
   const [videoScript, setVideoScript] = useState<VideoScriptResult | null>(null);
@@ -628,7 +628,7 @@ export default function CampanasPage() {
                 required
                 value={campName}
                 onChange={(e) => setCampName(e.target.value)}
-                placeholder="Ej. Promo Uniformes y Calzado · Semana 4"
+                placeholder="Ej. Promo Lanzamiento · Semana 4"
                 className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-xl"
               />
             </div>
@@ -673,7 +673,7 @@ export default function CampanasPage() {
                   <input
                     value={targetTag}
                     onChange={(e) => setTargetTag(e.target.value)}
-                    placeholder="Ej. Uniformes, Calzado, SICOP..."
+                    placeholder="Ej. VIP, Cotizado, Nuevo..."
                     className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
                   />
                 </div>

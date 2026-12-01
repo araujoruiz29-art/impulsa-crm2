@@ -62,12 +62,13 @@ export default function AutomatizacionesPage() {
   const [feedback, setFeedback] = useState("");
 
   // Internal AI CRM Assistant chat
+  const [brandName, setBrandName] = useState("Mi Empresa");
   const [assistantInput, setAssistantInput] = useState("");
   const [assistantMode, setAssistantMode] = useState<"assistant_chat" | "reply">("assistant_chat");
   const [assistantChat, setAssistantChat] = useState<{ role: string; text: string }[]>([
     {
       role: "ai",
-      text: "Hola Jelsing 👋 Soy tu Agente IA de Caminante Corporativo.\n• En modo **Asistente CRM** puedo consultar proformas pendientes, revisar clientes o crear tareas/citas en tu Agenda (ej: *\"Agenda llamada con Tico Frut mañana\"*).\n• En modo **Simular Cliente** puedes probar cómo respondo a tus clientes en WhatsApp usando tu catálogo en colones con IVA 13% incluido.",
+      text: "Hola 👋 Soy tu Agente IA.\n• En modo **Asistente CRM** puedo consultar proformas pendientes, revisar clientes o crear tareas/citas en tu Agenda (ej: *\"Agenda llamada con un cliente mañana\"*).\n• En modo **Simular Cliente** puedes probar cómo respondo a tus clientes en WhatsApp usando tu catálogo y base de conocimiento.",
     },
   ]);
   const [thinking, setThinking] = useState(false);
@@ -82,15 +83,24 @@ export default function AutomatizacionesPage() {
     delayHours: 48,
     actionType: "SEND_FOLLOWUP",
     templateText:
-      "Hola {{contacto}}, le saludamos de Caminante Corporativo. ¿Pudo revisar la proforma #{{numero}} por {{total}}? Quedamos atentos.",
+      "Hola {{contacto}}, le saludamos de nuestra empresa. ¿Pudo revisar la proforma #{{numero}} por {{total}}? Quedamos atentos.",
     targetStage: "SEGUIMIENTO",
   });
 
   const load = async () => {
-    const res = await fetch("/api/automations");
+    const [res, setRes] = await Promise.all([fetch("/api/automations"), fetch("/api/settings")]);
     const data = await res.json();
     setRules(data.rules || []);
     setLogs(data.logs || []);
+    if (setRes.ok) {
+      const s = await setRes.json();
+      const bName = s.company?.brandName || "Mi Empresa";
+      setBrandName(bName);
+      setNewRule((prev) => ({
+        ...prev,
+        templateText: `Hola {{contacto}}, le saludamos de ${bName}. ¿Pudo revisar la proforma #{{numero}} por {{total}}? Quedamos atentos.`,
+      }));
+    }
   };
 
   useEffect(() => {
@@ -242,7 +252,7 @@ export default function AutomatizacionesPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Bot className="w-5 h-5 text-purple-600" />
-                <h2 className="font-bold text-slate-900 text-sm">Agente IA Caminante</h2>
+                <h2 className="font-bold text-slate-900 text-sm">Agente IA · {brandName}</h2>
               </div>
               <div className="flex rounded-lg bg-white border border-slate-200 p-0.5 text-[11px] font-semibold">
                 <button
@@ -289,8 +299,8 @@ export default function AutomatizacionesPage() {
           <div className="p-2.5 border-t border-slate-100 bg-slate-50 flex flex-wrap gap-1.5">
             {[
               "¿Qué proformas tenemos pendientes?",
-              "Agenda llamada con Tico Frut mañana",
-              "¿Cuánto valen 20 polos bordadas?",
+              "Agenda llamada con un cliente mañana",
+              "¿Qué productos o servicios ofrecemos?",
             ].map((chip) => (
               <button
                 key={chip}

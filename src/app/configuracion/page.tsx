@@ -393,7 +393,7 @@ export default function ConfiguracionPage() {
                   />
                   {[
                     { label: "Impulsa", hex: "#1E1046" },
-                    { label: "Caminante", hex: "#0070C0" },
+                    { label: "Azul Corporativo", hex: "#0070C0" },
                     { label: "Esmeralda", hex: "#065F46" },
                   ].map((p) => (
                     <button
@@ -582,7 +582,7 @@ export default function ConfiguracionPage() {
                   Cuentas de Correo Corporativo (SMTP + IMAP)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Conecta múltiples correos en la misma empresa (ej. <code>ventas@elcaminantecr.com</code> y <code>uniformes@elcaminantecr.com</code>). Solo ingresa la contraseña de cada cuenta y pulsa Probar.
+                  Conecta múltiples correos en la misma empresa (ej. <code>ventas@tuempresa.com</code> y <code>soporte@tuempresa.com</code>). Solo ingresa la contraseña de cada cuenta y pulsa Probar.
                 </p>
               </div>
               <button
@@ -878,7 +878,7 @@ export default function ConfiguracionPage() {
               <div>
                 <label className="text-xs font-semibold text-slate-600">Verify Token del Webhook</label>
                 <input
-                  value={String(integrations.metaVerifyToken || "caminante_meta_verify_2026")}
+                  value={String(integrations.metaVerifyToken || "")}
                   onChange={(e) => setIntegrations({ ...integrations, metaVerifyToken: e.target.value })}
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-mono"
                 />
@@ -1026,7 +1026,7 @@ export default function ConfiguracionPage() {
                 <p className="text-xs text-slate-600 mt-0.5">
                   {integrations.aiGlobalPaused
                     ? "Los mensajes, audios y fotos siguen entrando a tu Bandeja, pero el bot NO responde solo. Tú respondes manualmente o usando «Sugerencia IA (Borrador)»."
-                    : "El Agente IA responde automáticamente textos, notas de voz y fotos de zapatos (y se pausa solo cuando detecta intención de compra o pausas un chat individual)."}
+                    : "El Agente IA responde automáticamente textos, notas de voz y fotos de productos o consultas (y se pausa solo cuando detecta intención de compra o pausas un chat individual)."}
                 </p>
               </div>
               <button
@@ -1148,6 +1148,7 @@ export default function ConfiguracionPage() {
                 rows={5}
                 value={String(integrations.aiSystemPrompt || "")}
                 onChange={(e) => setIntegrations({ ...integrations, aiSystemPrompt: e.target.value })}
+                placeholder="Define aquí el tono, personalidad y reglas de tu Agente IA para esta empresa..."
                 className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
               />
             </div>
@@ -1158,6 +1159,7 @@ export default function ConfiguracionPage() {
                 rows={5}
                 value={String(integrations.aiKnowledgeBase || "")}
                 onChange={(e) => setIntegrations({ ...integrations, aiKnowledgeBase: e.target.value })}
+                placeholder="Horarios, ubicación, políticas, métodos de pago y preguntas frecuentes de tu negocio..."
                 className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
               />
             </div>

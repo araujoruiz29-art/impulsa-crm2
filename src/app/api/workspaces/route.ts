@@ -140,8 +140,8 @@ export async function POST(req: NextRequest) {
         smtpFromName: brandName,
         smtpFromEmail: String(body.email || session?.email || ""),
         metaVerifyToken: `${slug}_verify`,
-        aiSystemPrompt: `Eres el asistente comercial de ${brandName}. Responde con amabilidad, califica al cliente preguntando qué busca, cantidad y presupuesto, y pasa al vendedor cuando esté listo para comprar.`,
-        aiKnowledgeBase: `Empresa: ${brandName}\nMoneda: ${defaultCurrency}\nImpuesto: ${Math.round(defaultTaxRate * 100)}% (${defaultTaxMode})`,
+        aiSystemPrompt: "",
+        aiKnowledgeBase: "",
       },
     });
 

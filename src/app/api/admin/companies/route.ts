@@ -321,7 +321,7 @@ export async function POST(req: NextRequest) {
         whatsapp: "",
         sinpePhone: "",
         secondaryEmail: "",
-        billingEmail: ownerEmail,
+        billingEmail: "",
         sinpeLogoPath: "",
         plan,
         trialEndsAt,
@@ -344,12 +344,8 @@ export async function POST(req: NextRequest) {
         smtpFromName: brandName,
         smtpFromEmail: ownerEmail,
         metaVerifyToken: `${slug}_verify_${Date.now().toString().slice(-4)}`,
-        aiSystemPrompt: hotelMode
-          ? `Eres Ember AI, el asistente de reservas 24/7 de ${brandName}. Responde con hospitalidad en el idioma del viajero, solicita fechas de check-in/check-out y cantidad de huéspedes, destaca el ahorro de reservar directo sin comisiones de OTAs y deriva grupos o eventos a recepción.`
-          : `Eres el asistente comercial de ${brandName}. Responde con amabilidad, califica al cliente y avisa al vendedor cuando esté listo para comprar.`,
-        aiKnowledgeBase: hotelMode
-          ? `Hotel: ${brandName}\nMoneda: ${defaultCurrency}\nEnfoque: Reservas directas 24/7 sin comisión OTA.`
-          : `Empresa: ${brandName}\nMoneda: ${defaultCurrency}`,
+        aiSystemPrompt: "",
+        aiKnowledgeBase: "",
       },
     });
 
