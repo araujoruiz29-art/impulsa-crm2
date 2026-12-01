@@ -115,7 +115,8 @@ async function localSmartReply(input: AiReplyInput, workspaceId: string): Promis
     .split(/[^a-záéíóúñ0-9]+/)
     .filter((w) => w.length >= 4 && !STOPWORDS.has(w));
 
-  const greeting = input.clientName ? `¡Hola ${input.clientName}!` : "¡Hola! Gracias por escribir a Caminante Corporativo.";
+  const greeting = input.clientName ? `¡Hola ${input.clientName}!` : `¡Hola! Gracias por escribir a *${company.brandName}*.`;
+  const curr = company.defaultCurrency === "USD" ? "USD" : "CRC";
 
   if (q.includes("horario") || q.includes("abierto") || q.includes("abren") || q.includes("cierran") || q.includes("navide")) {
     const navDoc = docs.find((d) => /navide/i.test(`${d.title} ${d.content}`));
@@ -130,7 +131,12 @@ async function localSmartReply(input: AiReplyInput, workspaceId: string): Promis
   }
 
   if (q.includes("ubicaci") || q.includes("direcci")) {
-    return `${greeting} Estamos ubicados en *${company.address}* (San Carlos, Alajuela). Tel: ${company.phone} | WhatsApp: ${company.whatsapp}.`;
+    const parts = [
+      company.address ? `Estamos ubicados en *${company.address}*.` : "",
+      company.phone ? `Tel: ${company.phone}` : "",
+      company.whatsapp ? `WhatsApp: ${company.whatsapp}` : "",
+    ].filter(Boolean);
+    return `${greeting} ${parts.length > 0 ? parts.join(" · ") : "¿En qué te podemos ayudar?"}`;
   }
 
   const matched =
@@ -152,22 +158,31 @@ async function localSmartReply(input: AiReplyInput, workspaceId: string): Promis
   if (matched.length > 0) {
     const lines = matched.slice(0, 4).map((p) => {
       const mayoreo = p.wholesalePrice
-        ? ` (mayoreo desde ${p.wholesaleMinQty} uds: ${formatMoney(p.wholesalePrice, "CRC")})`
+        ? ` (mayoreo desde ${p.wholesaleMinQty} uds: ${formatMoney(p.wholesalePrice, curr)})`
         : "";
-      return `• *${p.name}*: ${formatMoney(p.price, "CRC")} IVA incluido${mayoreo}`;
+      return `• *${p.name}*: ${formatMoney(p.price, curr)}${mayoreo}`;
     });
-    return `${greeting} Con mucho gusto te ayudamos con tu cotización.\n\nDe nuestro catálogo te comparto estas opciones en colones (IVA 13% incluido):\n${lines.join("\n")}\n\nPara prepararte la Factura Proforma oficial en PDF hoy mismo, indícanos:\n1. Cantidades y tallas aproximadas\n2. Si requiere bordado o personalización\n3. Nombre de la empresa y correo electrónico\n\nQuedamos a tus órdenes — ${company.brandName} (WhatsApp ${company.whatsapp}).`;
+    return `${greeting} Con mucho gusto te ayudamos con tu cotización.\n\nDe nuestro catálogo te comparto estas opciones:\n${lines.join("\n")}\n\nPara prepararte una cotización formal, indícanos cantidades, nombre y correo electrónico.\n\nQuedamos a tus órdenes — ${company.brandName}${company.whatsapp ? ` (WhatsApp ${company.whatsapp})` : ""}.`;
   }
 
   if (q.includes("pago") || q.includes("sinpe") || q.includes("cuenta") || q.includes("banco")) {
-    return `${greeting} Aceptamos pagos por:\n• SINPE Móvil: ${company.sinpePhone}\n• Transferencia bancaria (BN, BCR, BAC y Davivienda)\n\nTambién manejamos crédito a 30 días para instituciones y clientes corporativos autorizados. ¿Te preparo una Factura Proforma o confirmamos el pedido?`;
+    return `${greeting} ${
+      company.sinpePhone
+        ? `Aceptamos pagos por SINPE Móvil (${company.sinpePhone}) y transferencia bancaria.`
+        : "Aceptamos transferencia bancaria y otros métodos de pago coordinados con tu asesor."
+    } ¿Te preparo una cotización formal o confirmamos el pedido?`;
   }
 
   if (matchedDoc) {
-    return `${greeting} Según nuestra información de *${matchedDoc.title}*:\n\n${matchedDoc.content.slice(0, 380)}\n\n¿Deseas que un asesor te prepare una Factura Proforma personalizada?`;
+    return `${greeting} Según nuestra información de *${matchedDoc.title}*:\n\n${matchedDoc.content.slice(0, 380)}\n\n¿Deseas que un asesor te amplíe esta información?`;
   }
 
-  return `${greeting} En *${company.brandName}* manejamos:\n• Uniformes (corporativos, escolares e industriales)\n• Bordados computarizados\n• Artículos promocionales\n• Artículos deportivos\n• Zapatos y botas de seguridad\n\nTodos nuestros precios son en colones (₡) con IVA 13% incluido (o desglosado si lo requieres). Cuéntame qué producto y cantidad necesitas para enviarte tu Factura Proforma hoy mismo.`;
+  if (products.length > 0) {
+    const cats = Array.from(new Set(products.map((p) => p.category).filter(Boolean))).slice(0, 5);
+    return `${greeting} En *${company.brandName}* manejamos:\n${cats.map((c) => `• ${c}`).join("\n")}\n\nCuéntame qué producto o servicio necesitas y con gusto te cotizamos.`;
+  }
+
+  return `${greeting} ¿En qué te podemos ayudar hoy? Cuéntame qué necesitas y con gusto te asistimos.`;
 }
 
 async function lookupLiveStoreForQuery(userMessage: string): Promise<{
@@ -258,8 +273,9 @@ async function lookupLiveStoreForQuery(userMessage: string): Promise<{
 
 export async function generateAiReply(input: AiReplyInput) {
   const workspaceId = input.workspaceId || (await getActiveWorkspaceId());
-  const cfg = await getIntegrationSettings(workspaceId);
-  const [catalog, docs, liveStore] = await Promise.all([
+  const [company, cfg, catalog, docs, liveStore] = await Promise.all([
+    getCompanySettings(workspaceId),
+    getIntegrationSettings(workspaceId),
     buildCatalogContext(workspaceId),
     buildDocumentsContext(workspaceId),
     workspaceId === "default"
@@ -275,7 +291,7 @@ export async function generateAiReply(input: AiReplyInput) {
     timeZone: "America/Costa_Rica",
   });
 
-  const systemPrompt = `${cfg.aiSystemPrompt || "Eres el asistente comercial de Caminante Corporativo en Costa Rica."}
+  const systemPrompt = `${cfg.aiSystemPrompt || `Eres el asistente virtual de ${company.brandName}.`}
 
 FECHA ACTUAL EN COSTA RICA: ${todayCR}
 
@@ -285,17 +301,21 @@ REGLAS ESTRICTAS DE CONOCIMIENTO:
 - Si el cliente pregunta por el horario general y existen ambos documentos (normal y navideño) activos, muéstrale el horario vigente aclarando ambos claramente.
 
 BASE DE CONOCIMIENTO:
-${cfg.aiKnowledgeBase}
+${cfg.aiKnowledgeBase || "(Sin base de conocimiento configurada aún)"}
 
 DOCUMENTOS CARGADOS DEL NEGOCIO:
 ${docs || "(Ninguno aún)"}
 
-CATÁLOGO ACTUAL EN COLONES (IVA 13% INCLUIDO):
-${catalog}
-
-RESULTADOS EN VIVO DE LA TIENDA WEB (https://elcaminantecr.com/tienda/):
-${liveStore.contextText || "(Sin consulta específica de producto web en este mensaje)"}
-${liveStore.photos.length > 0 ? "\nIMPORTANTE: El sistema enviará automáticamente las fotos de los productos encontrados arriba por WhatsApp junto con tu respuesta. Menciona sus precios, tallas reales y dile al cliente que le compartes las fotos enseguida." : ""}`;
+CATÁLOGO ACTUAL (${company.defaultCurrency || "CRC"}):
+${catalog || "(Sin productos cargados aún)"}${
+    workspaceId === "default" && liveStore.contextText
+      ? `\n\nRESULTADOS EN VIVO DE LA TIENDA WEB (https://elcaminantecr.com/tienda/):\n${liveStore.contextText}${
+          liveStore.photos.length > 0
+            ? "\nIMPORTANTE: El sistema enviará automáticamente las fotos de los productos encontrados arriba por WhatsApp junto con tu respuesta. Menciona sus precios, tallas reales y dile al cliente que le compartes las fotos enseguida."
+            : ""
+        }`
+      : ""
+  }`;
 
   const historyText = (input.conversationHistory || [])
     .slice(-8)
