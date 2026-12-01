@@ -886,6 +886,31 @@ export default function PlatformAdminConsolePage() {
                       >
                         <Power className="w-3.5 h-3.5" /> {c.active ? "Suspender" : "Activar"}
                       </button>
+                      {c.id !== "default" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const confirmText = prompt(
+                              `¿Eliminar permanentemente "${c.brandName}" y todos sus datos? Escribe ELIMINAR para confirmar:`
+                            );
+                            if (confirmText !== "ELIMINAR") return;
+                            const r = await fetch(`/api/admin/companies?id=${encodeURIComponent(c.id)}`, {
+                              method: "DELETE",
+                            });
+                            const d = await r.json();
+                            if (r.ok) {
+                              setStatusMsg(d.message || `🗑️ "${c.brandName}" eliminada.`);
+                              loadAll();
+                            } else {
+                              setStatusMsg(`❌ ${d.error}`);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 font-bold rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 border border-rose-200"
+                          title="Eliminar cuenta de prueba o empresa"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Eliminar
+                        </button>
+                      )}
                     </div>
                   </div>
 

@@ -358,3 +358,54 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No se pudo crear la empresa." }, { status: 500 });
   }
 }
+
+// DELETE: Permanently delete a test/client company and its workspace-scoped data (except "default")
+export async function DELETE(req: NextRequest) {
+  try {
+    const guard = await requireSuperAdmin();
+    if (!guard.ok) {
+      return NextResponse.json({ error: guard.error }, { status: guard.status });
+    }
+    const id = String(req.nextUrl.searchParams.get("id") || "").trim();
+    if (!id) {
+      return NextResponse.json({ error: "ID de empresa requerido." }, { status: 400 });
+    }
+    if (id === "default") {
+      return NextResponse.json({ error: "No se puede eliminar la empresa principal." }, { status: 400 });
+    }
+
+    const existing = await prisma.companySettings.findUnique({ where: { id }, select: { id: true, brandName: true } });
+    if (!existing) {
+      return NextResponse.json({ error: "Empresa no encontrada." }, { status: 404 });
+    }
+
+    await Promise.allSettled([
+      prisma.quote.deleteMany({ where: { workspaceId: id } }),
+      prisma.conversation.deleteMany({ where: { workspaceId: id } }),
+      prisma.client.deleteMany({ where: { workspaceId: id } }),
+      prisma.product.deleteMany({ where: { workspaceId: id } }),
+      prisma.emailAccount.deleteMany({ where: { workspaceId: id } }),
+      prisma.automationRule.deleteMany({ where: { workspaceId: id } }),
+      prisma.hotelReservation.deleteMany({ where: { workspaceId: id } }),
+      prisma.hotelRoomType.deleteMany({ where: { workspaceId: id } }),
+      prisma.hotelSeasonalRate.deleteMany({ where: { workspaceId: id } }),
+      prisma.hotelProfile.deleteMany({ where: { id } }),
+      prisma.fiscalDocument.deleteMany({ where: { workspaceId: id } }),
+      prisma.fiscalConfig.deleteMany({ where: { id } }),
+      prisma.integrationSettings.deleteMany({ where: { id } }),
+      prisma.user.deleteMany({
+        where: { workspaceId: id, role: { notIn: ["SUPERADMIN", "PLATFORM_ADMIN"] } },
+      }),
+    ]);
+
+    await prisma.companySettings.delete({ where: { id } });
+
+    return NextResponse.json({
+      ok: true,
+      message: `🗑️ Empresa "${existing.brandName}" eliminada permanentemente.`,
+    });
+  } catch (err) {
+    console.error("Admin delete company error:", err);
+    return NextResponse.json({ error: "No se pudo eliminar la empresa." }, { status: 500 });
+  }
+}
