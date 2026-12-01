@@ -1173,7 +1173,7 @@ export default function ConfiguracionPage() {
                 rows={5}
                 value={String(integrations.aiSystemPrompt || "")}
                 onChange={(e) => setIntegrations({ ...integrations, aiSystemPrompt: e.target.value })}
-                placeholder="Define aquí el tono, personalidad y reglas de tu Agente IA para esta empresa..."
+                placeholder="Ej. Eres el asistente virtual de [Nombre de tu empresa]. Responde con amabilidad y claridad, consulta qué producto o servicio necesita el cliente, confirma disponibilidad y precios de nuestro catálogo y pasa el caso a un asesor cuando esté listo para comprar."
                 className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
               />
             </div>
@@ -1184,7 +1184,7 @@ export default function ConfiguracionPage() {
                 rows={5}
                 value={String(integrations.aiKnowledgeBase || "")}
                 onChange={(e) => setIntegrations({ ...integrations, aiKnowledgeBase: e.target.value })}
-                placeholder="Horarios, ubicación, políticas, métodos de pago y preguntas frecuentes de tu negocio..."
+                placeholder="Ej. Horario: Lunes a Viernes 8:00 a.m. - 5:00 p.m. · Ubicación: ... · Métodos de pago: SINPE Móvil, transferencia bancaria y tarjeta · Envíos: ..."
                 className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
               />
             </div>
