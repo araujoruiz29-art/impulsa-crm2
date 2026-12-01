@@ -523,6 +523,7 @@ export default function PlatformAdminConsolePage() {
             {/* Create new Client Company form */}
             <form
               onSubmit={handleCreateCompany}
+              autoComplete="off"
               className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-xs"
             >
               <div className="font-extrabold text-[#140A33] text-sm flex items-center gap-1.5">
@@ -546,6 +547,8 @@ export default function PlatformAdminConsolePage() {
                 <input
                   required
                   type="email"
+                  name="new_company_owner_email"
+                  autoComplete="off"
                   value={newCompany.ownerEmail}
                   onChange={(e) => setNewCompany({ ...newCompany, ownerEmail: e.target.value })}
                   placeholder="Correo dueño *"
@@ -554,6 +557,8 @@ export default function PlatformAdminConsolePage() {
                 <input
                   required
                   type="password"
+                  name="new_company_owner_password"
+                  autoComplete="new-password"
                   minLength={8}
                   value={newCompany.ownerPassword}
                   onChange={(e) => setNewCompany({ ...newCompany, ownerPassword: e.target.value })}

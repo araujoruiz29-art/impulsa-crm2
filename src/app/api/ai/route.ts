@@ -43,6 +43,12 @@ export async function POST(req: NextRequest) {
     // Internal CRM Assistant: queries live CRM data and can create tasks / appointments!
     if (action === "assistant_chat") {
       const workspaceId = await getActiveWorkspaceId();
+      if (workspaceId.startsWith("__")) {
+        return NextResponse.json(
+          { error: "Inicia sesión en una empresa activa para usar el Agente IA." },
+          { status: 403 }
+        );
+      }
       const prompt = String(body.message || "").trim();
       const lower = prompt.toLowerCase();
 
@@ -106,7 +112,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           reply: `📊 **Resumen en vivo de tu CRM:**\n• Clientes totales: **${clients.length}**\n• Proformas en seguimiento: **${sent.length}** por un total de **${formatMoney(sentSum)}**\n${
             list ? `\n**Proformas activas:**\n${list}` : ""
-          }\n${taskList ? `\n**Tareas / Citas pendientes (${tasks.length}):**\n${taskList}` : "\nNo tienes tareas pendientes."}\n\n💡 También puedes decirme: *"Agenda llamada con Tico Frut mañana para confirmar botas"*.`,
+          }\n${taskList ? `\n**Tareas / Citas pendientes (${tasks.length}):**\n${taskList}` : "\nNo tienes tareas pendientes."}\n\n💡 También puedes decirme: *"Agenda llamada con un cliente mañana"*.`,
         });
       }
 
@@ -124,11 +130,20 @@ export async function POST(req: NextRequest) {
       // General AI response with CRM context
       const crmContext = `Clientes activos: ${clients.length}. Proformas: ${quotes.length}. Tareas pendientes: ${tasks.length}.`;
       const result = await generateAiReply({
+        workspaceId,
         userMessage: `[Consulta interna del vendedor sobre el CRM. ${crmContext}] ${prompt}`,
         channel: "INTERNAL",
-        clientName: "Jelsing",
+        clientName: "",
       });
       return NextResponse.json(result);
+    }
+
+    const workspaceId = await getActiveWorkspaceId();
+    if (workspaceId.startsWith("__")) {
+      return NextResponse.json(
+        { error: "Inicia sesión en una empresa activa para usar el Agente IA." },
+        { status: 403 }
+      );
     }
 
     let conversationHistory: { role: string; body: string }[] = [];
@@ -158,7 +173,8 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await generateAiReply({
-      userMessage: userMessage || "Hola, quiero cotizar uniformes y bordados.",
+      workspaceId,
+      userMessage: userMessage || "Hola, solicito información.",
       channel,
       clientName,
       clientCompany,
@@ -168,6 +184,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     console.error("AI endpoint error:", err);
-    return NextResponse.json({ error: "Error en el Agente de IA." }, { status: 500 });
+    return NextResponse.json(
+      { error: err instanceof Error ? `Error en el Agente de IA: ${err.message}` : "Error en el Agente de IA." },
+      { status: 500 }
+    );
   }
 }
