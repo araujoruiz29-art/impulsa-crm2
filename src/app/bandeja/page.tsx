@@ -154,7 +154,7 @@ export default function BandejaPage() {
   const [hiddenTabs, setHiddenTabs] = useState<string[]>([]);
   const [customizingTabs, setCustomizingTabs] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
+  const [draftsByConv, setDraftsByConv] = useState<Record<string, string>>({});
   const [internalNoteMode, setInternalNoteMode] = useState(false);
   const [quickRepliesOpen, setQuickRepliesOpen] = useState(false);
   const [companyQuickInfo, setCompanyQuickInfo] = useState({
@@ -481,6 +481,25 @@ export default function BandejaPage() {
   };
 
   const activeConv = conversations.find((c) => c.id === activeId) || null;
+  const replyText = activeConv ? draftsByConv[activeConv.id] || "" : "";
+  const setReplyText = (val: string, targetConvId?: string | null) => {
+    const id = targetConvId !== undefined ? targetConvId : activeConv?.id;
+    if (!id) return;
+    setDraftsByConv((prev) => {
+      if (!val) {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return { ...prev, [id]: val };
+    });
+  };
+
+  useEffect(() => {
+    setQuickRepliesOpen(false);
+    setInternalNoteMode(false);
+  }, [activeId]);
 
   const selectConversation = async (c: Conv) => {
     setActiveId(c.id);
@@ -506,15 +525,16 @@ export default function BandejaPage() {
 
   const suggestAiReply = async () => {
     if (!activeConv) return;
+    const targetId = activeConv.id;
     setAiDrafting(true);
     try {
       const res = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "reply", conversationId: activeConv.id }),
+        body: JSON.stringify({ action: "reply", conversationId: targetId }),
       });
       const data = await res.json();
-      if (data.reply) setReplyText(data.reply);
+      if (data.reply) setReplyText(data.reply, targetId);
     } finally {
       setAiDrafting(false);
     }
@@ -560,16 +580,18 @@ export default function BandejaPage() {
   const sendReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeConv || !replyText.trim()) return;
+    const targetId = activeConv.id;
+    const bodyText = replyText;
     setSending(true);
     try {
-      const res = await fetch(`/api/conversations/${activeConv.id}/messages`, {
+      const res = await fetch(`/api/conversations/${targetId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: replyText, isInternalNote: internalNoteMode }),
+        body: JSON.stringify({ body: bodyText, isInternalNote: internalNoteMode }),
       });
       const data = await res.json();
       if (res.ok) {
-        setReplyText("");
+        setReplyText("", targetId);
         setQuickRepliesOpen(false);
         if (data.deliveryInfo) setStatusBanner(data.deliveryInfo);
         load();
@@ -1482,14 +1504,16 @@ export default function BandejaPage() {
                           disabled={sending}
                           onClick={async () => {
                             if (!activeConv) return;
+                            const targetId = activeConv.id;
+                            const bodyText = replyText;
                             setSending(true);
                             try {
-                              const res = await fetch(`/api/conversations/${activeConv.id}/messages`, {
+                              const res = await fetch(`/api/conversations/${targetId}/messages`, {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
                                 body: JSON.stringify({
                                   body:
-                                    replyText.trim() ||
+                                    bodyText.trim() ||
                                     `¡Hola! ¿Cómo te ayudamos hoy en ${companyQuickInfo.brandName}? Toca una opción rápida:`,
                                   interactiveButtons: [
                                     { id: "ver_catalogo", title: "🛍️ Ver Catálogo" },
@@ -1499,7 +1523,7 @@ export default function BandejaPage() {
                                 }),
                               });
                               const d = await res.json();
-                              setReplyText("");
+                              setReplyText("", targetId);
                               if (d.deliveryInfo) setStatusBanner(d.deliveryInfo);
                               load();
                             } finally {
@@ -1516,15 +1540,17 @@ export default function BandejaPage() {
                           disabled={sending || !replyText.trim()}
                           onClick={async () => {
                             if (!activeConv || !replyText.trim()) return;
+                            const targetId = activeConv.id;
+                            const bodyText = replyText;
                             setSending(true);
                             try {
-                              const res = await fetch(`/api/conversations/${activeConv.id}/messages`, {
+                              const res = await fetch(`/api/conversations/${targetId}/messages`, {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ body: replyText, sendAsVoiceNote: true }),
+                                body: JSON.stringify({ body: bodyText, sendAsVoiceNote: true }),
                               });
                               const d = await res.json();
-                              setReplyText("");
+                              setReplyText("", targetId);
                               if (d.deliveryInfo) setStatusBanner(d.deliveryInfo);
                               load();
                             } finally {
