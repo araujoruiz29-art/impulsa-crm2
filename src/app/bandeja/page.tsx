@@ -168,11 +168,13 @@ export default function BandejaPage() {
   const [sending, setSending] = useState(false);
   const [aiDrafting, setAiDrafting] = useState(false);
   const [syncingEmail, setSyncingEmail] = useState(false);
+  const [syncingMetaNames, setSyncingMetaNames] = useState(false);
   const [statusBanner, setStatusBanner] = useState("");
   const [aiGlobalPaused, setAiGlobalPaused] = useState(false);
   const [aiOnlyNewClients, setAiOnlyNewClients] = useState(false);
   const [togglingGlobalAi, setTogglingGlobalAi] = useState(false);
   const [metaLiveConnected, setMetaLiveConnected] = useState(true);
+  const [metaSocialConnected, setMetaSocialConnected] = useState(false);
   const [isCaminanteWorkspace, setIsCaminanteWorkspace] = useState(true);
   const [syncingCrm, setSyncingCrm] = useState(false);
 
@@ -385,14 +387,18 @@ export default function BandejaPage() {
         if (d?.integrations) {
           setAiGlobalPaused(Boolean(d.integrations.aiGlobalPaused));
           setAiOnlyNewClients(Boolean(d.integrations.aiOnlyNewClients));
+          const hasSocial = Boolean(
+            (d.integrations.metaPageAccessToken || d.integrations.metaAccessToken) &&
+              (d.integrations.metaPageId || d.integrations.metaIgAccountId)
+          );
+          setMetaSocialConnected(hasSocial);
           setMetaLiveConnected(
             Boolean(
-              (d.integrations.metaAccessToken && d.integrations.metaPhoneNumberId) ||
-                ((d.integrations.metaPageAccessToken || d.integrations.metaAccessToken) &&
-                  (d.integrations.metaPageId || d.integrations.metaIgAccountId))
+              (d.integrations.metaAccessToken && d.integrations.metaPhoneNumberId) || hasSocial
             )
           );
         } else {
+          setMetaSocialConnected(false);
           setMetaLiveConnected(false);
         }
         if (d?.company) {
@@ -587,6 +593,34 @@ export default function BandejaPage() {
       load();
     } finally {
       setSyncingEmail(false);
+    }
+  };
+
+  const pendingSocialNamesCount = allConversations.filter(
+    (c) =>
+      (c.channel === "FACEBOOK" || c.channel === "INSTAGRAM") &&
+      /^\d+$/.test((c.externalId || "").trim()) &&
+      (/^(usuario|facebook|messenger|instagram)\s/i.test(c.client?.company || "") ||
+        /^(usuario|facebook|messenger|instagram)\s/i.test(c.client?.contactName || "") ||
+        /^(usuario|facebook|messenger|instagram)\s/i.test(c.subject || ""))
+  ).length;
+
+  const syncMetaNames = async () => {
+    setSyncingMetaNames(true);
+    setStatusBanner("");
+    try {
+      const res = await fetch("/api/meta/sync-names", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      setStatusBanner(data.message || data.error || "Actualización de nombres finalizada.");
+      await load();
+    } catch {
+      setStatusBanner("Error de red al actualizar nombres desde Meta.");
+    } finally {
+      setSyncingMetaNames(false);
     }
   };
 
@@ -800,6 +834,22 @@ export default function BandejaPage() {
             <RefreshCw className={`w-4 h-4 text-[#0070C0] ${syncingEmail ? "animate-spin" : ""}`} />
             {syncingEmail ? "Sincronizando..." : "Sincronizar Correo IMAP"}
           </button>
+          {(metaSocialConnected || pendingSocialNamesCount > 0) && (
+            <button
+              onClick={syncMetaNames}
+              disabled={syncingMetaNames}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50"
+              title="Consulta en Meta los nombres reales de contactos antiguos de Messenger e Instagram"
+            >
+              <RefreshCw className={`w-4 h-4 text-purple-600 ${syncingMetaNames ? "animate-spin" : ""}`} />
+              {syncingMetaNames ? "Actualizando nombres..." : "Actualizar Nombres FB/IG"}
+              {pendingSocialNamesCount > 0 && !syncingMetaNames && (
+                <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                  {pendingSocialNamesCount}
+                </span>
+              )}
+            </button>
+          )}
           {isCaminanteWorkspace && (
             <button
               onClick={() => setVisionOpen(true)}
