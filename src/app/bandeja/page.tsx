@@ -842,7 +842,7 @@ export default function BandejaPage() {
               title="Consulta en Meta los nombres reales de contactos antiguos de Messenger e Instagram"
             >
               <RefreshCw className={`w-4 h-4 text-purple-600 ${syncingMetaNames ? "animate-spin" : ""}`} />
-              {syncingMetaNames ? "Actualizando nombres..." : "Actualizar Nombres FB/IG"}
+              {syncingMetaNames ? "Actualizando..." : "Actualizar mensajes de Meta"}
               {pendingSocialNamesCount > 0 && !syncingMetaNames && (
                 <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
                   {pendingSocialNamesCount}
