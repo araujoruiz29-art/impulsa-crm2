@@ -191,6 +191,18 @@ export default function ConfiguracionPage() {
 
   useEffect(() => {
     load();
+    if (typeof window !== "undefined") {
+      const qs = new URLSearchParams(window.location.search);
+      const qTab = qs.get("tab");
+      const metaOk = qs.get("meta_connected");
+      const metaErr = qs.get("meta_error");
+      if (qTab === "meta") setTab("meta");
+      if (metaOk) setStatusMsg(`✅ Meta conectado en 1 clic · ${metaOk}`);
+      if (metaErr) setStatusMsg(`❌ Error Meta OAuth: ${metaErr}`);
+      if (qTab || metaOk || metaErr) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+    }
   }, []);
 
   const saveAll = async (e: React.FormEvent) => {
@@ -814,6 +826,23 @@ export default function ConfiguracionPage() {
               <p className="text-xs text-slate-500 mt-0.5">
                 Tu CRM ya expone el Webhook oficial listo para recibir mensajes de WhatsApp, Messenger, Instagram y formularios de Meta Ads.
               </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-bold text-blue-950">
+                  Conexión Rápida en 1 clic (WhatsApp + Facebook Messenger + Instagram)
+                </div>
+                <p className="text-xs text-blue-800 mt-0.5">
+                  Inicia sesión con tu cuenta de Facebook y el CRM configura automáticamente tus IDs, tokens permanentes y webhooks.
+                </p>
+              </div>
+              <a
+                href="/api/meta/oauth/start"
+                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm whitespace-nowrap"
+              >
+                Conectar con Meta (1 clic)
+              </a>
             </div>
 
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
