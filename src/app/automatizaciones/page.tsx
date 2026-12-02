@@ -59,6 +59,21 @@ export default function AutomatizacionesPage() {
   const [rules, setRules] = useState<Rule[]>([]);
   const [logs, setLogs] = useState<LogItem[]>([]);
   const [runningFollowups, setRunningFollowups] = useState(false);
+  const [runningEvals, setRunningEvals] = useState(false);
+  const [evalReport, setEvalReport] = useState<{
+    passed: number;
+    total: number;
+    results: Array<{
+      id: string;
+      label: string;
+      input: string;
+      passed: boolean;
+      reason: string;
+      latencyMs: number;
+      mode: string;
+      reply: string;
+    }>;
+  } | null>(null);
   const [feedback, setFeedback] = useState("");
 
   // Internal AI CRM Assistant chat
@@ -178,6 +193,23 @@ export default function AutomatizacionesPage() {
     }
   };
 
+  const runAgentEvals = async () => {
+    setRunningEvals(true);
+    setFeedback("");
+    try {
+      const res = await fetch("/api/ai/evals", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        setEvalReport({ passed: data.passed, total: data.total, results: data.results || [] });
+        setFeedback(`🧪 Evaluación completada: ${data.passed}/${data.total} casos aprobados.`);
+      } else {
+        setFeedback(`❌ ${data.error || "No se pudo ejecutar la evaluación."}`);
+      }
+    } finally {
+      setRunningEvals(false);
+    }
+  };
+
   const sendAssistantMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assistantInput.trim()) return;
@@ -212,6 +244,14 @@ export default function AutomatizacionesPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button
+            type="button"
+            onClick={runAgentEvals}
+            disabled={runningEvals}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-indigo-50 text-[#22115d] border border-indigo-200 rounded-xl hover:bg-indigo-100 disabled:opacity-50"
+          >
+            🧪 {runningEvals ? "Probando 5 casos..." : "Probar Agente (5 casos)"}
+          </button>
+          <button
             onClick={runFollowupsNow}
             disabled={runningFollowups}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50"
@@ -241,6 +281,45 @@ export default function AutomatizacionesPage() {
             <CheckCircle2 className="w-4 h-4 text-emerald-600" /> {feedback}
           </span>
           <button onClick={() => setFeedback("")}>✕</button>
+        </div>
+      )}
+
+      {evalReport && (
+        <div className="bg-white rounded-2xl border border-indigo-200 p-4 space-y-3 text-xs shadow-xs">
+          <div className="flex items-center justify-between">
+            <div className="font-extrabold text-sm text-[#22115d]">
+              🧪 Reporte de Evaluación Agente IA: {evalReport.passed}/{evalReport.total} PASS
+            </div>
+            <button onClick={() => setEvalReport(null)} className="font-bold text-slate-500 hover:text-slate-800">
+              ✕
+            </button>
+          </div>
+          <div className="grid md:grid-cols-2 gap-2.5">
+            {evalReport.results.map((r) => (
+              <div
+                key={r.id}
+                className={`p-3 rounded-xl border space-y-1 ${
+                  r.passed ? "bg-emerald-50/50 border-emerald-200" : "bg-rose-50/60 border-rose-200"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-slate-900">{r.label}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-mono text-slate-500">{r.mode} · {r.latencyMs}ms</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        r.passed ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
+                      }`}
+                    >
+                      {r.passed ? "PASS" : "FAIL"}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-[11px] font-semibold text-slate-700">{r.reason}</div>
+                {r.reply && <div className="text-[11px] text-slate-500 line-clamp-2">“{r.reply}”</div>}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
