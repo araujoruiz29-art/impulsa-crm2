@@ -200,7 +200,8 @@ export async function sendMetaSocialMessage(input: SendMetaSocialInput) {
 export async function fetchMetaSocialProfile(
   senderId: string,
   channel: "FACEBOOK" | "INSTAGRAM",
-  accessToken: string
+  accessToken: string,
+  pageId?: string
 ): Promise<{ name: string; username?: string } | null> {
   if (!senderId || !accessToken) return null;
   try {
@@ -212,17 +213,50 @@ export async function fetchMetaSocialProfile(
         cache: "no-store",
       }
     );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const fullName =
-      String(data.name || "").trim() ||
-      [data.first_name, data.last_name].filter(Boolean).join(" ").trim() ||
-      (data.username ? `@${data.username}` : "");
-    if (!fullName) return null;
-    return {
-      name: fullName,
-      username: data.username ? String(data.username) : undefined,
-    };
+    if (res.ok) {
+      const data = await res.json();
+      const fullName =
+        String(data.name || "").trim() ||
+        [data.first_name, data.last_name].filter(Boolean).join(" ").trim() ||
+        (data.username ? `@${data.username}` : "");
+      if (fullName) {
+        return {
+          name: fullName,
+          username: data.username ? String(data.username) : undefined,
+        };
+      }
+    }
+
+    if (pageId) {
+      const convRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/conversations?${
+          channel === "INSTAGRAM" ? "platform=instagram&" : ""
+        }user_id=${encodeURIComponent(senderId)}&fields=participants`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: "no-store",
+        }
+      );
+      if (convRes.ok) {
+        const convData = await convRes.json();
+        const participants: Array<{ id?: string; name?: string; username?: string }> =
+          convData?.data?.[0]?.participants?.data || [];
+        const match =
+          participants.find((p) => String(p.id || "") === senderId) ||
+          participants.find((p) => String(p.id || "") !== pageId);
+        const fullName =
+          String(match?.name || "").trim() ||
+          (match?.username ? `@${match.username}` : "");
+        if (fullName) {
+          return {
+            name: fullName,
+            username: match?.username ? String(match.username) : undefined,
+          };
+        }
+      }
+    }
+
+    return null;
   } catch {
     return null;
   }

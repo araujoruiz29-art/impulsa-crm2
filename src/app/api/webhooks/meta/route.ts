@@ -720,12 +720,16 @@ export async function POST(req: NextRequest) {
 
         const needsName =
           !client ||
-          client.contactName.startsWith("Usuario ") ||
-          client.company.startsWith("FACEBOOK ") ||
-          client.company.startsWith("INSTAGRAM ");
+          /^(usuario|facebook|messenger|instagram)\s/i.test(client.company || "") ||
+          /^(usuario|facebook|messenger|instagram)\s/i.test(client.contactName || "");
 
         const profile = needsName
-          ? await fetchMetaSocialProfile(senderId, channel, socialToken)
+          ? await fetchMetaSocialProfile(
+              senderId,
+              channel,
+              socialToken,
+              socialCfg?.metaPageId || undefined
+            )
           : null;
 
         const displayName =
