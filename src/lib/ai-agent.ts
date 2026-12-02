@@ -222,6 +222,9 @@ async function lookupLiveStoreForQuery(userMessage: string): Promise<{
     return { contextText: "", photos: [] };
   }
 
+  if (!process.env.EXTERNAL_STORE_BASE_URL) {
+    return { contextText: "", photos: [] };
+  }
   const wantsProductInfo =
     /(foto|imagen|ver |muestra|enseñ|modelos|tienen|precio|cuanto|vale|tenis|zapato|bota|taco|sandalia|gorra|bolso|mochila|balon|camisa|short|buso|joma|skecher|nike|adidas|puma|new balance|asics|umbro|mizuno|reebok|under armour|vans|converse|kayman|dinosaurio|top flex|glide|bobs|530|574|9060|327)/i.test(
       lower
@@ -348,8 +351,8 @@ ${docs || "(Ninguno aún)"}
 
 CATÁLOGO ACTUAL (${company.defaultCurrency || "CRC"}):
 ${catalog || "(Sin productos cargados aún)"}${
-    workspaceId === "default" && liveStore.contextText
-      ? `\n\nRESULTADOS EN VIVO DE LA TIENDA WEB (https://elcaminantecr.com/tienda/):\n${liveStore.contextText}${
+    Boolean(process.env.EXTERNAL_STORE_BASE_URL) && liveStore.contextText
+      ? `\n\nRESULTADOS EN VIVO DE LA TIENDA WEB (${process.env.EXTERNAL_STORE_BASE_URL}):\n${liveStore.contextText}${
           liveStore.photos.length > 0
             ? "\nIMPORTANTE: El sistema enviará automáticamente las fotos de los productos encontrados arriba por WhatsApp junto con tu respuesta. Menciona sus precios, tallas reales y dile al cliente que le compartes las fotos enseguida."
             : ""

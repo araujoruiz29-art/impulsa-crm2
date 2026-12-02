@@ -4,49 +4,37 @@ const prisma = new PrismaClient();
 
 const DEFAULT_BANK_ACCOUNTS = [
   {
-    bank: "Banco Nacional de Costa Rica (BN)",
-    accountNumber: "100-01-012-009956-0",
-    iban: "CR93015101210010099565",
+    bank: "Banco Nacional (Ejemplo)",
+    accountNumber: "100-01-000-000000-0",
+    iban: "CR00015100000000000000",
   },
   {
-    bank: "Banco de Costa Rica (BCR)",
-    accountNumber: "215-0009236-3",
-    iban: "CR82015201215000923631",
-  },
-  {
-    bank: "Banco BAC",
-    accountNumber: "917581761",
-    iban: "CR19010200009175817612",
-  },
-  {
-    bank: "Banco Davivienda",
-    accountNumber: "",
-    iban: "CR65010406940300320211",
+    bank: "Banco de Costa Rica (Ejemplo)",
+    accountNumber: "001-0000000-0",
+    iban: "CR00015200000000000000",
   },
 ];
 
-const DEFAULT_AI_SYSTEM_PROMPT = `Eres el asistente comercial de Caminante Corporativo (Esquivel y Alfaro El Caminante S.A), ubicados en San Carlos, Alajuela, Costa Rica.
+const DEFAULT_AI_SYSTEM_PROMPT = `Eres el asistente comercial de Impulsa Demo, una empresa de demostración en impulsa CRM.
 Nos especializamos en:
-1. Uniformes (corporativos, escolares, industriales)
+1. Uniformes corporativos y escolares
 2. Bordados computarizados y personalización
 3. Artículos promocionales
 4. Artículos deportivos
-5. Zapatos y botas de seguridad
+5. Calzado y equipo de seguridad
 
 Reglas de atención:
-- Responde en español de Costa Rica, con tono cordial, profesional y ágil.
+- Responde en español, con tono cordial, profesional y ágil.
 - Todos los precios se manejan en Colones costarricenses (₡) con IVA 13% incluido (también podemos generar proforma con IVA 13% desglosado si el cliente lo solicita).
-- Cuando un cliente quiera cotizar, solicita: producto, cantidad aproximada, tallas o especificaciones, si requiere bordado/logo, nombre de empresa/contacto y correo para enviar la Factura Proforma PDF.
-- Si preguntan por métodos de pago: aceptamos SINPE Móvil (8691-1975) y transferencias en BN, BCR, BAC y Davivienda.`;
+- Cuando un cliente quiera cotizar, solicita: producto, cantidad aproximada, tallas o especificaciones, si requiere personalización, nombre de empresa/contacto y correo para enviar la Factura Proforma PDF.`;
 
-const DEFAULT_AI_KNOWLEDGE_BASE = `Empresa: Esquivel y Alfaro El Caminante S.A (Caminante Corporativo)
-Cédula Jurídica: 3-101-260251
-Dirección: 200 m. este de la Escuela Juan Chaves, San Carlos, Alajuela, Costa Rica
-Teléfono: 2460-1975 | WhatsApp: 8449-1975 | SINPE Móvil: 8691-1975
-Correos: ventas@elcaminantecr.com | uniformes@elcaminantecr.com | Factura Electrónica: fe@elcaminantecr.com
+const DEFAULT_AI_KNOWLEDGE_BASE = `Empresa: Impulsa Demo S.A. (Impulsa Demo)
+Dirección: San José, Costa Rica
+Teléfono: 2000-0000 | WhatsApp: 8000-0000 | SINPE Móvil: 8000-0000
+Correos: ventas@miempresa.com | soporte@miempresa.com | Factura Electrónica: fe@miempresa.com
 Moneda: Colones (₡) con IVA 13% incluido (opción de IVA desglosado disponible).
-Condiciones de pago habituales: Contado, 50% adelanto para pedidos personalizados/bordados, o Crédito 30 días para instituciones/clientes corporativos autorizados.
-Tiempos de entrega: Artículos en stock 1-3 días hábiles; uniformes con bordado 5-10 días hábiles según cantidad.`;
+Condiciones de pago habituales: Contado, 50% adelanto para pedidos personalizados, o Crédito 30 días para clientes corporativos autorizados.
+Tiempos de entrega: Artículos en stock 1-3 días hábiles; pedidos personalizados 5-10 días hábiles según cantidad.`;
 
 async function main() {
   // 1. Company Settings
@@ -55,27 +43,27 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      companyName: "Esquivel y Alfaro El Caminante S.A",
-      brandName: "Caminante Corporativo",
-      legalId: "Cédula Jurídica N° 3-101-260251",
-      address: "200 m. este de la Escuela Juan Chaves",
-      phone: "2460-1975",
-      whatsapp: "8449-1975",
-      sinpePhone: "8691-1975",
-      email: "ventas@elcaminantecr.com",
-      secondaryEmail: "uniformes@elcaminantecr.com",
-      billingEmail: "fe@elcaminantecr.com",
-      defaultSeller: "Jelsing R.",
+      companyName: "Impulsa Demo S.A.",
+      brandName: "Impulsa Demo",
+      legalId: "Cédula Jurídica N° 3-101-000000",
+      address: "San José, Costa Rica",
+      phone: "2000-0000",
+      whatsapp: "8000-0000",
+      sinpePhone: "8000-0000",
+      email: "ventas@miempresa.com",
+      secondaryEmail: "soporte@miempresa.com",
+      billingEmail: "fe@miempresa.com",
+      defaultSeller: "Asesor Comercial",
       defaultCurrency: "CRC",
       defaultTaxRate: 0.13,
       defaultTaxMode: "IVA_INCLUIDO",
       defaultPaymentTerms: "CONTADO",
       defaultValidity: "30 días",
       nextQuoteNumber: 1409,
-      footerMotto: 'Gracias por preferirnos! "Jesús es mi Señor"',
+      footerMotto: "Gracias por su preferencia",
       bankAccountsJson: JSON.stringify(DEFAULT_BANK_ACCOUNTS),
-      logoPath: "/brand/image1.png",
-      sinpeLogoPath: "/brand/image3.png",
+      logoPath: "/brand/impulsa-logo.svg",
+      sinpeLogoPath: "",
     },
   });
 
@@ -85,9 +73,9 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      smtpFromName: "Caminante Corporativo",
-      smtpFromEmail: "ventas@elcaminantecr.com",
-      metaVerifyToken: "caminante_meta_verify_2026",
+      smtpFromName: "Impulsa Demo",
+      smtpFromEmail: "ventas@miempresa.com",
+      metaVerifyToken: "impulsa_meta_verify_2026",
       aiProvider: "gemini",
       aiModel: "gemini-2.5-flash",
       aiSystemPrompt: DEFAULT_AI_SYSTEM_PROMPT,
@@ -95,7 +83,7 @@ async function main() {
     },
   });
 
-  // 3. Products (5 core business lines of Caminante Corporativo)
+  // 3. Products (5 core demo business lines)
   const products = [
     {
       sku: "DEP-TAT-001",
@@ -375,7 +363,7 @@ async function main() {
               senderName: "Jelsing R.",
               senderRole: "AGENT",
               subject: "Proforma 1408 - MEP",
-              body: "Estimado Braulio,\n\nAdjunto proforma solicitada #1408 correspondiente a la colchoneta de artes marciales Tatami 1x1.\n\nQuedamos atentos a cualquier consulta.\nSaludos,\nCaminante Corporativo",
+              body: "Estimado Braulio,\n\nAdjunto proforma solicitada #1408 correspondiente a la colchoneta de artes marciales Tatami 1x1.\n\nQuedamos atentos a cualquier consulta.\nSaludos,\nImpulsa Demo",
               attachmentName: "1408-MEP.pdf",
               attachmentUrl: `/api/quotes/${q1408.id}/pdf`,
               status: "SENT",
@@ -435,7 +423,7 @@ async function main() {
           channel: "WHATSAPP",
           delayHours: 0,
           actionType: "SEND_TEMPLATE",
-          templateText: "¡Hola {{contacto}}! Gracias por escribir a Caminante Corporativo. Recibimos tu solicitud desde Meta. ¿En qué podemos cotizarte hoy (uniformes, bordados, promocionales, deportivos o zapatos de seguridad)?",
+          templateText: "¡Hola {{contacto}}! Gracias por escribir a Impulsa Demo. Recibimos tu solicitud desde Meta. ¿En qué podemos cotizarte hoy?",
           targetStage: "CONTACTADO",
           active: true,
         },
@@ -456,7 +444,7 @@ async function main() {
           channel: "WHATSAPP",
           delayHours: 48,
           actionType: "SEND_FOLLOWUP",
-          templateText: "Hola {{contacto}}, le saludamos de Caminante Corporativo. Pasamos a consultar si pudo revisar la Factura Proforma #{{numero}} por {{total}} y si requiere algún ajuste en tallas, bordado o cantidades.",
+          templateText: "Hola {{contacto}}, le saludamos de Impulsa Demo. Pasamos a consultar si pudo revisar la Factura Proforma #{{numero}} por {{total}} y si requiere algún ajuste.",
           targetStage: "SEGUIMIENTO",
           active: true,
         },
@@ -485,14 +473,14 @@ async function main() {
           category: "Producción y Bordado",
           fileName: "politicas-bordado.txt",
           content:
-            "En Caminante Corporativo realizamos bordado computarizado de alta definición. El ponchado (digitalización del logo) es gratuito en pedidos de 12 o más prendas; para cantidades menores tiene un costo único de ₡6 000 IVA incluido. Tiempos de entrega: artículos en stock 1 a 3 días hábiles; pedidos con bordado o sublimación 5 a 10 días hábiles posterior a la aprobación del arte y adelanto del 50%.",
+            "Realizamos bordado computarizado de alta definición. El ponchado (digitalización del logo) es gratuito en pedidos de 12 o más prendas; para cantidades menores tiene un costo único de ₡6 000 IVA incluido. Tiempos de entrega: artículos en stock 1 a 3 días hábiles; pedidos con bordado o sublimación 5 a 10 días hábiles posterior a la aprobación del arte y adelanto del 50%.",
         },
         {
-          title: "Condiciones de Pago, Crédito y Cuentas Bancarias CR",
+          title: "Condiciones de Pago, Crédito y Cuentas Bancarias",
           category: "Pagos y Facturación",
           fileName: "condiciones-pago.txt",
           content:
-            "Todos los precios se cotizan en Colones costarricenses (₡) con IVA 13% incluido (también emitimos Factura Proforma con IVA 13% desglosado o exonerado para instituciones como el MEP). Métodos de pago: SINPE Móvil al 8691-1975, transferencias a BN, BCR, BAC y Davivienda. Facturación electrónica a fe@elcaminantecr.com. Crédito a 30 días disponible para clientes corporativos e instituciones aprobadas.",
+            "Todos los precios se cotizan en Colones costarricenses (₡) con IVA 13% incluido (también emitimos Factura Proforma con IVA 13% desglosado o exonerado). Métodos de pago: SINPE Móvil, transferencias bancarias y crédito a 30 días para clientes corporativos aprobados.",
         },
         {
           title: "Guía de Tallas y Zapatos de Seguridad",
@@ -527,34 +515,34 @@ async function main() {
     }
   }
 
-  // 11. Pre-seed both Caminante corporate email accounts (SMTP 465 / IMAP 993 ready for password)
+  // 11. Pre-seed demo corporate email accounts (SMTP 465 / IMAP 993 ready for password)
   const defaultAccounts = [
     {
       label: "Ventas",
-      email: "ventas@elcaminantecr.com",
-      fromName: "Caminante Corporativo · Ventas",
-      smtpHost: "mail.elcaminantecr.com",
+      email: "ventas@miempresa.com",
+      fromName: "Impulsa Demo · Ventas",
+      smtpHost: "mail.miempresa.com",
       smtpPort: 465,
       smtpSecure: true,
-      smtpUser: "ventas@elcaminantecr.com",
-      imapHost: "mail.elcaminantecr.com",
+      smtpUser: "ventas@miempresa.com",
+      imapHost: "mail.miempresa.com",
       imapPort: 993,
       imapSecure: true,
-      imapUser: "ventas@elcaminantecr.com",
+      imapUser: "ventas@miempresa.com",
       isDefault: true,
     },
     {
-      label: "Uniformes",
-      email: "uniformes@elcaminantecr.com",
-      fromName: "Caminante Corporativo · Uniformes",
-      smtpHost: "mail.elcaminantecr.com",
+      label: "Soporte",
+      email: "soporte@miempresa.com",
+      fromName: "Impulsa Demo · Soporte",
+      smtpHost: "mail.miempresa.com",
       smtpPort: 465,
       smtpSecure: true,
-      smtpUser: "uniformes@elcaminantecr.com",
-      imapHost: "mail.elcaminantecr.com",
+      smtpUser: "soporte@miempresa.com",
+      imapHost: "mail.miempresa.com",
       imapPort: 993,
       imapSecure: true,
-      imapUser: "uniformes@elcaminantecr.com",
+      imapUser: "soporte@miempresa.com",
       isDefault: false,
     },
   ];
@@ -567,7 +555,7 @@ async function main() {
     });
   }
 
-  console.log("Seed completado correctamente para Caminante Corporativo.");
+  console.log("Seed completado correctamente para Impulsa Demo.");
 }
 
 main()

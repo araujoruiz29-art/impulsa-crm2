@@ -148,7 +148,7 @@ const HOTEL_NAV_OVERRIDES: Record<string, { label: string; href?: string; icon?:
 
 const COLOR_PRESETS = [
   { name: "Índigo Impulsa", value: "#1E1046" },
-  { name: "Azul Caminante", value: "#0070C0" },
+  { name: "Azul Corporativo", value: "#0070C0" },
   { name: "Esmeralda", value: "#065F46" },
   { name: "Borgoña", value: "#881337" },
   { name: "Grafito", value: "#0F172A" },
@@ -823,7 +823,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   />
                 )}
                 <span className="max-w-[140px] sm:max-w-[190px] truncate">
-                  {activeWs?.brandName || "Caminante Corporativo"}
+                  {activeWs?.brandName || "Mi Empresa"}
                 </span>
                 <span className="hidden md:inline text-[11px] font-normal text-slate-400">
                   · {activeWs?.clientsCount ?? 0} contactos

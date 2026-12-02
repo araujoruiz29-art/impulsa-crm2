@@ -52,7 +52,7 @@ async function resolveMailAccount(opts: {
       workspaceId: opts.workspaceId,
       label: "Principal",
       email: legacy.smtpFromEmail || legacy.smtpUser,
-      fromName: legacy.smtpFromName || "Caminante Corporativo",
+      fromName: legacy.smtpFromName || "Mi Empresa",
       smtpHost: legacy.smtpHost,
       smtpPort: legacy.smtpPort,
       smtpSecure: legacy.smtpSecure,
@@ -80,7 +80,7 @@ export async function sendCorporateEmail(input: SendEmailInput) {
     return {
       ok: true,
       simulated: true,
-      fromEmail: input.fromEmail || "ventas@elcaminantecr.com",
+      fromEmail: input.fromEmail || "noreply@impulsacrm.com",
       messageId: `sim-email-${Date.now()}`,
       info: "SMTP sin contraseña aún: correo guardado en historial en modo simulación.",
     };
@@ -99,7 +99,7 @@ export async function sendCorporateEmail(input: SendEmailInput) {
     },
   });
 
-  const fromName = acc.fromName || "Caminante Corporativo";
+  const fromName = acc.fromName || "Mi Empresa";
   const fromEmail = acc.email || acc.smtpUser;
 
   const info = await transporter.sendMail({

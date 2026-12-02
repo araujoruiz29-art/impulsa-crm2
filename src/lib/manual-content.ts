@@ -50,7 +50,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
           "Cierra tu sesión segura en el navegador. Úsalo si accedes desde una computadora compartida.",
       },
       {
-        control: "Selector de Empresa (Caminante Corporativo ▾)",
+        control: "Selector de Empresa (Mi Empresa ▾)",
         location: "Barra superior derecha",
         purpose:
           "Permite cambiar entre tus empresas registradas o crear una nueva empresa independiente con el botón «+ Crear nueva empresa».",
@@ -140,13 +140,13 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         control: "Sincronizar Correo IMAP",
         location: "Barra superior derecha",
         purpose:
-          "Descarga los correos nuevos de ventas@elcaminantecr.com y uniformes@elcaminantecr.com directo a su pestaña correspondiente.",
+          "Descarga los correos nuevos de las cuentas corporativas configuradas directo a su pestaña correspondiente.",
       },
       {
         control: "Buscar por Foto · Stock",
         location: "Barra superior derecha",
         purpose:
-          "Buscador visual universal: sube la foto de cualquier artículo (calzado, ropa, gorras, mochilas, balones o accesorios) para identificar el modelo exacto, precio y disponibilidad real por sucursal en elcaminantecr.com/tienda/.",
+          "Buscador visual universal: sube la foto de cualquier artículo para identificar el modelo exacto, precio y disponibilidad si tienes una tienda en línea conectada.",
       },
       {
         control: "Clasificación IA (🔥 Compra real vs 💬 Solo consultas)",
@@ -376,7 +376,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     route: "/cotizaciones",
     group: "CATÁLOGO Y PROFORMAS",
     summary:
-      "Reemplaza por completo la hoja de Excel con macros (1408-MEP.xlsm). Genera PDFs con el formato oficial de Caminante Corporativo, logo, consecutivo automático, colones (₡) con IVA 13% Incluido / Desglosado / Exonerado, cuentas bancarias (BN, BCR, BAC, Davivienda) y SINPE Móvil 8691-1975.",
+      "Genera PDFs con el formato oficial de tu empresa, logo, consecutivo automático, moneda e impuestos configurables, cuentas bancarias y SINPE Móvil.",
     tip: "Si el cliente tiene precio al por mayor configurado en un artículo del catálogo y superas la cantidad mínima, el precio unitario se ajusta automáticamente al cambiar la cantidad.",
     buttons: [
       {
@@ -454,7 +454,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         control: "Buscar por Foto · Stock Web",
         location: "Arriba a la derecha (botón morado)",
         purpose:
-          "Sube o pega la foto de cualquier artículo (calzado, ropa, gorras, mochilas, balones o accesorios) para consultar al instante el modelo, precio y existencias por sucursal en elcaminantecr.com/tienda/.",
+          "Sube o pega la foto de cualquier artículo para consultar al instante el modelo, precio y existencias en tu tienda en línea conectada.",
       },
       {
         control: "Vaciar Catálogo",
@@ -543,7 +543,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       },
       {
         control: "Modo «Asistente CRM» vs «Simular Cliente»",
-        location: "Panel izquierdo «Agente IA Caminante»",
+        location: "Panel izquierdo «Agente IA»",
         purpose:
           "«Asistente CRM» te permite preguntarle por proformas pendientes o pedirle «Agenda llamada con X mañana». «Simular Cliente» prueba exactamente cómo respondería el bot a un comprador en WhatsApp.",
       },

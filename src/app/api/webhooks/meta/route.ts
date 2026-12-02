@@ -267,7 +267,7 @@ export async function POST(req: NextRequest) {
               const audioRes = await downloadAndTranscribeMetaAudio(String(msg.audio.id));
               rawTextForAi = audioRes.transcript;
               bodyText = `🎤 [Nota de voz transcrita (${audioRes.provider})]:\n${audioRes.transcript}`;
-            } else if (isImage && wsId === "default") {
+            } else if (isImage && Boolean(process.env.EXTERNAL_STORE_BASE_URL)) {
               const img = await downloadMetaWhatsAppImage(String(msg.image.id));
               if (img) {
                 const stockRes = await identifyShoeAndFetchLiveStock({
@@ -438,6 +438,71 @@ export async function POST(req: NextRequest) {
             await syncCrmFromConversation(canonicalConv.id, wsId).catch((e) =>
               console.error("Silent CRM autopilot webhook error:", e)
             );
+          }
+        }
+
+        // A2. WhatsApp Business App (Coexistence) outbound echoes sent from phone
+        if (change.field === "smb_message_echoes" && Array.isArray(value.message_echoes)) {
+          for (const msg of value.message_echoes) {
+            const toPhone = normalizeCRPhone(String(msg.to || ""));
+            if (!toPhone) continue;
+
+            const echoId = String(msg.id || "").trim();
+            if (echoId) {
+              const dupEcho = await prisma.message.findFirst({
+                where: { externalMessageId: echoId },
+                select: { id: true },
+              });
+              if (dupEcho) continue;
+            }
+
+            let bodyText =
+              msg.text?.body ||
+              msg.image?.caption ||
+              msg.video?.caption ||
+              msg.document?.caption ||
+              "";
+            if (!bodyText) {
+              if (msg.type === "image") bodyText = "📷 Imagen enviada";
+              else if (msg.type === "audio") bodyText = "🎤 Audio enviado";
+              else if (msg.type === "video") bodyText = "🎥 Video enviado";
+              else if (msg.type === "document")
+                bodyText = `📄 Documento enviado: ${msg.document?.filename || "archivo"}`;
+              else if (msg.type === "sticker") bodyText = "😊 Sticker enviado";
+              else bodyText = `[Mensaje ${msg.type || "enviado"} desde teléfono]`;
+            }
+
+            const client = await findOrCreateWhatsAppClient(wsId, toPhone, toPhone);
+            const conv = await findOrCreateWhatsAppConversation(
+              wsId,
+              toPhone,
+              client.company || toPhone,
+              client.id,
+              bodyText
+            );
+
+            await prisma.message.create({
+              data: {
+                conversationId: conv.id,
+                direction: "OUTBOUND",
+                senderName: "WhatsApp (Teléfono)",
+                senderRole: "AGENT",
+                body: bodyText,
+                externalMessageId: echoId,
+                status: "SENT",
+              },
+            });
+
+            await prisma.conversation.update({
+              where: { id: conv.id },
+              data: {
+                status: "ABIERTA",
+                unreadCount: 0,
+                lastMessageAt: new Date(),
+                lastMessagePreview: bodyText.slice(0, 140),
+                ...(!conv.firstAgentReplyAt ? { firstAgentReplyAt: new Date() } : {}),
+              },
+            });
           }
         }
 
@@ -678,14 +743,12 @@ export async function POST(req: NextRequest) {
         (socialCfg?.metaPageAccessToken || socialCfg?.metaAccessToken || "").trim();
 
       for (const ev of messaging) {
-        // Skip echo messages (sent by the Page/IG itself) and non-message events
-        if (ev.message?.is_echo) continue;
         if (!ev.message && !ev.postback) continue;
 
-        const senderId = String(ev.sender?.id || "").trim();
-        if (!senderId) continue;
+        const channel: "INSTAGRAM" | "FACEBOOK" =
+          payload.object === "instagram" ? "INSTAGRAM" : "FACEBOOK";
 
-        // Deduplicate Meta retries by message mid
+        // Deduplicate Meta retries (and messages already sent from CRM) by message mid
         const externalMid = String(ev.message?.mid || "");
         if (externalMid) {
           const dupSocial = await prisma.message.findFirst({
@@ -695,8 +758,103 @@ export async function POST(req: NextRequest) {
           if (dupSocial) continue;
         }
 
-        const channel: "INSTAGRAM" | "FACEBOOK" =
-          payload.object === "instagram" ? "INSTAGRAM" : "FACEBOOK";
+        // Handle echo messages (replies sent from phone / Instagram / Messenger / Meta Business Suite)
+        if (ev.message?.is_echo) {
+          const recipientId = String(ev.recipient?.id || "").trim();
+          if (!recipientId) continue;
+
+          let echoText = String(ev.message?.text || "").trim();
+          if (!echoText && Array.isArray(ev.message?.attachments) && ev.message.attachments.length > 0) {
+            const attType = String(ev.message.attachments[0]?.type || "archivo");
+            const mapType: Record<string, string> = {
+              image: "📷 Imagen enviada",
+              audio: "🎤 Audio enviado",
+              video: "🎥 Video enviado",
+              file: "📄 Archivo enviado",
+              ig_reel: "🎬 Reel compartido",
+              share: "🔗 Publicación compartida",
+            };
+            echoText = mapType[attType] || `[Archivo ${attType}]`;
+          }
+          if (!echoText) continue;
+
+          let echoConv = await prisma.conversation.findFirst({
+            where: { workspaceId: msgWsId, channel, externalId: recipientId },
+            orderBy: { createdAt: "asc" },
+          });
+
+          if (!echoConv) {
+            let echoClient = await prisma.client.findFirst({
+              where: { workspaceId: msgWsId, code: recipientId },
+            });
+            if (!echoClient) {
+              const echoProfile = await fetchMetaSocialProfile(
+                recipientId,
+                channel,
+                socialToken,
+                socialCfg?.metaPageId || undefined
+              );
+              const echoDisplayName =
+                echoProfile?.name ||
+                (channel === "INSTAGRAM"
+                  ? `Instagram ${recipientId.slice(-4)}`
+                  : `Messenger ${recipientId.slice(-4)}`);
+              echoClient = await prisma.client.create({
+                data: {
+                  workspaceId: msgWsId,
+                  code: recipientId,
+                  company: echoDisplayName,
+                  contactName: echoProfile?.username
+                    ? `${echoDisplayName} (@${echoProfile.username})`
+                    : echoDisplayName,
+                  stage: "NUEVO",
+                  source: channel,
+                },
+              });
+            }
+            echoConv = await prisma.conversation.create({
+              data: {
+                workspaceId: msgWsId,
+                channel,
+                externalId: recipientId,
+                subject: echoClient.company,
+                clientId: echoClient.id,
+                status: "ABIERTA",
+                unreadCount: 0,
+                firstAgentReplyAt: new Date(),
+                lastMessageAt: new Date(),
+                lastMessagePreview: echoText.slice(0, 140),
+              },
+            });
+          } else {
+            await prisma.conversation.update({
+              where: { id: echoConv.id },
+              data: {
+                status: "ABIERTA",
+                unreadCount: 0,
+                lastMessageAt: new Date(),
+                lastMessagePreview: echoText.slice(0, 140),
+                ...(!echoConv.firstAgentReplyAt ? { firstAgentReplyAt: new Date() } : {}),
+              },
+            });
+          }
+
+          await prisma.message.create({
+            data: {
+              conversationId: echoConv.id,
+              direction: "OUTBOUND",
+              senderName: channel === "INSTAGRAM" ? "Instagram (Teléfono)" : "Messenger (Teléfono)",
+              senderRole: "AGENT",
+              body: echoText,
+              externalMessageId: externalMid,
+              status: "SENT",
+            },
+          });
+          continue;
+        }
+
+        const senderId = String(ev.sender?.id || "").trim();
+        if (!senderId) continue;
 
         let bodyText = String(ev.message?.text || ev.postback?.title || "").trim();
         if (!bodyText && Array.isArray(ev.message?.attachments) && ev.message.attachments.length > 0) {

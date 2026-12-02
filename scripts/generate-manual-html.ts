@@ -75,7 +75,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Manual de Uso · impulsa CRM (Caminante Corporativo)</title>
+<title>Manual de Uso · impulsa CRM</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -268,7 +268,7 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
   <div class="toolbar">
-    <div><strong>Manual de Uso · impulsa CRM (Caminante Corporativo)</strong> — Listo para imprimir o guardar en PDF</div>
+    <div><strong>Manual de Uso · impulsa CRM</strong> — Listo para imprimir o guardar en PDF</div>
     <button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
   </div>
   <div class="page">
@@ -297,7 +297,7 @@ ${routineHtml}
       </div>
     </div>
     <footer>
-      <span>Manual de Uso Oficial · impulsa CRM · Caminante Corporativo</span>
+      <span>Manual de Uso Oficial · impulsa CRM</span>
       <span>https://impulsa-crm2.vercel.app/manual</span>
     </footer>
   </div>

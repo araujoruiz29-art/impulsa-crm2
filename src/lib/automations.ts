@@ -116,7 +116,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
             },
           });
 
-          // Send up to 3 real product photos from elcaminantecr.com/tienda/ when customer asked about products/photos!
+          // Send up to 3 product photos from connected external store when available
           if (conv.channel === "WHATSAPP" && conv.externalId && ai.storePhotos && ai.storePhotos.length > 0) {
             for (const photo of ai.storePhotos.slice(0, 3)) {
               const caption = `*${photo.name}* (Ref: ${photo.sku})\n💰 ${photo.priceText} IVA incl.\n📏 ${photo.sizesSummary}\n🔗 ${photo.url}`;
@@ -235,10 +235,23 @@ export async function runScheduledFollowUps() {
 
   const results: string[] = [];
 
+  const brandCache = new Map<string, string>();
+  const getBrandName = async (wsId: string) => {
+    if (brandCache.has(wsId)) return brandCache.get(wsId)!;
+    const comp = await prisma.companySettings.findUnique({
+      where: { id: wsId },
+      select: { brandName: true },
+    });
+    const name = comp?.brandName || "Mi Empresa";
+    brandCache.set(wsId, name);
+    return name;
+  };
+
   for (const rule of rules) {
     const cutoff = new Date(Date.now() - Math.max(1, rule.delayHours) * 3600 * 1000);
     const pendingQuotes = await prisma.quote.findMany({
       where: {
+        workspaceId: rule.workspaceId,
         status: "ENVIADA",
         sentAt: { lte: cutoff },
         OR: [{ lastFollowUpAt: null }, { lastFollowUpAt: { lte: cutoff } }],
@@ -246,6 +259,8 @@ export async function runScheduledFollowUps() {
       include: { client: true },
       take: 25,
     });
+
+    const brandName = await getBrandName(rule.workspaceId);
 
     for (const q of pendingQuotes) {
       if (q.client?.optOut) continue;
@@ -258,12 +273,13 @@ export async function runScheduledFollowUps() {
       const text = renderTemplate(rule.templateText, vars);
 
       if ((rule.channel === "WHATSAPP" || rule.channel === "ALL") && q.clientPhone) {
-        await sendWhatsAppCloudMessage({ to: q.clientPhone, text });
+        await sendWhatsAppCloudMessage({ workspaceId: rule.workspaceId, to: q.clientPhone, text });
       }
       if ((rule.channel === "EMAIL" || rule.channel === "ALL") && q.clientEmail) {
         await sendCorporateEmail({
+          workspaceId: rule.workspaceId,
           to: q.clientEmail,
-          subject: `Seguimiento Proforma #${q.number} - Caminante Corporativo`,
+          subject: `Seguimiento Proforma #${q.number} - ${brandName}`,
           text,
         });
       }

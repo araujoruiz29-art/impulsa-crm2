@@ -1,8 +1,8 @@
 @echo off
-title Caminante CRM - Servidor Local
+title Impulsa CRM - Servidor Local
 cd /d "%~dp0"
 echo ===================================================
-echo   Iniciando Caminante Corporativo CRM (Puerto 3000)
+echo   Iniciando Impulsa CRM (Puerto 3000)
 echo ===================================================
 echo.
 echo Iniciando servidor... el navegador se abrira en 3 segundos.

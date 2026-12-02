@@ -106,6 +106,8 @@ function CotizacionesInner() {
   const [fromAccountId, setFromAccountId] = useState("");
   const [sending, setSending] = useState(false);
   const [sendFeedback, setSendFeedback] = useState<{ text: string; waLink?: string; waAppLink?: string } | null>(null);
+  const [companyBrand, setCompanyBrand] = useState("");
+  const [defaultSeller, setDefaultSeller] = useState("");
 
   const [form, setForm] = useState({
     clientId: "",
@@ -115,8 +117,8 @@ function CotizacionesInner() {
     clientAddress: "",
     clientPhone: "",
     clientEmail: "",
-    seller: "Jelsing R.",
-    jobTitle: "UNIFORMES CORPORATIVOS",
+    seller: "",
+    jobTitle: "",
     paymentTerms: "CONTADO",
     validity: "30 días",
     currency: "CRC",
@@ -134,21 +136,31 @@ function CotizacionesInner() {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (statusFilter !== "ALL") params.set("status", statusFilter);
-    const [qRes, cRes, pRes, eRes] = await Promise.all([
+    const [qRes, cRes, pRes, eRes, sRes] = await Promise.all([
       fetch(`/api/quotes?${params.toString()}`),
       fetch("/api/clients"),
       fetch("/api/products"),
       fetch("/api/email-accounts"),
+      fetch("/api/settings"),
     ]);
-    const [qData, cData, pData, eData] = await Promise.all([
+    const [qData, cData, pData, eData, sData] = await Promise.all([
       qRes.json(),
       cRes.json(),
       pRes.json(),
       eRes.json(),
+      sRes.json(),
     ]);
     setQuotes(qData.quotes || []);
     setClients(cData.clients || []);
     setProducts(pData.products || []);
+    if (sData?.company) {
+      setCompanyBrand(sData.company.brandName || "");
+      setDefaultSeller(sData.company.defaultSeller || "");
+      setForm((prev) => ({
+        ...prev,
+        seller: prev.seller || sData.company.defaultSeller || "",
+      }));
+    }
     const accs = eData.accounts || [];
     setEmailAccounts(accs);
     if (!fromAccountId && accs.length > 0) {
@@ -363,7 +375,7 @@ function CotizacionesInner() {
     setSendChannel(channel);
     setSendFeedback(null);
     setSendMessage(
-      `Estimado(a) ${qt.clientContact || qt.clientCompany},\n\nAdjunto Factura Proforma #${qt.number} solicitada para su revisión (${qt.jobTitle || "Cotización"}) por un total de ${formatMoney(qt.total, qt.currency)}.\n\nQuedamos atentos a cualquier consulta.\nSaludos,\n${qt.seller} · Caminante Corporativo`
+      `Estimado(a) ${qt.clientContact || qt.clientCompany},\n\nAdjunto Factura Proforma #${qt.number} solicitada para su revisión (${qt.jobTitle || "Cotización"}) por un total de ${formatMoney(qt.total, qt.currency)}.\n\nQuedamos atentos a cualquier consulta.\nSaludos,\n${qt.seller || defaultSeller || "Equipo Comercial"}${companyBrand ? ` · ${companyBrand}` : ""}`
     );
   };
 
@@ -409,7 +421,7 @@ function CotizacionesInner() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Facturas Proforma y Cotizaciones PDF</h1>
           <p className="text-sm text-slate-500">
-            Reemplazo completo de tu Excel con macros: formato oficial Caminante Corporativo, colones (₡) con IVA 13% incluido o desglosado, PDF automático y envío en 1 clic.
+            Genera facturas proforma profesionales con tu marca, impuestos configurables, PDF automático y envío por correo o WhatsApp en 1 clic.
           </p>
         </div>
         <button
@@ -679,7 +691,7 @@ function CotizacionesInner() {
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#0070C0]" />
                 <h2 className="text-lg font-bold text-slate-900">
-                  {editingQuoteId ? "Editar Factura Proforma" : "Nueva Factura Proforma · Caminante Corporativo"}
+                  {editingQuoteId ? "Editar Factura Proforma" : `Nueva Factura Proforma${companyBrand ? ` · ${companyBrand}` : ""}`}
                 </h2>
               </div>
               <button onClick={() => setBuilderOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100">
@@ -786,7 +798,7 @@ function CotizacionesInner() {
                 </div>
               </div>
 
-              {/* Exact Caminante Excel Commercial Bar */}
+              {/* Commercial Bar */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-[#0070C0]/5 border border-[#0070C0]/20 p-4 rounded-2xl text-sm">
                 <div>
                   <label className="text-xs font-bold text-[#0070C0]">Vendedor</label>

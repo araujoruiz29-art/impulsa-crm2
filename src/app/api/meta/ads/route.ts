@@ -375,7 +375,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 2. IN-STORE REEL VIDEO SCRIPT STUDIO (Formats A & B based on El Caminante's real Reels!)
+    // 2. IN-STORE REEL VIDEO SCRIPT STUDIO (Formats A & B)
     if (action === "video_script") {
       const product = String(body.product || "").trim();
       const format = String(body.format || "PRESENTER"); // PRESENTER | HANDS_ONLY | PROMO

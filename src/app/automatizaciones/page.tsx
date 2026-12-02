@@ -157,13 +157,13 @@ export default function AutomatizacionesPage() {
       body: JSON.stringify({
         name: "Reactivación de clientes anteriores (30 días)",
         description:
-          "Contacta automáticamente a clientes que ya compraron para ofrecer reposición de uniformes, bordados o zapatos de seguridad.",
+          "Contacta automáticamente a clientes que ya compraron para ofrecer reposición o nuevos pedidos.",
         trigger: "STAGE_CHANGED",
         channel: "WHATSAPP",
         delayHours: 720,
         actionType: "SEND_TEMPLATE",
         templateText:
-          "Hola {{contacto}} de {{empresa}}, ¡esperamos que estén muy bien! En Caminante Corporativo tenemos disponibilidad inmediata en uniformes, bordados y calzado de seguridad. ¿Necesitan reponer inventario este mes?",
+          "Hola {{contacto}} de {{empresa}}, ¡esperamos que estén muy bien! Pasamos a saludarles y ponernos a su disposición para su próximo pedido o consulta. ¿En qué les podemos ayudar hoy?",
         targetStage: "",
         active: true,
       }),

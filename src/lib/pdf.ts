@@ -127,7 +127,7 @@ export async function generateProformaPdf(quote: QuotePdfData): Promise<Uint8Arr
   const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
   const fontBoldItalic = await pdfDoc.embedFont(StandardFonts.HelveticaBoldOblique);
 
-  // Caminante brand palette from 1408-MEP.xlsm
+  // Corporate brand palette
   const bluePrimary = rgb(0.0, 0.439, 0.753); // #0070C0
   const blueDark = rgb(0.0, 0.34, 0.62);
   const rowAlt = rgb(0.851, 0.882, 0.949); // #D9E1F2

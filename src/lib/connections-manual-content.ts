@@ -261,7 +261,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
     ],
     steps: [
       {
-        title: "Caso A · Correo de dominio propio (cPanel / Webmail, ej. elcaminantecr.com)",
+        title: "Caso A · Correo de dominio propio (cPanel / Webmail, ej. tuempresa.com)",
         details: [
           "Servidor SMTP (salida): mail.tudominio.com · Puerto: 465 · SSL/TLS: Activado (o puerto 587 STARTTLS).",
           "Servidor IMAP (entrada): mail.tudominio.com · Puerto: 993 · SSL/TLS: Activado.",

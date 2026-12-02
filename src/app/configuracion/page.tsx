@@ -282,13 +282,13 @@ export default function ConfiguracionPage() {
       {
         label: "Nueva Cuenta",
         email: "",
-        fromName: String(company.brandName || "Caminante Corporativo"),
-        smtpHost: "mail.elcaminantecr.com",
+        fromName: String(company.brandName || "Mi Empresa"),
+        smtpHost: "",
         smtpPort: 465,
         smtpSecure: true,
         smtpUser: "",
         smtpPass: "",
-        imapHost: "mail.elcaminantecr.com",
+        imapHost: "",
         imapPort: 993,
         imapSecure: true,
         imapUser: "",
@@ -725,7 +725,7 @@ export default function ConfiguracionPage() {
                               imapUser: e.target.value,
                             })
                           }
-                          placeholder="ventas@elcaminantecr.com"
+                          placeholder="ventas@tuempresa.com"
                           className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl"
                         />
                       </div>

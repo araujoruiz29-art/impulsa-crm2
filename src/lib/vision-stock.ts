@@ -44,7 +44,7 @@ export interface VisionAnalysis {
   provider: string;
 }
 
-const DEFAULT_STORE_BASE = "https://elcaminantecr.com/tienda";
+const DEFAULT_STORE_BASE = (process.env.EXTERNAL_STORE_BASE_URL || "").trim();
 
 interface SitemapProduct {
   idProduct: string;
@@ -205,7 +205,7 @@ export async function analyzeShoePhoto(
   const base64 = imageBytes.toString("base64");
   const cleanMime = mimeType.split(";")[0] || "image/jpeg";
 
-  const prompt = `Analiza esta fotografía de un PRODUCTO enviada por un cliente a la tienda El Caminante en Costa Rica (vende TODO tipo de artículos deportivos y laborales: tenis/zapatos/botas/tacos/sandalias, uniformes, camisas/camisetas, pantalonetas/shorts, licras, jackets/sudaderas, gorras, bolsos/mochilas, balones, guantes, espinilleras, medias y accesorios de marcas como Joma, Skechers, Nike, Adidas, Puma, Asics, New Balance, Under Armour, Reebok, Umbro, Mizuno, Vans, Converse, Kayman, etc.).
+  const prompt = `Analiza esta fotografía de un PRODUCTO enviada por un cliente a nuestra tienda en línea (artículos deportivos y laborales: tenis/zapatos/botas/tacos/sandalias, uniformes, camisas/camisetas, pantalonetas/shorts, licras, jackets/sudaderas, gorras, bolsos/mochilas, balones, guantes, espinilleras, medias y accesorios).
 ${hintText ? `Texto o pista adicional del cliente: "${hintText}"` : ""}
 
 Devuelve ÚNICAMENTE un JSON válido (sin markdown ni texto extra):
@@ -333,13 +333,14 @@ IMPORTANTE:
   };
 }
 
-// 2. Fuzzy & typo-tolerant search across ALL 3,200+ products in elcaminantecr.com/tienda
+// 2. Fuzzy & typo-tolerant search across external store catalog
 export async function searchCaminanteStore(
   query: string,
   storeBase: string = DEFAULT_STORE_BASE,
   limit: number = 16,
   footwearOnly: boolean = true
 ): Promise<StoreCandidate[]> {
+  if (!storeBase) return [];
   const catalog = await loadSitemapCatalog(storeBase);
   if (catalog.length === 0) return [];
 
@@ -420,7 +421,7 @@ export async function pickBestVisualMatch(
       best: candidates[0],
       runnerUp: candidates[1],
       confidence: 78,
-      reason: "Coincidencia principal en elcaminantecr.com/tienda.",
+      reason: "Coincidencia principal en la tienda en línea.",
     };
   }
 
@@ -455,7 +456,7 @@ export async function pickBestVisualMatch(
         {
           text: `Eres experto reconociendo modelos exactos de calzado deportivo y casual.
 La PRIMERA imagen es la foto enviada por el cliente (puede estar tomada con celular en una tienda o en mano).
-Las siguientes ${batch.length} imágenes numeradas (Opción #1 a Opción #${batch.length}) son fotos oficiales de catálogo de nuestra tienda El Caminante.
+Las siguientes ${batch.length} imágenes numeradas (Opción #1 a Opción #${batch.length}) son fotos oficiales de catálogo de nuestra tienda en línea.
 
 Compara cuidadosamente:
 1) Tipo de producto y forma general (silueta, suela si es calzado, corte/cuello si es ropa, forma/correas/visera si es bolso, gorra o accesorio).
@@ -803,7 +804,7 @@ export async function identifyShoeAndFetchLiveStock(params: {
       shoeType: "Calzado",
       colors: [],
       searchQueries: [q],
-      visualSummary: `Búsqueda en catálogo oficial de elcaminantecr.com/tienda por "${q}".`,
+      visualSummary: `Búsqueda en catálogo oficial por "${q}".`,
       provider: "catalog-search",
     };
   }
@@ -864,7 +865,7 @@ export async function identifyShoeAndFetchLiveStock(params: {
             best: candidates[0],
             runnerUp: undefined,
             confidence: 88,
-            reason: "Coincidencia directa en elcaminantecr.com/tienda.",
+            reason: "Coincidencia directa en la tienda en línea.",
           };
 
     if (picked) {
@@ -932,7 +933,7 @@ export async function identifyShoeAndFetchLiveStock(params: {
         resumen: vision.visualSummary,
       });
     } else {
-      whatsappReply = `¡Hola! Recibimos tu foto (${vision.visualSummary}). No encontré ese colorway exacto publicado en la tienda web en este momento, pero ya pasé tu imagen a un asesor de Caminante Corporativo para revisarte bodega y confirmarte tallas y precio enseguida. ¿Qué talla buscas?`;
+      whatsappReply = `¡Hola! Recibimos tu foto (${vision.visualSummary}). No encontré ese colorway exacto publicado en la tienda web en este momento, pero ya pasé tu imagen a un asesor de nuestro equipo de ventas para revisarte bodega y confirmarte tallas y precio enseguida. ¿Qué talla buscas?`;
     }
   }
 

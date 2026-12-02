@@ -350,7 +350,7 @@ export default function PlatformAdminConsolePage() {
             <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
             <div>
               <div className="font-extrabold text-emerald-950">
-                Administración SaaS 100% independiente de El Caminante y de cualquier cliente
+                Administración SaaS 100% independiente de cualquier empresa cliente
               </div>
               <p className="text-emerald-900/80 mt-0.5">
                 Los usuarios <strong>Administrador SaaS</strong> solo pueden gestionar empresas, planes, contraseñas y suscripciones. El sistema bloquea por código cualquier lectura de conversaciones, contactos, cotizaciones o tokens privados de los clientes.
@@ -803,7 +803,7 @@ export default function PlatformAdminConsolePage() {
                           type="button"
                           onClick={async () => {
                             const email = prompt(
-                              `Asignar un correo dueño propio a "${c.brandName}" (ej. ventas@elcaminantecr.com) para desligarlo del SuperAdmin:`
+                              `Asignar un correo dueño propio a "${c.brandName}" (ej. contacto@empresa.com) para desligarlo del SuperAdmin:`
                             );
                             if (!email) return;
                             const name = prompt("Nombre del encargado / dueño:", c.ownerName || c.brandName) || c.brandName;
@@ -1056,7 +1056,7 @@ export default function PlatformAdminConsolePage() {
                 <Crown className="w-4 h-4 text-amber-500" /> Crear Administrador SaaS Independiente (Sin acceso a datos de clientes)
               </div>
               <p className="text-slate-500">
-                Al iniciar sesión con este correo en <code>/login</code>, entra directo a esta consola <code>/admin</code> para controlar suscripciones y planes. Nunca podrá abrir los chats, contactos ni proformas de El Caminante ni de ninguna otra empresa.
+                Al iniciar sesión con este correo en <code>/login</code>, entra directo a esta consola <code>/admin</code> para controlar suscripciones y planes. Nunca podrá abrir los chats, contactos ni proformas de ninguna empresa cliente.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <input
@@ -1162,7 +1162,7 @@ export default function PlatformAdminConsolePage() {
               ))}
               {admins.length === 0 && (
                 <div className="p-6 text-center text-slate-400">
-                  Aún no has creado un usuario Administrador SaaS independiente. Créalo arriba (ej. <code>admin@impulsacrm.cr</code>) y podrás administrar todas las empresas sin ver la información de El Caminante ni de ningún cliente.
+                  Aún no has creado un usuario Administrador SaaS independiente. Créalo arriba (ej. <code>admin@impulsacrm.cr</code>) y podrás administrar todas las empresas sin ver la información de ningún cliente.
                 </div>
               )}
             </div>

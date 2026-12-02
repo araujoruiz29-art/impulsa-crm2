@@ -12,8 +12,8 @@ export interface AuthSession {
 
 export function getAuthConfig() {
   return {
-    adminEmail: (process.env.CRM_ADMIN_EMAIL || "ventas@elcaminantecr.com").trim().toLowerCase(),
-    adminPassword: process.env.CRM_ADMIN_PASSWORD || "Caminante2026!",
+    adminEmail: (process.env.CRM_ADMIN_EMAIL || "admin@impulsacrm.com").trim().toLowerCase(),
+    adminPassword: process.env.CRM_ADMIN_PASSWORD || "Impulsa2026!",
     platformAdminEmail: (process.env.CRM_PLATFORM_ADMIN_EMAIL || "").trim().toLowerCase(),
     platformAdminPassword: process.env.CRM_PLATFORM_ADMIN_PASSWORD || "",
     secret: process.env.CRM_AUTH_SECRET || "impulsa-crm-local-secret-change-in-prod-2026",

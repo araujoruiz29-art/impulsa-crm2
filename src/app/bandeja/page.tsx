@@ -175,7 +175,7 @@ export default function BandejaPage() {
   const [togglingGlobalAi, setTogglingGlobalAi] = useState(false);
   const [metaLiveConnected, setMetaLiveConnected] = useState(true);
   const [metaSocialConnected, setMetaSocialConnected] = useState(false);
-  const [isCaminanteWorkspace, setIsCaminanteWorkspace] = useState(true);
+  const [externalStoreEnabled] = useState(false);
   const [syncingCrm, setSyncingCrm] = useState(false);
 
   // Meta approved templates modal
@@ -402,7 +402,6 @@ export default function BandejaPage() {
           setMetaLiveConnected(false);
         }
         if (d?.company) {
-          setIsCaminanteWorkspace(d.company.id === "default");
           setCompanyQuickInfo({
             brandName: d.company.brandName || "nuestra empresa",
             sinpePhone: d.company.sinpePhone || "",
@@ -872,7 +871,7 @@ export default function BandejaPage() {
               )}
             </button>
           )}
-          {isCaminanteWorkspace && (
+          {externalStoreEnabled && (
             <button
               onClick={() => setVisionOpen(true)}
               className="btn-brand inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl shadow-sm"

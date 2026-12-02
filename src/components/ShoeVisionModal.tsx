@@ -144,7 +144,7 @@ export function ShoeVisionModal({
                 Búsqueda Visual de Productos + Stock en Vivo
               </h2>
               <p className="text-xs text-slate-500">
-                Sube la foto de cualquier producto (tenis, ropa, gorras, bolsos, balones, botas...) → IA lo identifica y consulta precio y stock por sucursal en <strong>elcaminantecr.com/tienda</strong>
+                Sube la foto de cualquier producto (tenis, ropa, gorras, bolsos, balones, botas...) → IA lo identifica y consulta precio y stock por sucursal en <strong>tu tienda en línea</strong>
               </p>
             </div>
           </div>
@@ -219,7 +219,7 @@ export function ShoeVisionModal({
                 {loading ? (
                   <>
                     <Sparkles className="w-4 h-4 animate-spin" />
-                    Analizando foto y consultando stock en elcaminantecr.com/tienda/...
+                    Analizando foto y consultando stock en tienda en línea...
                   </>
                 ) : (
                   <>
@@ -285,7 +285,7 @@ export function ShoeVisionModal({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#0070C0] hover:underline"
                       >
-                        Ver en elcaminantecr.com/tienda <ExternalLink className="w-3.5 h-3.5" />
+                        Ver en tienda en línea <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
                   </div>
@@ -378,7 +378,7 @@ export function ShoeVisionModal({
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                  No se encontró coincidencia automática para esa búsqueda en <code>elcaminantecr.com/tienda/</code>. Prueba agregando la marca o revisa tu API Key de Gemini en Conexiones.
+                  No se encontró coincidencia automática para esa búsqueda en tu tienda en línea. Prueba agregando la marca o revisa tu API Key de Gemini en Conexiones.
                 </div>
               )}
 
@@ -386,7 +386,7 @@ export function ShoeVisionModal({
               {result.candidates.length > 1 && (
                 <div>
                   <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">
-                    Otros modelos similares en elcaminantecr.com/tienda/
+                    Otros modelos similares en la tienda en línea
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     {result.candidates.slice(1, 5).map((c) => (

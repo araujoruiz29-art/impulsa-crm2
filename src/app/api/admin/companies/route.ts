@@ -108,7 +108,7 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    // Assign or create a dedicated OWNER user for an existing workspace (e.g. separate El Caminante from SuperAdmin)
+    // Assign or create a dedicated OWNER user for an existing workspace (e.g. separate workspace from SuperAdmin)
     if (body.assignOwner && typeof body.assignOwner === "object") {
       const ownerEmail = String(body.assignOwner.email || "").trim().toLowerCase();
       const ownerName = String(body.assignOwner.name || "").trim();
