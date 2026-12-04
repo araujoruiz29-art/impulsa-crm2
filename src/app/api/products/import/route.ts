@@ -3,6 +3,7 @@ import { requireOwnerOrAdmin } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import {
   importCatalogFromPdfBase64,
+  importCatalogFromPdfUrl,
   importCatalogFromWebsiteUrl,
   normalizeImportedRows,
   parseDelimitedTable,
@@ -84,6 +85,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, source: "Excel (.xlsx)", ...saved });
     }
 
+    if (source === "pdf_url") {
+      const url = String(body.url || "").trim();
+      if (!url) {
+        return NextResponse.json({ error: "Ingresa el enlace público de tu PDF." }, { status: 400 });
+      }
+      const res = await importCatalogFromPdfUrl(workspaceId, url);
+      if (!res.ok) {
+        return NextResponse.json({ error: res.error }, { status: 400 });
+      }
+      return NextResponse.json(res);
+    }
+
     if (source === "pdf") {
       const base64 = String(body.base64 || "").trim();
       const fileName = String(body.fileName || "catalogo.pdf").slice(0, 120);
@@ -91,8 +104,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Archivo PDF vacío." }, { status: 400 });
       }
       const approxBytes = Math.ceil((base64.length * 3) / 4);
-      if (approxBytes > 6 * 1024 * 1024) {
-        return NextResponse.json({ error: "El PDF supera el límite de 6 MB." }, { status: 400 });
+      if (approxBytes > 15 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: "Este bloque de PDF supera el límite permitido. Usa un enlace público (hasta 25 MB) o divide el PDF." },
+          { status: 400 }
+        );
       }
       const res = await importCatalogFromPdfBase64({
         workspaceId,

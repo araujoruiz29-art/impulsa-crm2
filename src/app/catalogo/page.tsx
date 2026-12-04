@@ -75,6 +75,8 @@ export default function CatalogoPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [importTab, setImportTab] = useState<"url" | "excel" | "pdf">("url");
   const [importUrl, setImportUrl] = useState("");
+  const [importPdfUrl, setImportPdfUrl] = useState("");
+  const [importProgress, setImportProgress] = useState("");
   const [importing, setImporting] = useState(false);
   const [feedback, setFeedback] = useState("");
 
@@ -223,35 +225,145 @@ export default function CatalogoPage() {
     }
   };
 
+  const uint8ToBase64 = (bytes: Uint8Array): string => {
+    let binary = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + step));
+    }
+    return btoa(binary);
+  };
+
   const handleImportPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.size > 6 * 1024 * 1024) {
-      setFeedback("❌ El archivo PDF supera el límite de 6 MB.");
+    if (file.size > 25 * 1024 * 1024) {
+      setFeedback("❌ El archivo PDF supera el límite de 25 MB.");
       return;
     }
     setImporting(true);
+    setImportProgress("");
     setFeedback("");
     try {
-      const base64 = await fileToBase64(file);
+      const VERCEL_SAFE_RAW_BYTES = 2.8 * 1024 * 1024; // ~3.7MB base64, safely under Vercel's 4.5MB limit
+
+      if (file.size <= VERCEL_SAFE_RAW_BYTES) {
+        setImportProgress("Analizando PDF con IA...");
+        const base64 = await fileToBase64(file);
+        const res = await fetch("/api/products/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source: "pdf", fileName: file.name, base64 }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          setFeedback(
+            `✅ PDF procesado (${data.source}): ${data.total} productos/servicios extraídos (${data.created} nuevos, ${data.updated} actualizados).`
+          );
+          setImportOpen(false);
+          setCat("ALL");
+          await load();
+        } else {
+          setFeedback(`❌ ${data.error || "No se pudo leer el PDF."}`);
+        }
+        return;
+      }
+
+      // Large PDF (> 2.8 MB, up to 25 MB): split into page batches in browser with pdf-lib
+      setImportProgress("Dividiendo PDF grande en partes para procesarlo sin límite...");
+      const { PDFDocument } = await import("pdf-lib");
+      const srcBytes = new Uint8Array(await file.arrayBuffer());
+      const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+      const totalPages = srcDoc.getPageCount();
+      const avgBytesPerPage = file.size / Math.max(1, totalPages);
+      const pagesPerBatch = Math.max(1, Math.min(12, Math.floor((2.2 * 1024 * 1024) / Math.max(1, avgBytesPerPage))));
+      const totalBatches = Math.ceil(totalPages / pagesPerBatch);
+
+      let totalCreated = 0;
+      let totalUpdated = 0;
+      let lastError = "";
+
+      for (let b = 0; b < totalBatches; b++) {
+        const startPage = b * pagesPerBatch;
+        const endPage = Math.min(totalPages, startPage + pagesPerBatch);
+        setImportProgress(
+          `Procesando parte ${b + 1} de ${totalBatches} (páginas ${startPage + 1}-${endPage} de ${totalPages})...`
+        );
+
+        const chunkDoc = await PDFDocument.create();
+        const pageIndices = Array.from({ length: endPage - startPage }, (_, idx) => startPage + idx);
+        const copied = await chunkDoc.copyPages(srcDoc, pageIndices);
+        copied.forEach((p) => chunkDoc.addPage(p));
+        const chunkBytes = await chunkDoc.save();
+
+        if (chunkBytes.length > 3.2 * 1024 * 1024) {
+          lastError = `La página ${startPage + 1} pesa más de 3.2 MB por sí sola. Usa la opción de enlace público (Google Drive/Web) abajo para PDFs con imágenes muy pesadas.`;
+          continue;
+        }
+
+        const res = await fetch("/api/products/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: "pdf",
+            fileName: `${file.name} (p.${startPage + 1}-${endPage})`,
+            base64: uint8ToBase64(chunkBytes),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          totalCreated += Number(data.created || 0);
+          totalUpdated += Number(data.updated || 0);
+        } else if (data.error) {
+          lastError = data.error;
+        }
+      }
+
+      if (totalCreated + totalUpdated > 0) {
+        setFeedback(
+          `✅ PDF grande procesado (${totalBatches} partes): ${totalCreated + totalUpdated} productos/servicios extraídos (${totalCreated} nuevos, ${totalUpdated} actualizados).`
+        );
+        setImportOpen(false);
+        setCat("ALL");
+        await load();
+      } else {
+        setFeedback(`❌ ${lastError || "No se pudieron extraer productos del PDF. Prueba subirlo a Google Drive y pegar el enlace público abajo."}`);
+      }
+    } catch (err) {
+      setFeedback(`❌ ${err instanceof Error ? err.message : "Error procesando PDF."}`);
+    } finally {
+      setImportProgress("");
+      setImporting(false);
+    }
+  };
+
+  const handleImportPdfUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!importPdfUrl.trim()) return;
+    setImporting(true);
+    setImportProgress("Descargando PDF desde enlace y analizando con IA (hasta 25 MB)...");
+    setFeedback("");
+    try {
       const res = await fetch("/api/products/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: "pdf", fileName: file.name, base64 }),
+        body: JSON.stringify({ source: "pdf_url", url: importPdfUrl.trim() }),
       });
       const data = await res.json();
       if (res.ok) {
         setFeedback(
           `✅ PDF procesado (${data.source}): ${data.total} productos/servicios extraídos (${data.created} nuevos, ${data.updated} actualizados).`
         );
+        setImportPdfUrl("");
         setImportOpen(false);
         setCat("ALL");
         await load();
       } else {
-        setFeedback(`❌ ${data.error || "No se pudo leer el PDF."}`);
+        setFeedback(`❌ ${data.error || "No se pudo leer el PDF desde el enlace."}`);
       }
     } finally {
+      setImportProgress("");
       setImporting(false);
     }
   };
@@ -693,13 +805,17 @@ export default function CatalogoPage() {
             )}
 
             {importTab === "pdf" && (
-              <div className="space-y-3 text-xs">
+              <div className="space-y-4 text-xs">
                 <p className="text-slate-600">
-                  Sube un <strong>catálogo, portafolio de servicios o lista de precios en PDF</strong> (hasta 6 MB). La IA leerá el documento, extraerá los productos/servicios al catálogo y guardará un resumen en Conocimiento.
+                  Sube un <strong>catálogo, portafolio de servicios o lista de precios en PDF (hasta 25 MB)</strong>. Si el PDF es pesado, el sistema lo divide automáticamente en bloques de páginas para procesarlo completo sin límite.
                 </p>
-                <label className="flex flex-col items-center justify-center gap-2 px-4 py-6 border-2 border-dashed border-sky-300 rounded-2xl bg-sky-50/50 hover:bg-sky-50 cursor-pointer text-[#0070C0] font-bold">
+                <label className="flex flex-col items-center justify-center gap-2 px-4 py-5 border-2 border-dashed border-sky-300 rounded-2xl bg-sky-50/50 hover:bg-sky-50 cursor-pointer text-[#0070C0] font-bold text-center">
                   <FileText className="w-6 h-6 text-[#0070C0]" />
-                  <span>{importing ? "Extrayendo productos del PDF con IA..." : "Haz clic para subir tu catálogo PDF (.pdf)"}</span>
+                  <span>
+                    {importing
+                      ? importProgress || "Extrayendo productos del PDF con IA..."
+                      : "Haz clic para subir tu catálogo PDF (.pdf · hasta 25 MB)"}
+                  </span>
                   <input
                     type="file"
                     accept="application/pdf,.pdf"
@@ -708,6 +824,28 @@ export default function CatalogoPage() {
                     onChange={handleImportPdf}
                   />
                 </label>
+
+                <div className="pt-3 border-t border-slate-200 space-y-2">
+                  <div className="font-bold text-slate-700">
+                    O pega el enlace público de tu PDF (Google Drive o Web · hasta 25 MB)
+                  </div>
+                  <form onSubmit={handleImportPdfUrl} className="flex gap-2">
+                    <input
+                      type="url"
+                      value={importPdfUrl}
+                      onChange={(e) => setImportPdfUrl(e.target.value)}
+                      placeholder="https://drive.google.com/file/d/... o https://tuempresa.com/catalogo.pdf"
+                      className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
+                    />
+                    <button
+                      type="submit"
+                      disabled={importing || !importPdfUrl.trim()}
+                      className="px-3.5 py-2 bg-[#0070C0] hover:bg-[#005a9e] text-white font-bold rounded-xl disabled:opacity-50 shrink-0"
+                    >
+                      Leer PDF
+                    </button>
+                  </form>
+                </div>
               </div>
             )}
           </div>

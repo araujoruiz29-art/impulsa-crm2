@@ -657,3 +657,148 @@ Reglas:
     ...saved,
   };
 }
+
+function normalizePdfDownloadUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  const driveMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (driveMatch) {
+    return `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+  }
+  return trimmed;
+}
+
+async function uploadPdfToGeminiFiles(apiKey: string, buf: Buffer, displayName: string): Promise<string> {
+  const initRes = await fetch(
+    `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: {
+        "X-Goog-Upload-Protocol": "resumable",
+        "X-Goog-Upload-Command": "start",
+        "X-Goog-Upload-Header-Content-Length": String(buf.length),
+        "X-Goog-Upload-Header-Content-Type": "application/pdf",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ file: { display_name: displayName } }),
+    }
+  );
+  const uploadUrl = initRes.headers.get("x-goog-upload-url");
+  if (!initRes.ok || !uploadUrl) {
+    throw new Error(`No se pudo iniciar la subida del PDF a Gemini (${initRes.status}).`);
+  }
+
+  const upRes = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      "Content-Length": String(buf.length),
+      "X-Goog-Upload-Offset": "0",
+      "X-Goog-Upload-Command": "upload, finalize",
+    },
+    body: new Uint8Array(buf),
+  });
+  const upData = await upRes.json().catch(() => ({}));
+  const fileUri = upData?.file?.uri;
+  if (!upRes.ok || !fileUri) {
+    throw new Error(upData?.error?.message || `Error subiendo PDF a Gemini (${upRes.status}).`);
+  }
+  return String(fileUri);
+}
+
+export async function importCatalogFromPdfUrl(workspaceId: string, rawUrl: string) {
+  const normalizedUrl = normalizePdfDownloadUrl(rawUrl);
+  const url = isSafePublicUrl(normalizedUrl);
+  if (!url) {
+    return { ok: false as const, error: "Ingresa una URL pública válida de PDF (https://... o Google Drive público)." };
+  }
+
+  const cfg = await getIntegrationSettings(workspaceId);
+  if (!cfg.aiApiKey || cfg.aiProvider !== "gemini") {
+    return {
+      ok: false as const,
+      error: "Para leer catálogos PDF automáticamente necesitas configurar tu API Key de Google Gemini en Configuración → Agente de IA.",
+    };
+  }
+
+  const res = await fetch(url.toString(), {
+    headers: { "User-Agent": "ImpulsaCRM-CatalogBot/2.0" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    return { ok: false as const, error: `No se pudo descargar el PDF (${res.status}). Verifica que el enlace sea público.` };
+  }
+
+  const arrayBuf = await res.arrayBuffer();
+  const buf = Buffer.from(arrayBuf);
+  if (buf.length > 25 * 1024 * 1024) {
+    return { ok: false as const, error: "El PDF supera el límite de 25 MB." };
+  }
+  if (buf.subarray(0, 4).toString("utf8") !== "%PDF") {
+    return {
+      ok: false as const,
+      error: "El enlace no devolvió un archivo PDF válido (si es Google Drive, asegúrate de que esté compartido como 'Cualquier persona con el enlace').",
+    };
+  }
+
+  const fileName = decodeURIComponent(url.pathname.split("/").pop() || "catalogo.pdf").slice(0, 100);
+
+  if (buf.length <= 10 * 1024 * 1024) {
+    return importCatalogFromPdfBase64({
+      workspaceId,
+      fileName,
+      base64Data: buf.toString("base64"),
+    });
+  }
+
+  // Large PDF (10-25 MB): upload via Gemini Files API
+  const fileUri = await uploadPdfToGeminiFiles(cfg.aiApiKey, buf, fileName);
+  const prompt = `Analiza este documento PDF (catálogo, portafolio o lista de precios) y extrae TODOS los productos o servicios que ofrece la empresa.
+Devuelve ÚNICAMENTE un JSON válido (sin markdown ni texto extra) con esta estructura:
+{"summary":"Resumen breve de lo que ofrece la empresa","items":[{"sku":"","name":"Nombre del producto o servicio","category":"Categoría","description":"Descripción o especificaciones","unit":"Unidad","price":0,"wholesalePrice":0}]}`;
+
+  const ai = await callGeminiResilient({
+    apiKey: cfg.aiApiKey,
+    preferredModel: cfg.aiModel,
+    parts: [
+      { fileData: { mimeType: "application/pdf", fileUri } },
+      { text: prompt },
+    ],
+    temperature: 0.15,
+    maxOutputTokens: 2500,
+  });
+
+  const match = ai.text.match(/\{[\s\S]*\}/);
+  if (!match) {
+    return { ok: false as const, error: "No se pudieron identificar productos estructurados en el PDF." };
+  }
+
+  const parsed = JSON.parse(match[0]);
+  const rawItems: Array<Record<string, unknown>> = Array.isArray(parsed.items) ? parsed.items : [];
+  const normalized = normalizeImportedRows(rawItems);
+
+  if (parsed.summary) {
+    await prisma.knowledgeDocument.create({
+      data: {
+        workspaceId,
+        title: `Catálogo PDF: ${fileName.replace(/\.pdf$/i, "")}`,
+        category: "Catálogo PDF",
+        fileName,
+        content: `${String(parsed.summary)}\n\nProductos/Servicios extraídos (${normalized.length}):\n${normalized
+          .slice(0, 50)
+          .map((p) => `- ${p.name} (${p.category}): ${p.price} — ${p.description}`)
+          .join("\n")}`,
+        active: true,
+      },
+    }).catch(() => {});
+  }
+
+  if (normalized.length === 0) {
+    return { ok: false as const, error: "El PDF fue leído pero no se encontraron líneas de productos o servicios." };
+  }
+
+  const saved = await upsertImportedProducts(workspaceId, normalized);
+  return {
+    ok: true as const,
+    source: `PDF URL + Gemini (${ai.modelUsed})`,
+    ...saved,
+  };
+}
