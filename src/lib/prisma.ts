@@ -5,32 +5,60 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-function resolveRuntimeDbUrl(): string | undefined {
+function applyServerlessPoolParams(url: string, env: NodeJS.ProcessEnv): string {
+  const isServerless =
+    env.VERCEL === "1" || env.VERCEL === "true" || env.NODE_ENV === "production";
+  if (!isServerless) return url;
+  if (!url.startsWith("postgres://") && !url.startsWith("postgresql://")) {
+    return url;
+  }
+
+  try {
+    const parsed = new URL(url);
+    if (!parsed.searchParams.has("connection_limit")) {
+      parsed.searchParams.set("connection_limit", "3");
+      if (!parsed.searchParams.has("pool_timeout")) {
+        parsed.searchParams.set("pool_timeout", "20");
+      }
+    }
+    return parsed.toString();
+  } catch {
+    if (/[?&]connection_limit=/i.test(url)) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}connection_limit=3&pool_timeout=20`;
+  }
+}
+
+export function resolveRuntimeDbUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const candidates = [
-    process.env.POSTGRES_URL,
-    process.env.POSTGRES_URL_NON_POOLING,
-    process.env.DATABASE_URL,
-    process.env.STORAGE_POSTGRES_URL,
-    process.env.STORAGE_DATABASE_URL,
-    process.env.POSTGRES_PRISMA_URL,
-    process.env.PRISMA_DATABASE_URL,
+    env.DATABASE_URL_POOLED,
+    env.POSTGRES_PRISMA_URL,
+    env.DATABASE_URL,
+    env.POSTGRES_URL,
+    env.STORAGE_POSTGRES_URL,
+    env.STORAGE_DATABASE_URL,
+    env.POSTGRES_URL_NON_POOLING,
+    env.PRISMA_DATABASE_URL,
   ];
-  for (const val of candidates) {
+  for (const raw of candidates) {
+    const val = raw?.trim();
     if (val && (val.startsWith("postgres://") || val.startsWith("postgresql://"))) {
-      return val;
+      return applyServerlessPoolParams(val, env);
     }
   }
-  for (const val of Object.values(process.env)) {
+  for (const raw of Object.values(env)) {
+    const val = raw?.trim();
     if (val && (val.startsWith("postgres://") || val.startsWith("postgresql://"))) {
-      return val;
+      return applyServerlessPoolParams(val, env);
     }
   }
-  for (const val of Object.values(process.env)) {
+  for (const raw of Object.values(env)) {
+    const val = raw?.trim();
     if (val && val.startsWith("prisma+postgres://")) {
       return val;
     }
   }
-  return process.env.DATABASE_URL || process.env.PRISMA_DATABASE_URL;
+  return env.DATABASE_URL || env.PRISMA_DATABASE_URL;
 }
 
 const runtimeDbUrl = resolveRuntimeDbUrl();
@@ -42,7 +70,7 @@ export const prisma =
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;
 
 export interface BankAccount {
   bank: string;

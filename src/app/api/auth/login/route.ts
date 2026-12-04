@@ -72,6 +72,7 @@ export async function POST(req: NextRequest) {
 
       if (
         legacySuperAdminAllowed &&
+        cfg.adminPassword &&
         timingSafeEqualStr(email, cfg.adminEmail) &&
         timingSafeEqualStr(password, cfg.adminPassword)
       ) {
