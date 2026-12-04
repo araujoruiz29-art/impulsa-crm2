@@ -87,7 +87,9 @@ export async function PATCH(req: NextRequest) {
           ...(c.defaultTaxMode !== undefined ? { defaultTaxMode: String(c.defaultTaxMode) } : {}),
           ...(c.defaultPaymentTerms !== undefined ? { defaultPaymentTerms: String(c.defaultPaymentTerms) } : {}),
           ...(c.defaultValidity !== undefined ? { defaultValidity: String(c.defaultValidity) } : {}),
-          ...(c.nextQuoteNumber !== undefined ? { nextQuoteNumber: Number(c.nextQuoteNumber) } : {}),
+          ...(c.nextQuoteNumber !== undefined && c.nextQuoteNumber !== ""
+            ? { nextQuoteNumber: Math.max(1, Math.floor(Number(c.nextQuoteNumber)) || 1) }
+            : {}),
           ...(c.footerMotto !== undefined ? { footerMotto: String(c.footerMotto) } : {}),
           ...(c.publicStoreEnabled !== undefined ? { publicStoreEnabled: Boolean(c.publicStoreEnabled) } : {}),
           ...(c.publicBookingEnabled !== undefined ? { publicBookingEnabled: Boolean(c.publicBookingEnabled) } : {}),
