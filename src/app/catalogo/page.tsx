@@ -22,7 +22,7 @@ interface Product {
 const EMPTY_PROD = {
   sku: "",
   name: "",
-  category: "Uniformes",
+  category: "General",
   description: "",
   unit: "Unidad",
   price: 0,
@@ -33,6 +33,9 @@ const EMPTY_PROD = {
 
 export default function CatalogoPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [allCategories, setAllCategories] = useState<string[]>([]);
+  const [currency, setCurrency] = useState<"CRC" | "USD">("CRC");
+  const [showPhotoLookup, setShowPhotoLookup] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("ALL");
   const [modalOpen, setModalOpen] = useState(false);
@@ -44,9 +47,28 @@ export default function CatalogoPage() {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (cat !== "ALL") params.set("category", cat);
-    const res = await fetch(`/api/products?${params.toString()}`);
+    const [res, sRes, wsRes] = await Promise.all([
+      fetch(`/api/products?${params.toString()}`),
+      fetch("/api/settings"),
+      fetch("/api/workspaces"),
+    ]);
     const data = await res.json();
-    setProducts(data.products || []);
+    const list: Product[] = data.products || [];
+    setProducts(list);
+    if (cat === "ALL" && !q) {
+      const uniqueCats = Array.from(
+        new Set(list.map((p) => (p.category || "").trim()).filter(Boolean))
+      ).sort();
+      setAllCategories(uniqueCats);
+    }
+    if (sRes.ok) {
+      const sData = await sRes.json();
+      setCurrency(sData?.company?.defaultCurrency === "USD" ? "USD" : "CRC");
+    }
+    if (wsRes.ok) {
+      const wsData = await wsRes.json();
+      setShowPhotoLookup(wsData?.activeWorkspaceId === "default");
+    }
   };
 
   useEffect(() => {
@@ -56,7 +78,10 @@ export default function CatalogoPage() {
 
   const openNew = () => {
     setEditingId(null);
-    setForm(EMPTY_PROD);
+    setForm({
+      ...EMPTY_PROD,
+      category: cat !== "ALL" ? cat : allCategories[0] || "General",
+    });
     setModalOpen(true);
   };
 
@@ -100,22 +125,27 @@ export default function CatalogoPage() {
     load();
   };
 
+  const currSymbol = currency === "USD" ? "$" : "₡";
+  const categorySuggestions = Array.from(new Set([...allCategories, ...PRODUCT_CATEGORIES]));
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Catálogo de Productos y Servicios</h1>
           <p className="text-sm text-slate-500">
-            Uniformes, bordados, promocionales, deportivos y zapatos de seguridad · Precios en Colones (₡) con IVA 13% incluido.
+            Administra los productos y servicios de tu empresa ({currency === "USD" ? "Dólares $" : "Colones ₡"}) · Usados automáticamente por el Agente IA y tus Proformas PDF.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setVisionOpen(true)}
-            className="btn-brand inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl shadow-sm"
-          >
-            <Camera className="w-4 h-4" /> Buscar por Foto (Stock Web)
-          </button>
+          {showPhotoLookup && (
+            <button
+              onClick={() => setVisionOpen(true)}
+              className="btn-brand inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl shadow-sm"
+            >
+              <Camera className="w-4 h-4" /> Buscar por Foto (Stock Web)
+            </button>
+          )}
           {products.length > 0 && (
             <button
               onClick={async () => {
@@ -141,7 +171,7 @@ export default function CatalogoPage() {
         </div>
       </div>
 
-      {/* Category pills + search */}
+      {/* Dynamic category pills + search */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
         <div className="flex flex-wrap gap-2">
           <button
@@ -152,7 +182,7 @@ export default function CatalogoPage() {
           >
             Todos
           </button>
-          {PRODUCT_CATEGORIES.map((c) => (
+          {allCategories.map((c) => (
             <button
               key={c}
               onClick={() => setCat(c)}
@@ -176,7 +206,7 @@ export default function CatalogoPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar producto, código SKU o especificación..."
+              placeholder="Buscar producto, servicio, código SKU o especificación..."
               className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl"
             />
           </div>
@@ -185,6 +215,24 @@ export default function CatalogoPage() {
           </button>
         </form>
       </div>
+
+      {/* Empty state */}
+      {products.length === 0 && (
+        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+          <Package className="w-8 h-8 text-slate-300 mx-auto" />
+          <div className="text-sm font-bold text-slate-700">Tu catálogo aún no tiene productos ni servicios</div>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            Agrega tu primer producto o servicio con tus propias categorías. El Agente IA 24/7 y el generador de Proformas PDF los usarán automáticamente.
+          </p>
+          <button
+            type="button"
+            onClick={openNew}
+            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#0070C0] hover:bg-[#005a9e] text-white rounded-xl"
+          >
+            <Plus className="w-4 h-4" /> Crear primer producto o servicio
+          </button>
+        </div>
+      )}
 
       {/* Cards grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -214,9 +262,9 @@ export default function CatalogoPage() {
               <div className="mt-4 pt-3 border-t border-slate-100">
                 <div className="flex items-end justify-between">
                   <div>
-                    <div className="text-[11px] text-slate-400">Precio unitario (IVA incl.)</div>
+                    <div className="text-[11px] text-slate-400">Precio unitario</div>
                     <div className="text-lg font-bold text-slate-900">
-                      {formatMoney(p.price)} <span className="text-xs font-normal text-slate-400">/ {p.unit}</span>
+                      {formatMoney(p.price, currency)} <span className="text-xs font-normal text-slate-400">/ {p.unit}</span>
                     </div>
                   </div>
                   <div className="flex gap-1">
@@ -237,7 +285,7 @@ export default function CatalogoPage() {
                 <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2">
                   <span>
                     {p.wholesalePrice
-                      ? `Mayoreo (${p.wholesaleMinQty}+): ${formatMoney(p.wholesalePrice)}`
+                      ? `Mayoreo (${p.wholesaleMinQty}+): ${formatMoney(p.wholesalePrice, currency)}`
                       : "Sin tarifa mayoreo"}
                   </span>
                   {margin !== null && (
@@ -256,7 +304,7 @@ export default function CatalogoPage() {
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-slate-900">
-                {editingId ? "Editar Producto" : "Nuevo Producto en Catálogo"}
+                {editingId ? "Editar Producto / Servicio" : "Nuevo Producto o Servicio"}
               </h2>
               <button onClick={() => setModalOpen(false)} className="p-1 rounded-lg hover:bg-slate-100">
                 <X className="w-5 h-5" />
@@ -269,7 +317,7 @@ export default function CatalogoPage() {
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Ej. CAMISA POLO CORPORATIVA CON BORDADO"
+                  placeholder="Ej. Servicio de Consultoría / Producto Principal"
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
@@ -278,24 +326,27 @@ export default function CatalogoPage() {
                 <input
                   value={form.sku}
                   onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                  placeholder="UNI-POL-002"
+                  placeholder="Ej. SRV-001"
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Categoría</label>
-                <select
+                <label className="text-xs font-semibold text-slate-600">Categoría (escribe o elige)</label>
+                <input
+                  list="catalog-category-suggestions"
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="Ej. Servicios, Consultoría..."
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl bg-white"
-                >
-                  {PRODUCT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                />
+                <datalist id="catalog-category-suggestions">
+                  {categorySuggestions.map((c) => (
+                    <option key={c} value={c} />
                   ))}
-                </select>
+                </datalist>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Precio Unitario ₡ (IVA 13% incl.) *</label>
+                <label className="text-xs font-semibold text-slate-600">Precio Unitario ({currSymbol}) *</label>
                 <input
                   type="number"
                   required
@@ -305,7 +356,7 @@ export default function CatalogoPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Costo interno ₡</label>
+                <label className="text-xs font-semibold text-slate-600">Costo interno ({currSymbol})</label>
                 <input
                   type="number"
                   value={form.cost}
@@ -314,7 +365,7 @@ export default function CatalogoPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-600">Precio Mayoreo ₡ (opcional)</label>
+                <label className="text-xs font-semibold text-slate-600">Precio Mayoreo ({currSymbol}, opcional)</label>
                 <input
                   type="number"
                   value={form.wholesalePrice}
@@ -333,13 +384,13 @@ export default function CatalogoPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className="text-xs font-semibold text-slate-600">
-                  Especificaciones (aparecen en líneas extra de la Proforma PDF)
+                  Especificaciones (aparecen en la Proforma PDF y las usa el Agente IA)
                 </label>
                 <textarea
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Ej. MATERIAL PVC NORMAL&#10;SUELA AMARILLA&#10;CAÑA NEGRA"
+                  placeholder="Ej. Detalles, alcances, materiales o condiciones incluidas..."
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
@@ -363,7 +414,7 @@ export default function CatalogoPage() {
         </div>
       )}
 
-      <ShoeVisionModal open={visionOpen} onClose={() => setVisionOpen(false)} />
+      {showPhotoLookup && <ShoeVisionModal open={visionOpen} onClose={() => setVisionOpen(false)} />}
     </div>
   );
 }

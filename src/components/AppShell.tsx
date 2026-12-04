@@ -944,7 +944,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   required
                   value={newWsForm.brandName}
                   onChange={(e) => setNewWsForm({ ...newWsForm, brandName: e.target.value })}
-                  placeholder="Ej. Estudio Norte, Bordados Express..."
+                  placeholder="Ej. Estudio Norte, Consultora Global..."
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
