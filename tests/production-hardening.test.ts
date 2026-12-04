@@ -218,3 +218,18 @@ test("4. Security headers: next.config.ts includes Content-Security-Policy compa
   assert.ok(cspHeader.value.includes("object-src 'none'"));
   assert.ok(cspHeader.value.includes("frame-ancestors 'none'"));
 });
+
+test("5. PWA Service Worker safety: sw.js never intercepts navigation redirects with undefined cache fallback and disables HTTP caching", async () => {
+  const swSrc = fs.readFileSync(path.join(repoRoot, "public/sw.js"), "utf8");
+  assert.ok(!swSrc.includes("caches.match(event.request)"), "sw.js must not resolve uncached requests to undefined");
+  assert.ok(
+    !swSrc.includes("event.respondWith(fetch(event.request)"),
+    "sw.js must not intercept navigation/redirect requests via event.respondWith(fetch(...))"
+  );
+
+  const headerRules = await nextConfig.headers!();
+  const swRule = headerRules.find((r) => r.source === "/sw.js");
+  assert.ok(swRule, "Expected header rule for /sw.js");
+  const cacheHeader = swRule.headers.find((h) => h.key === "Cache-Control");
+  assert.ok(cacheHeader?.value.includes("no-cache"), "Expected /sw.js Cache-Control to include no-cache");
+});

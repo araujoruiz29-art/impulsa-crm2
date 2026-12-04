@@ -244,7 +244,8 @@ function LoginFormInner() {
           // non-blocking
         }
         const nextPath = searchParams.get("next") || "/";
-        router.push(mode === "register" ? "/" : nextPath.startsWith("/") ? nextPath : "/");
+        const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+        router.push(mode === "register" ? "/" : safeNext);
         router.refresh();
       }
     } catch {
