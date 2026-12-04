@@ -79,7 +79,9 @@ export async function POST(req: NextRequest) {
     });
     const nextNum =
       requestedNumber ||
-      Math.max(company.nextQuoteNumber, (latestQuote?.number || 1000) + 1);
+      (latestQuote
+        ? Math.max(company.nextQuoteNumber || 1, latestQuote.number + 1)
+        : Math.max(1, company.nextQuoteNumber || 1));
 
     const quote = await prisma.quote.create({
       data: {

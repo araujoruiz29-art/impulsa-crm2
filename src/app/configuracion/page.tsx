@@ -517,8 +517,20 @@ export default function ConfiguracionPage() {
                 <label className="text-xs font-semibold text-slate-600">Siguiente N.º de Proforma</label>
                 <input
                   type="number"
-                  value={Number(company.nextQuoteNumber || 1409)}
-                  onChange={(e) => setCompany({ ...company, nextQuoteNumber: Number(e.target.value) })}
+                  min={1}
+                  value={
+                    company.nextQuoteNumber === "" || company.nextQuoteNumber === undefined
+                      ? ""
+                      : String(company.nextQuoteNumber)
+                  }
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setCompany({
+                      ...company,
+                      nextQuoteNumber: raw === "" ? "" : Math.max(1, parseInt(raw, 10) || 1),
+                    });
+                  }}
+                  placeholder="1"
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-bold text-rose-700"
                 />
               </div>
