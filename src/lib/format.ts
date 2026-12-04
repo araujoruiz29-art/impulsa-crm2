@@ -19,11 +19,12 @@ export const CLIENT_SOURCES = [
 ] as const;
 
 export const PRODUCT_CATEGORIES = [
-  "Uniformes",
-  "Bordados",
-  "Artículos Promocionales",
-  "Artículos Deportivos",
-  "Zapatos de Seguridad",
+  "General",
+  "Servicios",
+  "Productos",
+  "Consultoría",
+  "Paquetes",
+  "Otros",
 ] as const;
 
 export const TAX_MODES = [
