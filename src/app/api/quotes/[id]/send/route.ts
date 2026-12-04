@@ -7,6 +7,7 @@ import { buildWhatsAppDesktopLinks, sendWhatsAppCloudMessage } from "@/lib/meta"
 import { runTriggerAutomations } from "@/lib/automations";
 import { getActiveWorkspaceId } from "@/lib/workspace";
 import { signQuotePdfToken } from "@/lib/security";
+import { resolveOrCreateClientForQuote } from "@/lib/quote-client";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -43,12 +44,36 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
     const results: Record<string, unknown> = { filename };
     const sentChannels: string[] = quote.sentVia ? quote.sentVia.split(",").filter(Boolean) : [];
 
+    const targetEmail = String(body.toEmail || quote.clientEmail || "").trim();
+    if ((channel === "EMAIL" || channel === "BOTH") && !targetEmail) {
+      return NextResponse.json({ error: "El cliente no tiene correo electrónico configurado." }, { status: 400 });
+    }
+    const rawTargetPhone = String(body.toPhone || quote.clientPhone || "").trim();
+    const targetPhone = normalizeCRPhone(rawTargetPhone);
+    if ((channel === "WHATSAPP" || channel === "BOTH") && !targetPhone) {
+      return NextResponse.json({ error: "El cliente no tiene teléfono/WhatsApp configurado." }, { status: 400 });
+    }
+
+    const { clientId: resolvedClientId, created: clientCreated } =
+      await resolveOrCreateClientForQuote({
+        workspaceId,
+        clientId: quote.clientId,
+        clientCode: quote.clientCode,
+        clientCompany: quote.clientCompany,
+        clientContact: quote.clientContact,
+        clientAddress: quote.clientAddress,
+        clientPhone: rawTargetPhone,
+        clientEmail: targetEmail,
+        seller: quote.seller,
+        estimatedValue: quote.total,
+        stage: "COTIZADO",
+        promoteToCotizado: true,
+        source: channel === "WHATSAPP" ? "WHATSAPP" : channel === "EMAIL" ? "CORREO" : targetPhone ? "WHATSAPP" : "CORREO",
+        quoteNumber: quote.number,
+      });
+
     // 1. Send via Corporate SMTP Email with attached PDF
     if (channel === "EMAIL" || channel === "BOTH") {
-      const targetEmail = String(body.toEmail || quote.clientEmail || "").trim();
-      if (!targetEmail) {
-        return NextResponse.json({ error: "El cliente no tiene correo electrónico configurado." }, { status: 400 });
-      }
       const subject =
         body.subject || `Factura Proforma #${quote.number} - ${quote.clientCompany} | ${company.brandName}`;
 
@@ -79,7 +104,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
             channel: "EMAIL",
             externalId: targetEmail,
             subject,
-            clientId: quote.clientId,
+            clientId: resolvedClientId,
             lastMessagePreview: `Proforma #${quote.number} enviada (${filename})`,
           },
         });
@@ -100,17 +125,16 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       });
       await prisma.conversation.update({
         where: { id: conv.id },
-        data: { lastMessageAt: new Date(), lastMessagePreview: `Proforma #${quote.number} (${filename})` },
+        data: {
+          ...(!conv.clientId && resolvedClientId ? { clientId: resolvedClientId } : {}),
+          lastMessageAt: new Date(),
+          lastMessagePreview: `Proforma #${quote.number} (${filename})`,
+        },
       });
     }
 
     // 2. Send via WhatsApp (Meta Cloud API + desktop fallback links)
     if (channel === "WHATSAPP" || channel === "BOTH") {
-      const targetPhone = normalizeCRPhone(body.toPhone || quote.clientPhone || "");
-      if (!targetPhone) {
-        return NextResponse.json({ error: "El cliente no tiene teléfono/WhatsApp configurado." }, { status: 400 });
-      }
-
       const documentUrl = publicBase ? `${publicBase}${signedPdfPath}` : undefined;
 
       const waRes = await sendWhatsAppCloudMessage({
@@ -134,7 +158,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
             channel: "WHATSAPP",
             externalId: targetPhone,
             subject: quote.clientCompany,
-            clientId: quote.clientId,
+            clientId: resolvedClientId,
             lastMessagePreview: `Proforma #${quote.number} enviada por WhatsApp`,
           },
         });
@@ -154,24 +178,31 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       });
       await prisma.conversation.update({
         where: { id: conv.id },
-        data: { lastMessageAt: new Date(), lastMessagePreview: `Proforma #${quote.number} (${filename})` },
+        data: {
+          ...(!conv.clientId && resolvedClientId ? { clientId: resolvedClientId } : {}),
+          lastMessageAt: new Date(),
+          lastMessagePreview: `Proforma #${quote.number} (${filename})`,
+        },
       });
     }
 
     await prisma.quote.update({
       where: { id: quote.id },
       data: {
+        ...(resolvedClientId && !quote.clientId ? { clientId: resolvedClientId } : {}),
+        ...(rawTargetPhone && !quote.clientPhone ? { clientPhone: rawTargetPhone } : {}),
+        ...(targetEmail && !quote.clientEmail ? { clientEmail: targetEmail } : {}),
         status: "ENVIADA",
         sentAt: new Date(),
         sentVia: sentChannels.join(","),
       },
     });
 
-    if (quote.clientId) {
+    if (resolvedClientId) {
       await prisma.activity.create({
         data: {
           workspaceId,
-          clientId: quote.clientId,
+          clientId: resolvedClientId,
           quoteId: quote.id,
           type: channel === "WHATSAPP" ? "WHATSAPP" : "CORREO",
           title: `Proforma #${quote.number} enviada vía ${channel}`,
@@ -181,13 +212,13 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       });
       await runTriggerAutomations("QUOTE_SENT", {
         workspaceId,
-        clientId: quote.clientId,
+        clientId: resolvedClientId,
         quoteId: quote.id,
         channel,
       });
     }
 
-    return NextResponse.json({ ok: true, results });
+    return NextResponse.json({ ok: true, results, clientId: resolvedClientId, clientCreated });
   } catch (err) {
     console.error("Send quote error:", err);
     return NextResponse.json(

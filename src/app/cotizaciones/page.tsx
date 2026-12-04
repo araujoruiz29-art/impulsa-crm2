@@ -478,6 +478,7 @@ function CotizacionesInner() {
         const msgs: string[] = [];
         if (emailInfo?.info) msgs.push(emailInfo.info);
         if (waInfo?.info) msgs.push(waInfo.info);
+        if (data.clientCreated) msgs.push("Contacto guardado automáticamente en Clientes.");
         setSendFeedback({
           text: msgs.join(" ") || "Proforma enviada y registrada en el historial del cliente.",
           waLink: waInfo?.webLink,
@@ -816,6 +817,11 @@ function CotizacionesInner() {
                       </option>
                     ))}
                   </select>
+                  {!form.clientId && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Al guardar o enviar la proforma, el contacto se guardará automáticamente en Clientes.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-600">Id. del cliente</label>

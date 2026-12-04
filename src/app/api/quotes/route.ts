@@ -3,6 +3,7 @@ import { getCompanySettings, prisma } from "@/lib/prisma";
 import { calculateQuoteTotals, formatMoney } from "@/lib/format";
 import { getActiveWorkspaceId } from "@/lib/workspace";
 import { signQuotePdfToken } from "@/lib/security";
+import { resolveOrCreateClientForQuote } from "@/lib/quote-client";
 
 export async function GET(req: NextRequest) {
   const workspaceId = await getActiveWorkspaceId();
@@ -83,18 +84,37 @@ export async function POST(req: NextRequest) {
         ? Math.max(company.nextQuoteNumber || 1, latestQuote.number + 1)
         : Math.max(1, company.nextQuoteNumber || 1));
 
+    const quoteStatus = String(body.status || "BORRADOR");
+    const seller = String(body.seller || company.defaultSeller);
+    const { clientId: resolvedClientId, created: clientCreated } =
+      await resolveOrCreateClientForQuote({
+        workspaceId,
+        clientId: body.clientId ? String(body.clientId) : null,
+        clientCode: String(body.clientCode || ""),
+        clientCompany: String(body.clientCompany || ""),
+        clientContact: String(body.clientContact || ""),
+        clientAddress: String(body.clientAddress || ""),
+        clientPhone: String(body.clientPhone || ""),
+        clientEmail: String(body.clientEmail || ""),
+        seller,
+        estimatedValue: totals.total,
+        stage: quoteStatus === "ENVIADA" ? "COTIZADO" : "NUEVO",
+        promoteToCotizado: quoteStatus === "ENVIADA",
+        quoteNumber: nextNum,
+      });
+
     const quote = await prisma.quote.create({
       data: {
         workspaceId,
         number: nextNum,
-        clientId: body.clientId ? String(body.clientId) : null,
+        clientId: resolvedClientId,
         clientCode: String(body.clientCode || ""),
         clientCompany: String(body.clientCompany || "Cliente General"),
         clientContact: String(body.clientContact || ""),
         clientAddress: String(body.clientAddress || ""),
         clientPhone: String(body.clientPhone || ""),
         clientEmail: String(body.clientEmail || ""),
-        seller: String(body.seller || company.defaultSeller),
+        seller,
         jobTitle: String(body.jobTitle || ""),
         paymentTerms: String(body.paymentTerms || company.defaultPaymentTerms),
         validity: String(body.validity || company.defaultValidity),
@@ -105,7 +125,7 @@ export async function POST(req: NextRequest) {
         discountAmount: totals.discountAmount,
         taxAmount: totals.taxAmount,
         total: totals.total,
-        status: String(body.status || "BORRADOR"),
+        status: quoteStatus,
         notes: String(body.notes || ""),
         issueDate: body.issueDate ? new Date(body.issueDate) : new Date(),
         items: { create: normalizedItems },
@@ -119,10 +139,6 @@ export async function POST(req: NextRequest) {
     });
 
     if (quote.clientId) {
-      await prisma.client.update({
-        where: { id: quote.clientId },
-        data: { estimatedValue: quote.total },
-      });
       await prisma.activity.create({
         data: {
           workspaceId,
@@ -136,7 +152,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({ quote }, { status: 201 });
+    return NextResponse.json({ quote, clientCreated }, { status: 201 });
   } catch (err) {
     console.error("Create quote error:", err);
     return NextResponse.json({ error: "No se pudo crear la proforma." }, { status: 500 });
