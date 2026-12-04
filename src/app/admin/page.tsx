@@ -614,7 +614,7 @@ export default function PlatformAdminConsolePage() {
                   type="button"
                   disabled={!newCompany.ownerEmail || !newCompany.ownerPassword}
                   onClick={() => {
-                    const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+                    const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm.com";
                     const lines = [
                       `¡Hola ${newCompany.ownerName || newCompany.brandName || "cliente"}! 👋`,
                       `Ya está lista tu cuenta en *${newCompany.hotelMode ? "StaySuite CRM-AI" : "Impulsa CRM"}* para *${newCompany.brandName || "tu empresa"}*.`,
@@ -639,13 +639,13 @@ export default function PlatformAdminConsolePage() {
                     ✅ Accesos listos para {lastCreatedCreds.brandName}
                   </div>
                   <div>
-                    🔗 <span className="font-mono">{typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app"}/login</span> · 📧 <span className="font-mono font-bold">{lastCreatedCreds.ownerEmail}</span> · 🔑 <span className="font-mono font-bold">{lastCreatedCreds.ownerPassword}</span>
+                    🔗 <span className="font-mono">{typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm.com"}/login</span> · 📧 <span className="font-mono font-bold">{lastCreatedCreds.ownerEmail}</span> · 🔑 <span className="font-mono font-bold">{lastCreatedCreds.ownerPassword}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <a
                     href={(() => {
-                      const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+                      const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm.com";
                       const lines = [
                         `¡Hola ${lastCreatedCreds.ownerName || lastCreatedCreds.brandName}! 👋`,
                         `Ya está lista tu cuenta en *${lastCreatedCreds.hotelMode ? "StaySuite CRM-AI" : "Impulsa CRM"}* para *${lastCreatedCreds.brandName}*.`,
@@ -668,7 +668,7 @@ export default function PlatformAdminConsolePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+                      const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm.com";
                       const txt = `Acceso: ${origin}/login\nCorreo: ${lastCreatedCreds.ownerEmail}\nContraseña: ${lastCreatedCreds.ownerPassword}`;
                       navigator.clipboard?.writeText(txt);
                       setStatusMsg("📋 Accesos copiados al portapapeles.");

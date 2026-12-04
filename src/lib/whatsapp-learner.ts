@@ -223,7 +223,7 @@ ${params.transcript}
         "Content-Type": "application/json",
       };
       if (cfg.aiProvider === "openrouter") {
-        headers["HTTP-Referer"] = "https://impulsa-crm2.vercel.app";
+        headers["HTTP-Referer"] = "https://impulsa-crm.com";
         headers["X-Title"] = "impulsa CRM";
       }
       const res = await fetch(endpoint, {

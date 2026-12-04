@@ -282,7 +282,7 @@ const html = `<!DOCTYPE html>
         </div>
       </div>
       <div class="meta-box">
-        <div><strong>Acceso Web 24/7:</strong> https://impulsa-crm2.vercel.app</div>
+        <div><strong>Acceso Web 24/7:</strong> https://impulsa-crm.com</div>
         <div><strong>Registro nueva empresa:</strong> /login?mode=register</div>
         <div><strong>Manual en línea:</strong> /manual</div>
       </div>
@@ -298,7 +298,7 @@ ${routineHtml}
     </div>
     <footer>
       <span>Manual de Uso Oficial · impulsa CRM</span>
-      <span>https://impulsa-crm2.vercel.app/manual</span>
+      <span>https://impulsa-crm.com/manual</span>
     </footer>
   </div>
 </body>
@@ -398,12 +398,12 @@ const connHtml = `<!DOCTYPE html>
   <div class="page">
     <div class="cover">
       <div class="brand">${svgMarkup}<div><div class="eyebrow">Manual Técnico Interno · Integraciones</div><h1>Guía de Conexiones · impulsa CRM</h1><p class="sub">Paso a paso oficial para conectar WhatsApp, Messenger, Instagram, Comentarios, Meta Ads, Correos y Gemini IA</p></div></div>
-      <div class="meta-box"><strong>Webhook Universal 24/7:</strong><br/>https://impulsa-crm2.vercel.app/api/webhooks/meta</div>
+      <div class="meta-box"><strong>Webhook Universal 24/7:</strong><br/>https://impulsa-crm.com/api/webhooks/meta</div>
     </div>
     <section class="section"><div class="sec-head"><div class="sec-title-wrap"><h2>Directorio Oficial de Enlaces Directos</h2></div></div><div class="sec-body"><table><thead><tr><th style="width:28%">Portal</th><th style="width:40%">Enlace directo</th><th>Uso</th></tr></thead><tbody>${linksRows}</tbody></table></div></section>
     ${guidesHtml}
     <section class="section"><div class="sec-head" style="background:#fffbeb;"><div class="sec-title-wrap"><h2>🛠️ Solución Rápida de Errores Frecuentes</h2></div></div><div class="sec-body"><table><thead><tr><th style="width:30%">Problema</th><th style="width:28%">Causa</th><th>Solución</th></tr></thead><tbody>${troubleRows}</tbody></table></div></section>
-    <footer><span>Manual Interno de Conexiones · impulsa CRM</span><span>https://impulsa-crm2.vercel.app/manual</span></footer>
+    <footer><span>Manual Interno de Conexiones · impulsa CRM</span><span>https://impulsa-crm.com/manual</span></footer>
   </div>
 </body>
 </html>`;

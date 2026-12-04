@@ -25,7 +25,7 @@ export interface ConnectionGuideSection {
 export const QUICK_PORTAL_LINKS: ConnectionLink[] = [
   {
     label: "impulsa CRM · Configuración y Conexiones",
-    url: "https://impulsa-crm2.vercel.app/configuracion",
+    url: "https://impulsa-crm.com/configuracion",
     note: "Pantalla donde conectas Meta en 1 clic (WhatsApp, Messenger, Instagram), correos SMTP/IMAP y Gemini IA.",
   },
   {
@@ -70,7 +70,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
     steps: [
       {
         title: "Abrir la pestaña Meta en Conexiones y empresa",
-        link: { label: "Abrir Conexión Meta (1 clic)", url: "https://impulsa-crm2.vercel.app/configuracion?tab=meta" },
+        link: { label: "Abrir Conexión Meta (1 clic)", url: "https://impulsa-crm.com/configuracion?tab=meta" },
         details: [
           "Entra a Conexiones y empresa (/configuracion) → pestaña «Meta Cloud API & WhatsApp».",
           "Pulsa el botón azul «Conectar con Meta (1 clic)» e inicia sesión con tu cuenta de Facebook.",
@@ -111,7 +111,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
     steps: [
       {
         title: "Agregar cuenta de correo corporativo",
-        link: { label: "Abrir Pestaña de Correos", url: "https://impulsa-crm2.vercel.app/configuracion?tab=email" },
+        link: { label: "Abrir Pestaña de Correos", url: "https://impulsa-crm.com/configuracion?tab=email" },
         details: [
           "Entra a Conexiones y empresa → pestaña «Correo SMTP / IMAP».",
           "Puedes agregar varias cuentas (ej. ventas@ y soporte@) y marcar una como «Predeterminada».",
@@ -152,7 +152,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
       },
       {
         title: "Conectar la llave y elegir modo (24/7 vs Manual)",
-        link: { label: "Abrir Pestaña Agente de IA", url: "https://impulsa-crm2.vercel.app/configuracion?tab=ai" },
+        link: { label: "Abrir Pestaña Agente de IA", url: "https://impulsa-crm.com/configuracion?tab=ai" },
         details: [
           "Entra a Conexiones y empresa → pestaña «Agente de IA», pega tu API Key y guarda.",
           "Elige arriba si deseas trabajar en «IA Automática 24/7» o en «Respuesta Manual Total».",
@@ -161,7 +161,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
       },
       {
         title: "Cargar políticas y precios en Conocimiento y Docs",
-        link: { label: "Abrir Conocimiento y Docs", url: "https://impulsa-crm2.vercel.app/conocimiento" },
+        link: { label: "Abrir Conocimiento y Docs", url: "https://impulsa-crm.com/conocimiento" },
         details: [
           "Agrega documentos con tu horario, ubicación, cuentas bancarias, garantías y preguntas frecuentes.",
         ],
@@ -186,7 +186,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
     steps: [
       {
         title: "Activar VoIP Oficial de WhatsApp y Webhooks de Salida",
-        link: { label: "Abrir Pestaña Vanguardia", url: "https://impulsa-crm2.vercel.app/configuracion?tab=vanguardia" },
+        link: { label: "Abrir Pestaña Vanguardia", url: "https://impulsa-crm.com/configuracion?tab=vanguardia" },
         details: [
           "En Conexiones y empresa → pestaña «Vanguardia», pulsa «📞 Activar Llamadas WA» para habilitar llamadas WebRTC con grabación y resumen IA.",
           "En la misma pestaña puedes configurar tu «Webhook de Salida» (Odoo / n8n / Zapier / Make) y generar tu API Key pública para recibir leads externos en /api/v1/leads.",
@@ -195,7 +195,7 @@ export const CONNECTION_GUIDES: ConnectionGuideSection[] = [
       },
       {
         title: "Configurar Facturación Electrónica CR 4.4 (Hacienda Nativa)",
-        link: { label: "Abrir Facturación CR 4.4", url: "https://impulsa-crm2.vercel.app/facturacion" },
+        link: { label: "Abrir Facturación CR 4.4", url: "https://impulsa-crm.com/facturacion" },
         details: [
           "Entra a Facturación CR 4.4 (/facturacion) → pestaña «Configuración».",
           "Completa los datos del emisor, elige Pruebas (Sandbox) o Producción, sube tu archivo .p12 + PIN y guarda tus credenciales ATV.",

@@ -315,7 +315,7 @@ export default function StayHabitacionesPage() {
   const embedCode =
     typeof window !== "undefined"
       ? `<script src="${window.location.origin}/api/hotel/embed.js?workspace=${encodeURIComponent(workspaceId)}" async></script>`
-      : `<script src="https://impulsa-crm2.vercel.app/api/hotel/embed.js?workspace=${workspaceId}" async></script>`;
+      : `<script src="https://impulsa-crm.com/api/hotel/embed.js?workspace=${workspaceId}" async></script>`;
 
   if (loading && rooms.length === 0 && !profile) {
     return (

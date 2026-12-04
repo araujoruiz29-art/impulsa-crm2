@@ -97,7 +97,7 @@ export function VanguardHubPanel({
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [busyAction, setBusyAction] = useState("");
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm2.vercel.app";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://impulsa-crm.com";
   const storeUrl = `${origin}/tienda/${workspaceId || "default"}`;
   const bookingUrl = `${origin}/agendar/${workspaceId || "default"}`;
   const apiUrl = `${origin}/api/v1/leads`;

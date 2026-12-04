@@ -729,7 +729,7 @@ Mensaje actual del cliente:
         endpoint: "https://openrouter.ai/api/v1/chat/completions",
         headers: {
           Authorization: `Bearer ${cfg.aiApiKey}`,
-          "HTTP-Referer": "https://impulsa-crm2.vercel.app",
+          "HTTP-Referer": "https://impulsa-crm.com",
           "X-Title": "impulsa CRM",
           "Content-Type": "application/json",
         },

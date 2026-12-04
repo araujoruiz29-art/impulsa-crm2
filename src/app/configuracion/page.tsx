@@ -1099,7 +1099,7 @@ export default function ConfiguracionPage() {
                       <input
                         value={String(integrations.metaPublicWebhookUrl || "")}
                         onChange={(e) => setIntegrations({ ...integrations, metaPublicWebhookUrl: e.target.value })}
-                        placeholder="https://impulsa-crm2.vercel.app"
+                        placeholder="https://impulsa-crm.com"
                         className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                       />
                     </div>

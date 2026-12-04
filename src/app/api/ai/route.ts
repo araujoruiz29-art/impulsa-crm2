@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
           method: "POST",
           headers: {
             Authorization: `Bearer ${cfg.aiApiKey}`,
-            "HTTP-Referer": "https://impulsa-crm2.vercel.app",
+            "HTTP-Referer": "https://impulsa-crm.com",
             "X-Title": "impulsa CRM",
             "Content-Type": "application/json",
           },
