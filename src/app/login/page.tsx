@@ -79,7 +79,7 @@ function LoginFormInner() {
   const initialMode = searchParams.get("mode") === "register" ? "register" : "login";
   const workspaceParam = (searchParams.get("workspace") || "").trim();
 
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const mode: "login" | "register" = initialMode;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -318,74 +318,40 @@ function LoginFormInner() {
           </div>
         </section>
 
-        {/* Right Column: Company Transparent Logo ABOVE Login Card + Glassmorphic Auth Card */}
-        <section className="lg:col-span-5 w-full max-w-md mx-auto lg:ml-auto space-y-4">
-          {hasCustomLogo && (
-            <div className="flex flex-col items-center justify-center gap-1.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={cleanClientLogo || customBrand!.logoPath}
-                alt={displayBrandName}
-                className="max-h-24 max-w-[240px] w-auto h-auto object-contain bg-transparent drop-shadow-[0_10px_24px_rgba(18,84,255,0.22)]"
-              />
-              {customBrand?.brandName && (
-                <span className="text-[11px] font-semibold tracking-[0.26em] uppercase text-[#9dbbff]/90">
-                  {customBrand.brandName}
-                </span>
-              )}
-            </div>
-          )}
-
+        {/* Right Column: Glassmorphic Auth Card with Company Transparent Logo INSIDE above heading */}
+        <section className="lg:col-span-5 w-full max-w-md mx-auto lg:ml-auto">
           <div className="rounded-3xl bg-white/[0.045] backdrop-blur-2xl border border-white/[0.12] shadow-[0_24px_80px_rgba(6,3,18,0.65)] p-7 sm:p-8 space-y-5">
-            {/* Top Icon Badge + Heading */}
-            <div className="space-y-2.5">
-              {!hasCustomLogo && (
+            {/* Company Logo (transparent) or Sparkles badge INSIDE card above Bienvenido de nuevo */}
+            <div className="space-y-3">
+              {hasCustomLogo ? (
+                <div className="flex flex-col items-center justify-center gap-1.5 pb-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={cleanClientLogo || customBrand!.logoPath}
+                    alt={displayBrandName}
+                    className="max-h-20 max-w-[220px] w-auto h-auto object-contain bg-transparent drop-shadow-[0_10px_24px_rgba(18,84,255,0.22)]"
+                  />
+                  {customBrand?.brandName && (
+                    <span className="text-[11px] font-semibold tracking-[0.26em] uppercase text-[#9dbbff]/90">
+                      {customBrand.brandName}
+                    </span>
+                  )}
+                </div>
+              ) : (
                 <div className="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-[#9dbbff]">
                   <Sparkles className="w-5 h-5" />
                 </div>
               )}
-              <div>
+              <div className={hasCustomLogo ? "text-center" : ""}>
                 <h2 className="font-display text-2xl font-bold tracking-tight text-white">
-                  {mode === "login" ? "Bienvenido de nuevo." : "Crea tu empresa."}
+                  {mode === "register" ? "Crea tu empresa." : "Bienvenido de nuevo."}
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  {mode === "login"
-                    ? `Ingresa a tu espacio privado en ${displayBrandName}.`
-                    : "Configura tu espacio multiempresa en menos de 1 minuto."}
+                  {mode === "register"
+                    ? "Configura tu espacio multiempresa en menos de 1 minuto."
+                    : `Ingresa a tu espacio privado en ${displayBrandName}.`}
                 </p>
               </div>
-            </div>
-
-            {/* Mode Switch */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setError("");
-                }}
-                className={`py-2 rounded-xl transition ${
-                  mode === "login"
-                    ? "bg-[#22115d] text-white shadow-sm border border-white/15"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Iniciar sesión
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("register");
-                  setError("");
-                }}
-                className={`py-2 rounded-xl transition ${
-                  mode === "register"
-                    ? "bg-[#22115d] text-white shadow-sm border border-white/15"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Crear nueva empresa
-              </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -537,38 +503,6 @@ function LoginFormInner() {
                 {!loading && <ArrowRight className="w-4 h-4" />}
               </button>
             </form>
-
-            <div className="text-center text-xs text-slate-400 pt-1">
-              {mode === "login" ? (
-                <>
-                  ¿Nuevo en Impulsa CRM?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("register");
-                      setError("");
-                    }}
-                    className="text-white font-semibold hover:text-[#7cc4ff] transition"
-                  >
-                    Crear una cuenta
-                  </button>
-                </>
-              ) : (
-                <>
-                  ¿Ya tienes una cuenta?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("login");
-                      setError("");
-                    }}
-                    className="text-white font-semibold hover:text-[#7cc4ff] transition"
-                  >
-                    Iniciar sesión
-                  </button>
-                </>
-              )}
-            </div>
 
             <div className="pt-3 border-t border-white/[0.08] flex items-center justify-center gap-1.5 text-[11px] text-slate-400 text-center">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
