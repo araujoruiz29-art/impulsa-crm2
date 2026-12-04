@@ -1,7 +1,22 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Search, Edit3, Trash2, X, Package, Camera } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Edit3,
+  Trash2,
+  X,
+  Package,
+  Camera,
+  Globe,
+  FileSpreadsheet,
+  FileText,
+  Upload,
+  Download,
+  CheckCircle2,
+  Sparkles,
+} from "lucide-react";
 import { formatMoney, PRODUCT_CATEGORIES } from "@/lib/format";
 import { ShoeVisionModal } from "@/components/ShoeVisionModal";
 
@@ -31,6 +46,19 @@ const EMPTY_PROD = {
   wholesalePrice: "",
 };
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function CatalogoPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<string[]>([]);
@@ -42,6 +70,13 @@ export default function CatalogoPage() {
   const [visionOpen, setVisionOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_PROD);
+
+  // Import modal (Website URL / Excel-CSV / PDF)
+  const [importOpen, setImportOpen] = useState(false);
+  const [importTab, setImportTab] = useState<"url" | "excel" | "pdf">("url");
+  const [importUrl, setImportUrl] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [feedback, setFeedback] = useState("");
 
   const load = async () => {
     const params = new URLSearchParams();
@@ -125,6 +160,116 @@ export default function CatalogoPage() {
     load();
   };
 
+  const handleImportUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!importUrl.trim()) return;
+    setImporting(true);
+    setFeedback("");
+    try {
+      const res = await fetch("/api/products/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "url", url: importUrl.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const msg =
+          data.total > 0
+            ? `✅ Importados ${data.total} productos/servicios desde ${data.source} (${data.created} nuevos, ${data.updated} actualizados).`
+            : `✅ ${data.note || "Contenido web guardado en Conocimiento para el Agente IA."}`;
+        setFeedback(msg);
+        setImportOpen(false);
+        setImportUrl("");
+        setCat("ALL");
+        await load();
+      } else {
+        setFeedback(`❌ ${data.error || "No se pudo leer la página web."}`);
+      }
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleImportSpreadsheet = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    setFeedback("");
+    try {
+      const isXlsx = /\.xlsx$/i.test(file.name);
+      const payload = isXlsx
+        ? { source: "xlsx", fileName: file.name, base64: await fileToBase64(file) }
+        : { source: "csv", fileName: file.name, content: await file.text() };
+
+      const res = await fetch("/api/products/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setFeedback(
+          `✅ Catálogo importado desde ${data.source}: ${data.total} ítems (${data.created} nuevos, ${data.updated} actualizados).`
+        );
+        setImportOpen(false);
+        setCat("ALL");
+        await load();
+      } else {
+        setFeedback(`❌ ${data.error || "No se pudo importar el archivo."}`);
+      }
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleImportPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      setFeedback("❌ El archivo PDF supera el límite de 6 MB.");
+      return;
+    }
+    setImporting(true);
+    setFeedback("");
+    try {
+      const base64 = await fileToBase64(file);
+      const res = await fetch("/api/products/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "pdf", fileName: file.name, base64 }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setFeedback(
+          `✅ PDF procesado (${data.source}): ${data.total} productos/servicios extraídos (${data.created} nuevos, ${data.updated} actualizados).`
+        );
+        setImportOpen(false);
+        setCat("ALL");
+        await load();
+      } else {
+        setFeedback(`❌ ${data.error || "No se pudo leer el PDF."}`);
+      }
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const downloadCsvTemplate = () => {
+    const csv =
+      "SKU,Nombre,Categoria,Precio,Unidad,Stock,Descripcion\n" +
+      "SRV-001,Consultoria Inicial,Servicios,75000,Sesion,99,Evaluacion y diagnostico personalizado\n" +
+      "PROD-001,Paquete Basico,Paquetes,150000,Paquete,50,Incluye seguimiento y reporte final\n";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "plantilla-catalogo-impulsa.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const currSymbol = currency === "USD" ? "$" : "₡";
   const categorySuggestions = Array.from(new Set([...allCategories, ...PRODUCT_CATEGORIES]));
 
@@ -134,10 +279,17 @@ export default function CatalogoPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Catálogo de Productos y Servicios</h1>
           <p className="text-sm text-slate-500">
-            Administra los productos y servicios de tu empresa ({currency === "USD" ? "Dólares $" : "Colones ₡"}) · Usados automáticamente por el Agente IA y tus Proformas PDF.
+            Administra los productos y servicios de tu empresa ({currency === "USD" ? "Dólares $" : "Colones ₡"}) · Importa desde tu web, Excel o PDF para entrenar al Agente IA.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-indigo-50 text-[#22115d] border border-indigo-200 hover:bg-indigo-100 rounded-xl shadow-xs"
+          >
+            <Upload className="w-4 h-4" /> Importar (Web / Excel / PDF)
+          </button>
           {showPhotoLookup && (
             <button
               onClick={() => setVisionOpen(true)}
@@ -170,6 +322,15 @@ export default function CatalogoPage() {
           </button>
         </div>
       </div>
+
+      {feedback && (
+        <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-medium text-sky-950 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#0070C0] shrink-0" /> {feedback}
+          </span>
+          <button type="button" onClick={() => setFeedback("")} className="font-bold">✕</button>
+        </div>
+      )}
 
       {/* Dynamic category pills + search */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
@@ -224,13 +385,22 @@ export default function CatalogoPage() {
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             Agrega tu primer producto o servicio con tus propias categorías. El Agente IA 24/7 y el generador de Proformas PDF los usarán automáticamente.
           </p>
-          <button
-            type="button"
-            onClick={openNew}
-            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#0070C0] hover:bg-[#005a9e] text-white rounded-xl"
-          >
-            <Plus className="w-4 h-4" /> Crear primer producto o servicio
-          </button>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-indigo-50 text-[#22115d] border border-indigo-200 hover:bg-indigo-100 rounded-xl"
+            >
+              <Upload className="w-4 h-4" /> Importar desde Web, Excel o PDF
+            </button>
+            <button
+              type="button"
+              onClick={openNew}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#0070C0] hover:bg-[#005a9e] text-white rounded-xl"
+            >
+              <Plus className="w-4 h-4" /> Crear manualmente
+            </button>
+          </div>
         </div>
       )}
 
@@ -410,6 +580,136 @@ export default function CatalogoPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Import Modal (Website URL / Excel-CSV / PDF) */}
+      {importOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Importar Catálogo de tu Empresa</h2>
+                <p className="text-xs text-slate-500">
+                  Conecta la página web, inventario en Excel/CSV o catálogo PDF de esta empresa. El Agente IA 24/7 los usará de inmediato.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setImportTab("url")}
+                className={`py-2 px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 ${
+                  importTab === "url"
+                    ? "bg-[#22115d] text-white border-[#22115d]"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <Globe className="w-4 h-4" /> Página Web
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportTab("excel")}
+                className={`py-2 px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 ${
+                  importTab === "excel"
+                    ? "bg-emerald-600 text-white border-emerald-600"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <FileSpreadsheet className="w-4 h-4" /> Excel / CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportTab("pdf")}
+                className={`py-2 px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 ${
+                  importTab === "pdf"
+                    ? "bg-[#0070C0] text-white border-[#0070C0]"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <FileText className="w-4 h-4" /> Catálogo PDF
+              </button>
+            </div>
+
+            {importTab === "url" && (
+              <form onSubmit={handleImportUrl} className="space-y-3 text-xs">
+                <p className="text-slate-600">
+                  Pega la dirección web de tu empresa o tienda online (<strong>Shopify, WooCommerce o cualquier sitio web de servicios/productos</strong>). Extraeremos los productos y además guardaremos la info en el cerebro del Agente IA.
+                </p>
+                <input
+                  type="url"
+                  required
+                  value={importUrl}
+                  onChange={(e) => setImportUrl(e.target.value)}
+                  placeholder="https://tuempresa.com/servicios o https://tutienda.com"
+                  className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
+                />
+                <button
+                  type="submit"
+                  disabled={importing}
+                  className="w-full py-2.5 px-4 bg-[#22115d] hover:bg-indigo-900 text-white font-bold rounded-xl disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {importing ? "Leyendo página web e importando..." : "Leer página web e importar catálogo"}
+                </button>
+              </form>
+            )}
+
+            {importTab === "excel" && (
+              <div className="space-y-3 text-xs">
+                <p className="text-slate-600">
+                  Sube tu archivo de inventario en <strong>Excel (<code>.xlsx</code>) o CSV (<code>.csv</code>)</strong> con columnas como <code>Nombre</code>, <code>Categoria</code>, <code>Precio</code>, <code>SKU</code>, <code>Stock</code> y <code>Descripcion</code>.
+                </p>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={downloadCsvTemplate}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Descargar plantilla CSV de ejemplo
+                  </button>
+                </div>
+                <label className="flex flex-col items-center justify-center gap-2 px-4 py-6 border-2 border-dashed border-emerald-300 rounded-2xl bg-emerald-50/50 hover:bg-emerald-50 cursor-pointer text-emerald-900 font-bold">
+                  <FileSpreadsheet className="w-6 h-6 text-emerald-600" />
+                  <span>{importing ? "Importando archivo..." : "Haz clic para seleccionar tu Excel (.xlsx) o CSV"}</span>
+                  <input
+                    type="file"
+                    accept=".xlsx,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    disabled={importing}
+                    className="hidden"
+                    onChange={handleImportSpreadsheet}
+                  />
+                </label>
+              </div>
+            )}
+
+            {importTab === "pdf" && (
+              <div className="space-y-3 text-xs">
+                <p className="text-slate-600">
+                  Sube un <strong>catálogo, portafolio de servicios o lista de precios en PDF</strong> (hasta 6 MB). La IA leerá el documento, extraerá los productos/servicios al catálogo y guardará un resumen en Conocimiento.
+                </p>
+                <label className="flex flex-col items-center justify-center gap-2 px-4 py-6 border-2 border-dashed border-sky-300 rounded-2xl bg-sky-50/50 hover:bg-sky-50 cursor-pointer text-[#0070C0] font-bold">
+                  <FileText className="w-6 h-6 text-[#0070C0]" />
+                  <span>{importing ? "Extrayendo productos del PDF con IA..." : "Haz clic para subir tu catálogo PDF (.pdf)"}</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    disabled={importing}
+                    className="hidden"
+                    onChange={handleImportPdf}
+                  />
+                </label>
+              </div>
+            )}
           </div>
         </div>
       )}

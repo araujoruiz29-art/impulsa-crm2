@@ -39,6 +39,9 @@
     },
     "src/app/api/knowledge/learn-whatsapp/route.ts": {
       "maxDuration": 60
+    },
+    "src/app/api/products/import/route.ts": {
+      "maxDuration": 60
     }
   }
 }
