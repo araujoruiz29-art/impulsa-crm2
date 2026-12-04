@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getAuthConfig } from "./auth";
+import { prisma } from "./prisma";
 
 export const SECRET_MASK = "••••••••";
 
@@ -24,14 +25,20 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Lightweight in-memory sliding-window rate limiter (per serverless instance)
+export interface RateLimitResult {
+  allowed: boolean;
+  retryAfterSec: number;
+  store?: "redis" | "prisma" | "memory";
+}
+
+// Lightweight in-memory sliding-window rate limiter (local fallback when shared store is unavailable)
 const rateStore = new Map<string, number[]>();
 
 export function checkRateLimit(
   key: string,
   maxRequests: number,
   windowMs: number
-): { allowed: boolean; retryAfterSec: number } {
+): RateLimitResult {
   const now = Date.now();
   const cutoff = now - windowMs;
   const timestamps = (rateStore.get(key) || []).filter((t) => t > cutoff);
@@ -40,7 +47,7 @@ export function checkRateLimit(
     const oldest = timestamps[0] || now;
     const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     rateStore.set(key, timestamps);
-    return { allowed: false, retryAfterSec };
+    return { allowed: false, retryAfterSec, store: "memory" };
   }
 
   timestamps.push(now);
@@ -53,7 +60,123 @@ export function checkRateLimit(
     }
   }
 
-  return { allowed: true, retryAfterSec: 0 };
+  return { allowed: true, retryAfterSec: 0, store: "memory" };
+}
+
+async function checkUpstashRateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<RateLimitResult | null> {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
+  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+  if (!url || !token) return null;
+
+  const redisKey = `rl:${key}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+
+  try {
+    const res = await fetch(`${url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["PTTL", redisKey],
+      ]),
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeout));
+
+    if (!res.ok) return null;
+    const data = (await res.json()) as Array<{ result?: number }>;
+    const count = Number(data?.[0]?.result ?? 0);
+    let ttlMs = Number(data?.[1]?.result ?? -1);
+
+    if (count === 1 || ttlMs <= 0) {
+      await fetch(`${url}/pexpire/${encodeURIComponent(redisKey)}/${Math.max(1000, windowMs)}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+      ttlMs = windowMs;
+    }
+
+    if (count > maxRequests) {
+      return {
+        allowed: false,
+        retryAfterSec: Math.max(1, Math.ceil(ttlMs / 1000)),
+        store: "redis",
+      };
+    }
+
+    return { allowed: true, retryAfterSec: 0, store: "redis" };
+  } catch {
+    return null;
+  }
+}
+
+async function checkPrismaRateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<RateLimitResult | null> {
+  const now = new Date();
+  const nextResetAt = new Date(now.getTime() + windowMs);
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.rateLimitBucket.findUnique({ where: { key } });
+
+      if (!existing || existing.resetAt <= now) {
+        await tx.rateLimitBucket.upsert({
+          where: { key },
+          create: { key, count: 1, resetAt: nextResetAt },
+          update: { count: 1, resetAt: nextResetAt },
+        });
+        return { allowed: true, retryAfterSec: 0, store: "prisma" as const };
+      }
+
+      if (existing.count >= maxRequests) {
+        const retryAfterSec = Math.max(
+          1,
+          Math.ceil((existing.resetAt.getTime() - now.getTime()) / 1000)
+        );
+        return { allowed: false, retryAfterSec, store: "prisma" as const };
+      }
+
+      await tx.rateLimitBucket.update({
+        where: { key },
+        data: { count: { increment: 1 } },
+      });
+      return { allowed: true, retryAfterSec: 0, store: "prisma" as const };
+    });
+
+    // Probabilistic cleanup of expired buckets to keep the table compact
+    if (Math.random() < 0.02) {
+      prisma.rateLimitBucket.deleteMany({ where: { resetAt: { lt: now } } }).catch(() => {});
+    }
+
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+// Shared serverless rate limiter: Upstash Redis REST -> Prisma DB -> in-memory fallback
+export async function checkSharedRateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<RateLimitResult> {
+  const redisResult = await checkUpstashRateLimit(key, maxRequests, windowMs);
+  if (redisResult) return redisResult;
+
+  const prismaResult = await checkPrismaRateLimit(key, maxRequests, windowMs);
+  if (prismaResult) return prismaResult;
+
+  return checkRateLimit(key, maxRequests, windowMs);
 }
 
 export function getClientIp(req: Request): string {

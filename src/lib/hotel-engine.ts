@@ -6,6 +6,7 @@ import type {
   KnowledgeDocument,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { callGeminiResilient, resolveGeminiModel } from "@/lib/gemini";
 
 export interface RoomQuoteOption {
   roomId: string;
@@ -323,21 +324,14 @@ ${kbSummary || "Usa información general de hospitalidad."}
 Mensaje del viajero: ${userMessage}`;
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model || "gemini-2.5-flash"}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.45, maxOutputTokens: 420 },
-        }),
-      }
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    return typeof text === "string" && text.trim() ? text.trim() : null;
+    const { text } = await callGeminiResilient({
+      apiKey,
+      preferredModel: resolveGeminiModel(model, "gemini"),
+      parts: [{ text: prompt }],
+      temperature: 0.45,
+      maxOutputTokens: 420,
+    });
+    return text.trim() || null;
   } catch {
     return null;
   }
@@ -397,7 +391,7 @@ export async function generateHotelEmberReply(params: {
   const geminiText = aiApiKey
     ? await tryGeminiHotelReply({
         apiKey: aiApiKey,
-        model: aiModel || "gemini-2.5-flash",
+        model: resolveGeminiModel(aiModel, "gemini"),
         company,
         profile,
         userMessage,
