@@ -5,7 +5,10 @@ import { getActiveWorkspaceId } from "@/lib/workspace";
 export async function GET() {
   const workspaceId = await getActiveWorkspaceId();
   const documents = await prisma.knowledgeDocument.findMany({
-    where: { workspaceId },
+    where: {
+      workspaceId,
+      category: { not: "__SYSTEM_QUICK_REPLIES__" },
+    },
     orderBy: { updatedAt: "desc" },
   });
   return NextResponse.json({ documents });

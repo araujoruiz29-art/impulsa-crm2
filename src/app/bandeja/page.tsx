@@ -157,6 +157,13 @@ export default function BandejaPage() {
   const [draftsByConv, setDraftsByConv] = useState<Record<string, string>>({});
   const [internalNoteMode, setInternalNoteMode] = useState(false);
   const [quickRepliesOpen, setQuickRepliesOpen] = useState(false);
+  const [customQuickReplies, setCustomQuickReplies] = useState<
+    Array<{ id: string; cmd: string; label: string; text: string }>
+  >([]);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrEditingId, setQrEditingId] = useState<string | null>(null);
+  const [qrForm, setQrForm] = useState({ cmd: "", label: "", text: "" });
+  const [qrSaving, setQrSaving] = useState(false);
   const [companyQuickInfo, setCompanyQuickInfo] = useState({
     brandName: "nuestra empresa",
     sinpePhone: "",
@@ -539,8 +546,61 @@ export default function BandejaPage() {
     }
   };
 
-  const quickReplyTemplates = [
+  const loadQuickReplies = async () => {
+    try {
+      const r = await fetch("/api/quick-replies");
+      if (r.ok) {
+        const d = await r.json();
+        if (Array.isArray(d.quickReplies)) {
+          setCustomQuickReplies(d.quickReplies);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    loadQuickReplies();
+  }, []);
+
+  const handleSaveQuickReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!qrForm.label.trim() || !qrForm.text.trim()) return;
+    setQrSaving(true);
+    try {
+      const res = await fetch("/api/quick-replies", {
+        method: qrEditingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(qrEditingId ? { id: qrEditingId, ...qrForm } : qrForm),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (Array.isArray(d.quickReplies)) setCustomQuickReplies(d.quickReplies);
+        setQrEditingId(null);
+        setQrForm({ cmd: "", label: "", text: "" });
+      }
+    } finally {
+      setQrSaving(false);
+    }
+  };
+
+  const handleDeleteQuickReply = async (id: string) => {
+    if (!confirm("¿Eliminar esta respuesta rápida?")) return;
+    const res = await fetch(`/api/quick-replies?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (res.ok) {
+      const d = await res.json();
+      if (Array.isArray(d.quickReplies)) setCustomQuickReplies(d.quickReplies);
+      if (qrEditingId === id) {
+        setQrEditingId(null);
+        setQrForm({ cmd: "", label: "", text: "" });
+      }
+    }
+  };
+
+  const fallbackQuickReplies = [
     {
+      id: "def_sinpe",
       cmd: "/sinpe",
       label: "Datos de SINPE Móvil",
       text: companyQuickInfo.sinpePhone
@@ -548,6 +608,7 @@ export default function BandejaPage() {
         : `📲 Con gusto te comparto nuestros datos de SINPE Móvil y transferencia bancaria de ${companyQuickInfo.brandName}. ¿A nombre de quién emitimos tu pedido?`,
     },
     {
+      id: "def_ubicacion",
       cmd: "/ubicacion",
       label: "Ubicación y contacto",
       text: companyQuickInfo.address
@@ -555,26 +616,33 @@ export default function BandejaPage() {
         : `📍 Con gusto te comparto nuestra ubicación y horarios de atención en ${companyQuickInfo.brandName}. ¿En qué zona te encuentras?`,
     },
     {
+      id: "def_envios",
       cmd: "/envios",
       label: "Envíos a todo el país",
-      text: `📦 Realizamos envíos seguros a todo Costa Rica. Para coordinar tu envío solo compárteme: nombre completo, teléfono, provincia/cantón/distrito y dirección exacta.`,
+      text: `📦 Realizamos envíos seguros a todo el país. Para coordinar tu envío solo compárteme: nombre completo, teléfono y dirección exacta.`,
     },
     {
+      id: "def_horario",
       cmd: "/horario",
       label: "Horario de atención",
       text: `🕒 Con gusto te atendemos en ${companyQuickInfo.brandName}. Déjanos tu consulta o el producto que buscas y un asesor te confirma disponibilidad hoy mismo.`,
     },
     {
+      id: "def_cotizar",
       cmd: "/cotizar",
       label: "Pedir datos para Proforma PDF",
-      text: `📄 Para prepararte tu Factura Proforma PDF oficial con precios e IVA, indícame por favor: nombre o empresa, producto/cantidad y si prefieres recibirla por WhatsApp o correo.`,
+      text: `📄 Para prepararte tu Factura Proforma PDF oficial, indícame por favor: nombre o empresa, producto/cantidad y si prefieres recibirla por WhatsApp o correo.`,
     },
     {
+      id: "def_gracias",
       cmd: "/gracias",
       label: "Cierre amable",
-      text: `¡Muchísimas gracias por tu compra y confianza en ${companyQuickInfo.brandName}! 🙌 Cualquier consulta adicional estamos para servirte.`,
+      text: `¡Muchísimas gracias por tu confianza en ${companyQuickInfo.brandName}! 🙌 Cualquier consulta adicional estamos para servirte.`,
     },
   ];
+
+  const quickReplyTemplates =
+    customQuickReplies.length > 0 ? customQuickReplies : fallbackQuickReplies;
 
   const sendReply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1615,30 +1683,48 @@ export default function BandejaPage() {
                 </div>
 
                 {(quickRepliesOpen || replyText.startsWith("/")) && (
-                  <div className="p-2 rounded-xl bg-slate-50 border border-indigo-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-                    {quickReplyTemplates
-                      .filter(
-                        (tpl) =>
-                          !replyText.startsWith("/") ||
-                          tpl.cmd.startsWith(replyText.trim().toLowerCase()) ||
-                          tpl.label.toLowerCase().includes(replyText.slice(1).trim().toLowerCase())
-                      )
-                      .map((tpl) => (
-                        <button
-                          key={tpl.cmd}
-                          type="button"
-                          onClick={() => {
-                            setReplyText(tpl.text);
-                            setQuickRepliesOpen(false);
-                          }}
-                          className="text-left p-2 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 transition"
-                        >
-                          <div className="text-[11px] font-extrabold text-[#22115d]">
-                            <code>{tpl.cmd}</code> · {tpl.label}
-                          </div>
-                          <div className="text-[10px] text-slate-500 truncate mt-0.5">{tpl.text}</div>
-                        </button>
-                      ))}
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-indigo-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <span className="text-[11px] font-bold text-[#22115d]">
+                        ⚡ Respuestas Rápidas ({quickReplyTemplates.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQrEditingId(null);
+                          setQrForm({ cmd: "", label: "", text: "" });
+                          setQrModalOpen(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#22115d] hover:bg-indigo-900 text-white text-[10px] font-bold"
+                      >
+                        + Nueva / Gestionar
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                      {quickReplyTemplates
+                        .filter(
+                          (tpl) =>
+                            !replyText.startsWith("/") ||
+                            tpl.cmd.startsWith(replyText.trim().toLowerCase()) ||
+                            tpl.label.toLowerCase().includes(replyText.slice(1).trim().toLowerCase())
+                        )
+                        .map((tpl) => (
+                          <button
+                            key={tpl.id || tpl.cmd}
+                            type="button"
+                            onClick={() => {
+                              setReplyText(tpl.text);
+                              setQuickRepliesOpen(false);
+                            }}
+                            className="text-left p-2 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 transition"
+                          >
+                            <div className="text-[11px] font-extrabold text-[#22115d]">
+                              <code>{tpl.cmd}</code> · {tpl.label}
+                            </div>
+                            <div className="text-[10px] text-slate-500 truncate mt-0.5">{tpl.text}</div>
+                          </button>
+                        ))}
+                    </div>
                   </div>
                 )}
 
@@ -1968,6 +2054,139 @@ export default function BandejaPage() {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Custom Quick Replies Manager Modal */}
+      {qrModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">⚡ Respuestas Rápidas de tu Empresa</h2>
+                <p className="text-xs text-slate-500">
+                  Crea tus propios atajos (ej. <code>/requisitos</code>, <code>/tarifas</code>, <code>/cita</code>). Úsalos en cualquier chat tocando el botón <code>/</code> o escribiendo <code>/</code>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveQuickReply} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+              <div className="font-bold text-slate-800">
+                {qrEditingId ? "Editar respuesta rápida" : "+ Nueva respuesta rápida"}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="font-semibold text-slate-600">Atajo (comando)</label>
+                  <input
+                    required
+                    value={qrForm.cmd}
+                    onChange={(e) => setQrForm({ ...qrForm, cmd: e.target.value })}
+                    placeholder="/requisitos"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="font-semibold text-slate-600">Título breve *</label>
+                  <input
+                    required
+                    value={qrForm.label}
+                    onChange={(e) => setQrForm({ ...qrForm, label: e.target.value })}
+                    placeholder="Ej. Requisitos para iniciar servicio"
+                    className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="font-semibold text-slate-600">Mensaje completo *</label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={qrForm.text}
+                    onChange={(e) => setQrForm({ ...qrForm, text: e.target.value })}
+                    placeholder="Escribe el texto exacto que se insertará en el chat..."
+                    className="w-full mt-1 px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                {qrEditingId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQrEditingId(null);
+                      setQrForm({ cmd: "", label: "", text: "" });
+                    }}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 font-semibold"
+                  >
+                    Cancelar edición
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={qrSaving}
+                  className="px-4 py-1.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-white font-bold disabled:opacity-50"
+                >
+                  {qrSaving ? "Guardando..." : qrEditingId ? "Actualizar respuesta" : "Guardar respuesta rápida"}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-slate-700">
+                Respuestas guardadas ({quickReplyTemplates.length})
+              </div>
+              {quickReplyTemplates.map((tpl) => (
+                <div
+                  key={tpl.id || tpl.cmd}
+                  className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-start justify-between gap-2 text-xs"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="font-bold text-[#22115d]">
+                      <code className="px-1.5 py-0.5 rounded bg-indigo-50 mr-1.5">{tpl.cmd}</code>
+                      {tpl.label}
+                    </div>
+                    <div className="text-slate-600 whitespace-pre-wrap">{tpl.text}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplyText(tpl.text);
+                        setQrModalOpen(false);
+                        setQuickRepliesOpen(false);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px]"
+                    >
+                      Usar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQrEditingId(tpl.id);
+                        setQrForm({ cmd: tpl.cmd, label: tpl.label, text: tpl.text });
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteQuickReply(tpl.id)}
+                      className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px]"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
