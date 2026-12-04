@@ -269,7 +269,13 @@ export default function PublicStorePage() {
               >
                 <div className="h-48 bg-slate-100 flex items-center justify-center overflow-hidden relative">
                   {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                    <img
+                      src={p.imageUrl}
+                      alt={p.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <Package className="w-12 h-12 text-slate-300" />
                   )}

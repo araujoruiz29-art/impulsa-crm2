@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -426,11 +427,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileOpen(false)}
               aria-label="impulsa CRM"
             >
-              <img
+              <Image
                 src="/brand/impulsa-symbol.svg"
                 alt=""
                 width={52}
                 height={52}
+                priority
                 className="w-[52px] h-[52px] object-contain block"
               />
               <span className="flex flex-col items-center font-bold text-[26px] leading-[1.08] tracking-[-0.9px] text-[#22115d]">
