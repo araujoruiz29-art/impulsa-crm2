@@ -137,16 +137,25 @@ model Client {
   assignedTo          String         @default("Asesor")
   bsuid               String         @default("")
   whatsappUsername    String         @default("")
-  metaLeadId          String         @default("")
-  metaCampaign        String         @default("")
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  metaLeadId          String          @default("")
+  metaCampaign        String          @default("")
+  recordType          String          @default("LEAD") // "LEAD" | "CONTACTO"
+  jobTitle            String          @default("")
+  preferredChannel    String          @default("WHATSAPP") // "WHATSAPP" | "CORREO" | "TELEFONO" | "REDES"
+  accountId           String?
+  account             Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  customFieldsJson    String          @default("{}")
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
   quotes              Quote[]
   conversations       Conversation[]
   activities          Activity[]
   alerts              SellerAlert[]
+  deals               Deal[]
+  tickets             SupportTicket[]
 
   @@index([workspaceId])
+  @@index([accountId])
 }
 
 model Product {
@@ -741,3 +750,171 @@ model FiscalDocument {
   @@index([state])
   @@index([createdAt])
 }
+
+// ============================================================
+// ENTERPRISE CRM SUITE: ACCOUNTS, DEALS, TICKETS, BI, CUSTOMIZATION & EMAIL
+// ============================================================
+
+model Account {
+  id               String          @id @default(cuid())
+  workspaceId      String          @default("default")
+  name             String
+  industry         String          @default("")
+  segment          String          @default("PYME") // "B2B" | "B2C" | "PYME" | "EMPRESA"
+  accountType      String          @default("CLIENTE") // "PROSPECTO" | "CLIENTE" | "SOCIO" | "PROVEEDOR"
+  website          String          @default("")
+  phone            String          @default("")
+  email            String          @default("")
+  city             String          @default("")
+  country          String          @default("Costa Rica")
+  annualRevenue    Float           @default(0)
+  employees        Int             @default(0)
+  owner            String          @default("Asesor")
+  notes            String          @default("")
+  customFieldsJson String          @default("{}")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  contacts         Client[]
+  deals            Deal[]
+  tickets          SupportTicket[]
+
+  @@index([workspaceId])
+}
+
+model Deal {
+  id                String    @id @default(cuid())
+  workspaceId       String    @default("default")
+  title             String
+  amount            Float     @default(0)
+  currency          String    @default("CRC")
+  stage             String    @default("NUEVO")
+  probability       Int       @default(20)
+  expectedCloseDate DateTime?
+  closedAt          DateTime?
+  lostReason        String    @default("")
+  owner             String    @default("Asesor")
+  source            String    @default("WHATSAPP")
+  notes             String    @default("")
+  customFieldsJson  String    @default("{}")
+  accountId         String?
+  account           Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  clientId          String?
+  client            Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([workspaceId])
+  @@index([stage])
+  @@index([accountId])
+  @@index([clientId])
+}
+
+model SupportTicket {
+  id              String    @id @default(cuid())
+  workspaceId     String    @default("default")
+  number          Int
+  subject         String
+  description     String    @default("")
+  status          String    @default("ABIERTO") // "ABIERTO" | "EN_PROGRESO" | "ESPERANDO_CLIENTE" | "RESUELTO" | "CERRADO"
+  priority        String    @default("MEDIA") // "BAJA" | "MEDIA" | "ALTA" | "URGENTE"
+  category        String    @default("Soporte General")
+  channel         String    @default("WHATSAPP") // "WHATSAPP" | "CORREO" | "TELEFONO" | "WEB"
+  assignedTo      String    @default("Asesor")
+  slaHours        Int       @default(24)
+  slaDueAt        DateTime?
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
+  escalated       Boolean   @default(false)
+  resolutionNotes String    @default("")
+  customFieldsJson String   @default("{}")
+  accountId       String?
+  account         Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  clientId        String?
+  client          Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId])
+  @@index([status])
+  @@index([priority])
+}
+
+model PipelineStage {
+  id            String   @id @default(cuid())
+  workspaceId   String   @default("default")
+  key           String
+  label         String
+  color         String   @default("bg-sky-100 text-sky-800 border-sky-200")
+  dotColor      String   @default("bg-sky-500")
+  probability   Int      @default(20)
+  sortOrder     Int      @default(0)
+  isWon         Boolean  @default(false)
+  isLost        Boolean  @default(false)
+  requiredField String   @default("") // Optional Blueprint rule: e.g. "amount", "expectedCloseDate", "lostReason"
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId])
+}
+
+model CustomFieldDefinition {
+  id          String   @id @default(cuid())
+  workspaceId String   @default("default")
+  entityType  String   @default("ACCOUNT") // "ACCOUNT" | "CLIENT" | "DEAL" | "TICKET"
+  key         String
+  label       String
+  fieldType   String   @default("TEXT") // "TEXT" | "NUMBER" | "SELECT" | "DATE" | "BOOLEAN"
+  optionsJson String   @default("[]")
+  required    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([workspaceId, entityType, key])
+  @@index([workspaceId, entityType])
+}
+
+model EmailTemplate {
+  id            String          @id @default(cuid())
+  workspaceId   String          @default("default")
+  name          String
+  category      String          @default("Ventas") // "Ventas" | "Seguimiento" | "Marketing" | "Soporte"
+  subject       String
+  bodyHtml      String
+  variablesJson String          @default("[]")
+  usageCount    Int             @default(0)
+  active        Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  campaigns     EmailCampaign[]
+
+  @@index([workspaceId])
+}
+
+model EmailCampaign {
+  id              String         @id @default(cuid())
+  workspaceId     String         @default("default")
+  name            String
+  templateId      String?
+  template        EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  subject         String
+  bodyHtml        String
+  targetStage     String         @default("ALL")
+  targetSegment   String         @default("ALL")
+  status          String         @default("BORRADOR") // "BORRADOR" | "PROGRAMADA" | "ENVIADA"
+  totalRecipients Int            @default(0)
+  sentCount       Int            @default(0)
+  failedCount     Int            @default(0)
+  openedCount     Int            @default(0)
+  repliedCount    Int            @default(0)
+  sentAt          DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([workspaceId])
+}
+

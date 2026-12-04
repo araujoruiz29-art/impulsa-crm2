@@ -35,10 +35,10 @@ export const CRM_MODULES: ModuleDefinition[] = [
   },
   {
     key: "kanban",
-    label: "Ventas Kanban, Contactos y Agenda",
+    label: "Ventas Kanban, Cuentas, Acuerdos, Soporte y BI",
     shortLabel: "Kanban & CRM",
-    description: "Embudo visual, clientes, avisos al vendedor y agenda interna.",
-    routes: ["/embudo", "/clientes", "/avisos", "/agenda"],
+    description: "Embudo visual, cuentas, acuerdos, clientes, soporte SLA, BI y personalización.",
+    routes: ["/embudo", "/clientes", "/cuentas", "/negocios", "/soporte", "/reportes", "/personalizacion", "/avisos", "/agenda"],
   },
   {
     key: "quotes",
@@ -63,10 +63,10 @@ export const CRM_MODULES: ModuleDefinition[] = [
   },
   {
     key: "campaigns",
-    label: "Campañas, Ciclo 1-7-90, Foto a Reel y Meta Ads",
+    label: "Campañas WA, Email Marketing, Ciclo 1-7-90 y Meta Ads",
     shortLabel: "Campañas & Ads",
-    description: "Campañas WA, secuencias 1-7-90, estudio Foto a Reel y Meta Ads.",
-    routes: ["/campanas"],
+    description: "Campañas WA, Email Marketing, secuencias 1-7-90, Foto a Reel y Meta Ads.",
+    routes: ["/campanas", "/email-marketing"],
   },
   {
     key: "team_sla",
