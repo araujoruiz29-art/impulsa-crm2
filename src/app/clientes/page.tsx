@@ -15,6 +15,7 @@ import {
   X,
   MessageCircle,
   MapPin,
+  ArrowRightLeft,
 } from "lucide-react";
 import { CLIENT_SOURCES, CLIENT_STAGES, formatDateCR, formatMoney, normalizeCRPhone } from "@/lib/format";
 
@@ -388,6 +389,24 @@ export default function ClientesPage() {
                     </td>
                     <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={async () => {
+                            if (!confirm(`¿Convertir "${c.company || c.contactName}" en Cuenta + Contacto + Acuerdo?`)) return;
+                            const res = await fetch(`/api/clients/${c.id}/convert`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ createDeal: true }),
+                            });
+                            if (res.ok) {
+                              alert("¡Convertido! Se creó/vinculó la Cuenta y el Acuerdo en /cuentas y /negocios.");
+                              load();
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50"
+                          title="Convertir Lead a Cuenta + Contacto + Acuerdo"
+                        >
+                          <ArrowRightLeft className="w-4 h-4" />
+                        </button>
                         <Link
                           href={`/cotizaciones?new=1&clientId=${c.id}`}
                           className="p-1.5 rounded-lg text-[#0070C0] hover:bg-sky-100"
