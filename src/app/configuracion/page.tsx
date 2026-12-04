@@ -115,6 +115,7 @@ export default function ConfiguracionPage() {
   const [testWaPhone, setTestWaPhone] = useState("");
   const [metaOAuthReady, setMetaOAuthReady] = useState(true);
   const [metaChannels, setMetaChannels] = useState({ whatsapp: false, facebook: false, instagram: false });
+  const [showMetaAdvanced, setShowMetaAdvanced] = useState(false);
 
   const loadCloudSnapshots = async () => {
     const r = await fetch("/api/backup?cloud=1");
@@ -891,41 +892,30 @@ export default function ConfiguracionPage() {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
-              <div className="font-bold text-emerald-900">URL del Webhook de tu CRM (para pegar en Meta Developers → WhatsApp → Configuración):</div>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 bg-white px-3 py-2 rounded-lg border border-emerald-200 text-emerald-900 font-mono">
-                  {integrations.metaPublicWebhookUrl
-                    ? `${String(integrations.metaPublicWebhookUrl).replace(/\/$/, "")}/api/webhooks/meta`
-                    : webhookEndpoint}
-                </code>
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigator.clipboard?.writeText(
-                      integrations.metaPublicWebhookUrl
-                        ? `${String(integrations.metaPublicWebhookUrl).replace(/\/$/, "")}/api/webhooks/meta`
-                        : webhookEndpoint
-                    )
-                  }
-                  className="px-3 py-2 bg-emerald-600 text-white rounded-lg font-semibold flex items-center gap-1"
-                >
-                  <Copy className="w-3.5 h-3.5" /> Copiar
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-2">
+            {/* Quick Test & Verify Bar (works right after 1-click connect) */}
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5 text-xs">
+              <div className="font-bold text-emerald-900">Probar tu conexión activa</div>
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={testing}
                   onClick={() => testMetaApi("verify")}
                   className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold"
                 >
-                  Verificar Conexión Meta
+                  Verificar WhatsApp
+                </button>
+                <button
+                  type="button"
+                  disabled={testing}
+                  onClick={() => testMetaApi("verify_social")}
+                  className="px-3.5 py-2 bg-[#22115d] hover:bg-indigo-900 text-white rounded-xl font-bold"
+                >
+                  Verificar Messenger e Instagram
                 </button>
                 <input
                   value={testWaPhone}
                   onChange={(e) => setTestWaPhone(e.target.value)}
-                  placeholder="8449-1975"
+                  placeholder="8888-8888"
                   className="w-32 px-2.5 py-1.5 bg-white border border-emerald-300 rounded-lg text-xs"
                 />
                 <button
@@ -934,7 +924,7 @@ export default function ConfiguracionPage() {
                   onClick={() => testMetaApi("send_test", "template")}
                   className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
                 >
-                  Enviar WhatsApp Prueba (hello_world)
+                  Enviar WhatsApp Prueba
                 </button>
                 <button
                   type="button"
@@ -947,125 +937,155 @@ export default function ConfiguracionPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="text-xs font-semibold text-slate-600">Token de Acceso Permanente (System User Token)</label>
-                <input
-                  type="password"
-                  value={String(integrations.metaAccessToken || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaAccessToken: e.target.value })}
-                  placeholder="EAAG..."
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">WhatsApp Phone Number ID</label>
-                <input
-                  value={String(integrations.metaPhoneNumberId || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaPhoneNumberId: e.target.value })}
-                  placeholder="1092837465..."
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">WhatsApp Business Account ID (WABA)</label>
-                <input
-                  value={String(integrations.metaWabaId || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaWabaId: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">Verify Token del Webhook</label>
-                <input
-                  value={String(integrations.metaVerifyToken || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaVerifyToken: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">App Secret (verificación HMAC-SHA256)</label>
-                <input
-                  type="password"
-                  value={String(integrations.metaAppSecret || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaAppSecret: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">URL Pública HTTPS (Dominio del CRM)</label>
-                <input
-                  value={String(integrations.metaPublicWebhookUrl || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaPublicWebhookUrl: e.target.value })}
-                  placeholder="https://impulsa-crm2.vercel.app"
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">Meta Ad Account ID (Opcional · Lead Ads)</label>
-                <input
-                  value={String(integrations.metaAdAccountId || "")}
-                  onChange={(e) => setIntegrations({ ...integrations, metaAdAccountId: e.target.value })}
-                  placeholder="act_123456789"
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-            </div>
+            {/* Collapsible Advanced / Manual Meta Configuration */}
+            <div className="border border-slate-200 rounded-2xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowMetaAdvanced(!showMetaAdvanced)}
+                className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-700"
+              >
+                <span>⚙️ Configuración Avanzada / Manual (Tokens, IDs y Webhook — solo si necesitas editar a mano)</span>
+                <span className="text-[#0070C0]">{showMetaAdvanced ? "Ocultar ▲" : "Mostrar ▼"}</span>
+              </button>
 
-            {/* Dedicated Messenger & Instagram Direct section */}
-            <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-[#22115d]">
-                    Facebook Messenger e Instagram Direct (Respuestas 2 vías + IA + Kanban)
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Conecta la Página de Facebook y el Instagram Profesional de esta empresa para recibir, responder, clasificar Compra vs Consulta y acomodar clientes en Ventas Kanban automáticamente.
-                  </p>
+              {showMetaAdvanced && (
+                <div className="p-4 space-y-5 bg-white border-t border-slate-200">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                    <div className="font-bold text-slate-700">URL del Webhook del CRM (Meta Developers):</div>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-white px-3 py-2 rounded-lg border border-slate-200 text-slate-800 font-mono">
+                        {integrations.metaPublicWebhookUrl
+                          ? `${String(integrations.metaPublicWebhookUrl).replace(/\/$/, "")}/api/webhooks/meta`
+                          : webhookEndpoint}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigator.clipboard?.writeText(
+                            integrations.metaPublicWebhookUrl
+                              ? `${String(integrations.metaPublicWebhookUrl).replace(/\/$/, "")}/api/webhooks/meta`
+                              : webhookEndpoint
+                          )
+                        }
+                        className="px-3 py-2 bg-slate-900 text-white rounded-lg font-semibold flex items-center gap-1"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Copiar
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="md:col-span-2">
+                      <label className="text-xs font-semibold text-slate-600">Token de Acceso Permanente (System User Token)</label>
+                      <input
+                        type="password"
+                        value={String(integrations.metaAccessToken || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaAccessToken: e.target.value })}
+                        placeholder="EAAG..."
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">WhatsApp Phone Number ID</label>
+                      <input
+                        value={String(integrations.metaPhoneNumberId || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaPhoneNumberId: e.target.value })}
+                        placeholder="1092837465..."
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">WhatsApp Business Account ID (WABA)</label>
+                      <input
+                        value={String(integrations.metaWabaId || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaWabaId: e.target.value })}
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Verify Token del Webhook</label>
+                      <input
+                        value={String(integrations.metaVerifyToken || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaVerifyToken: e.target.value })}
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">App Secret (verificación HMAC-SHA256)</label>
+                      <input
+                        type="password"
+                        value={String(integrations.metaAppSecret || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaAppSecret: e.target.value })}
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">URL Pública HTTPS (Dominio del CRM)</label>
+                      <input
+                        value={String(integrations.metaPublicWebhookUrl || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaPublicWebhookUrl: e.target.value })}
+                        placeholder="https://impulsa-crm2.vercel.app"
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Meta Ad Account ID (Opcional · Lead Ads)</label>
+                      <input
+                        value={String(integrations.metaAdAccountId || "")}
+                        onChange={(e) => setIntegrations({ ...integrations, metaAdAccountId: e.target.value })}
+                        placeholder="act_123456789"
+                        className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Manual Messenger & Instagram Direct IDs */}
+                  <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#22115d]">
+                        Facebook Messenger e Instagram Direct (IDs y Token de Página)
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Estos valores se completan solos al usar «Conectar con Meta (1 clic)». Solo edítalos si necesitas conectar una Página manualmente.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-xs font-semibold text-slate-700">Facebook Page ID (Messenger y Lead Ads)</label>
+                        <input
+                          value={String(integrations.metaPageId || "")}
+                          onChange={(e) => setIntegrations({ ...integrations, metaPageId: e.target.value })}
+                          placeholder="109876543210987"
+                          className="w-full mt-1 px-3 py-2 bg-white border border-indigo-200 rounded-xl"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-slate-700">
+                          Instagram Business Account ID (se detecta solo al verificar)
+                        </label>
+                        <input
+                          value={String(integrations.metaIgAccountId || "")}
+                          onChange={(e) => setIntegrations({ ...integrations, metaIgAccountId: e.target.value })}
+                          placeholder="17841400..."
+                          className="w-full mt-1 px-3 py-2 bg-white border border-indigo-200 rounded-xl"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Token de Página para Messenger / Instagram
+                        </label>
+                        <input
+                          type="password"
+                          value={String(integrations.metaPageAccessToken || "")}
+                          onChange={(e) => setIntegrations({ ...integrations, metaPageAccessToken: e.target.value })}
+                          placeholder="EAAG..."
+                          className="w-full mt-1 px-3 py-2 bg-white border border-indigo-200 rounded-xl"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={testing}
-                  onClick={() => testMetaApi("verify_social")}
-                  className="px-3.5 py-2 bg-[#22115d] hover:bg-indigo-900 text-white rounded-xl text-xs font-bold shrink-0"
-                >
-                  Verificar Messenger e Instagram
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-700">Facebook Page ID (Messenger y Lead Ads)</label>
-                  <input
-                    value={String(integrations.metaPageId || "")}
-                    onChange={(e) => setIntegrations({ ...integrations, metaPageId: e.target.value })}
-                    placeholder="109876543210987"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-indigo-200 rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700">
-                    Instagram Business Account ID (se detecta solo al verificar)
-                  </label>
-                  <input
-                    value={String(integrations.metaIgAccountId || "")}
-                    onChange={(e) => setIntegrations({ ...integrations, metaIgAccountId: e.target.value })}
-                    placeholder="17841400..."
-                    className="w-full mt-1 px-3 py-2 bg-white border border-indigo-200 rounded-xl"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="text-xs font-semibold text-slate-700">
-                    Token de Página para Messenger / Instagram (opcional si tu Token Permanente ya tiene asignada la Página)
-                  </label>
-                  <input
-                    type="password"
-                    value={String(integrations.metaPageAccessToken || "")}
-                    onChange={(e) => setIntegrations({ ...integrations, metaPageAccessToken: e.target.value })}
-                    placeholder="EAAG... (Page Access Token con pages_messaging e instagram_manage_messages)"
-                    className="w-full mt-1 px-3 py-2 bg-white border border-indigo-200 rounded-xl"
-                  />
-                </div>
-              </div>
+              )}
             </div>
           </div>
         )}

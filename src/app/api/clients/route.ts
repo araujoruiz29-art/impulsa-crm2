@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
             tags: String(item.tags || ""),
             estimatedValue: Number(item.estimatedValue) || 0,
             notes: String(item.notes || ""),
-            assignedTo: String(item.assignedTo || "Jelsing R."),
+            assignedTo: String(item.assignedTo || "Asesor"),
           },
         });
         created++;
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
         tags: String(body.tags || "").trim(),
         estimatedValue: Number(body.estimatedValue) || 0,
         notes: String(body.notes || "").trim(),
-        assignedTo: String(body.assignedTo || "Jelsing R."),
+        assignedTo: String(body.assignedTo || "Asesor"),
         metaCampaign: String(body.metaCampaign || "").trim(),
       },
     });

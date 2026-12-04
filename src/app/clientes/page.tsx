@@ -56,7 +56,7 @@ const EMPTY_FORM = {
   tags: "",
   estimatedValue: 0,
   notes: "",
-  assignedTo: "Jelsing R.",
+  assignedTo: "Asesor",
   metaCampaign: "",
 };
 
@@ -599,7 +599,7 @@ export default function ClientesPage() {
                 <input
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="8679-1284"
+                  placeholder="8888-8888"
                   className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
