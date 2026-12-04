@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { resolveOrCreateClientForQuote } from "../src/lib/quote-client";
+import { groupQuotesByClient } from "../src/lib/quote-groups";
 
 interface FakeClient {
   id: string;
@@ -163,4 +164,60 @@ test("all quote mutation routes invoke resolveOrCreateClientForQuote", () => {
       `${rel} must call resolveOrCreateClientForQuote`
     );
   }
+});
+
+test("groupQuotesByClient groups quotes by clientId or company name, sums totals per currency, and orders by latest quote", () => {
+  const groups = groupQuotesByClient([
+    {
+      id: "q3",
+      number: 1003,
+      clientId: "cli_1",
+      clientCode: "",
+      clientCompany: "Belleza y Estilo",
+      clientContact: "Magaly",
+      clientAddress: "",
+      clientPhone: "8888-1111",
+      clientEmail: "",
+      currency: "CRC",
+      total: 100000,
+      status: "APROBADA",
+    },
+    {
+      id: "q2",
+      number: 1002,
+      clientId: null,
+      clientCode: "",
+      clientCompany: "Hotel Sol",
+      clientContact: "Ana",
+      clientAddress: "",
+      clientPhone: "",
+      clientEmail: "ana@hotelsol.cr",
+      currency: "USD",
+      total: 500,
+      status: "ENVIADA",
+    },
+    {
+      id: "q1",
+      number: 1001,
+      clientId: "cli_1",
+      clientCode: "",
+      clientCompany: "Belleza y Estilo",
+      clientContact: "",
+      clientAddress: "",
+      clientPhone: "",
+      clientEmail: "magaly@belleza.cr",
+      currency: "CRC",
+      total: 225000,
+      status: "SEGUIMIENTO",
+    },
+  ]);
+
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].clientCompany, "Belleza y Estilo");
+  assert.equal(groups[0].quotes.length, 2);
+  assert.equal(groups[0].totalsByCurrency.CRC, 325000);
+  assert.equal(groups[0].approvedCount, 1);
+  assert.equal(groups[0].clientEmail, "magaly@belleza.cr");
+  assert.equal(groups[1].clientCompany, "Hotel Sol");
+  assert.equal(groups[1].totalsByCurrency.USD, 500);
 });

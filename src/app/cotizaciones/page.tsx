@@ -18,6 +18,10 @@ import {
   Edit3,
   Globe,
   Package,
+  ChevronDown,
+  ChevronRight,
+  Users,
+  List,
 } from "lucide-react";
 import {
   calculateQuoteTotals,
@@ -27,6 +31,7 @@ import {
   sanitizeFilename,
   TAX_MODES,
 } from "@/lib/format";
+import { groupQuotesByClient, type QuoteClientGroup } from "@/lib/quote-groups";
 
 interface ClientOpt {
   id: string;
@@ -92,6 +97,8 @@ function CotizacionesInner() {
   const [products, setProducts] = useState<ProductOpt[]>([]);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [groupByClient, setGroupByClient] = useState(true);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   // Builder state
   const [builderOpen, setBuilderOpen] = useState(false);
@@ -227,6 +234,32 @@ function CotizacionesInner() {
     if (preAiText) {
       setTimeout(() => runAiExtract(preAiText), 150);
     }
+  };
+
+  const openNewForGroup = (group: QuoteClientGroup<QuoteRecord>) => {
+    setEditingQuoteId(null);
+    const found = group.clientId ? clients.find((c) => c.id === group.clientId) : undefined;
+    setForm({
+      clientId: found?.id || group.clientId || "",
+      clientCode: found?.code || group.clientCode || "",
+      clientCompany: found?.company || group.clientCompany || "",
+      clientContact: found?.contactName || group.clientContact || "",
+      clientAddress: found?.address || group.clientAddress || "",
+      clientPhone: found?.phone || group.clientPhone || "",
+      clientEmail: found?.email || group.clientEmail || "",
+      seller: companyDefaults.seller,
+      jobTitle: "",
+      paymentTerms: companyDefaults.paymentTerms,
+      validity: companyDefaults.validity,
+      currency: companyDefaults.currency,
+      taxMode: companyDefaults.taxMode,
+      taxRate: companyDefaults.taxRate,
+      discountAmount: 0,
+      notes: "",
+    });
+    setLines([{ quantity: 1, title: "", description: "", unitPrice: 0 }]);
+    setAiText("");
+    setBuilderOpen(true);
   };
 
   const openEditBuilder = (qt: QuoteRecord, duplicate = false) => {
@@ -491,6 +524,227 @@ function CotizacionesInner() {
     }
   };
 
+  const groupedQuotes = groupQuotesByClient(quotes);
+  const allGroupsCollapsed =
+    groupedQuotes.length > 0 && groupedQuotes.every((g) => Boolean(collapsedGroups[g.key]));
+
+  const toggleGroup = (key: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleAllGroups = () => {
+    if (allGroupsCollapsed) {
+      setCollapsedGroups({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const g of groupedQuotes) next[g.key] = true;
+      setCollapsedGroups(next);
+    }
+  };
+
+  const renderQuoteRow = (qt: QuoteRecord, compactClient: boolean) => {
+    const filename = `${qt.number}-${sanitizeFilename(qt.clientCompany)}.pdf`;
+    return (
+      <tr key={qt.id} className="hover:bg-slate-50/70">
+        <td className="px-4 py-3.5 font-bold text-rose-700">#{qt.number}</td>
+        <td className="px-4 py-3.5">
+          {compactClient ? (
+            <>
+              <div className="font-semibold text-slate-900">{qt.jobTitle || "Proforma"}</div>
+              <div className="text-xs text-slate-500">
+                {qt.clientContact || qt.clientCompany}
+                {qt.seller ? ` · Asesor: ${qt.seller}` : ""}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="font-bold text-slate-900">{qt.clientCompany}</div>
+              <div className="text-xs text-slate-500">
+                {qt.clientContact || "-"} · {qt.jobTitle || "Proforma"}
+              </div>
+            </>
+          )}
+        </td>
+        <td className="px-4 py-3.5 text-xs">
+          <div className="text-slate-700 font-medium">{formatDateCR(qt.issueDate)}</div>
+          <div className="text-slate-400">
+            {qt.taxMode === "IVA_INCLUIDO"
+              ? "IVA 13% Incluido"
+              : qt.taxMode === "DESGLOSADO"
+              ? "IVA 13% Desglosado"
+              : "Exonerado"}
+          </div>
+        </td>
+        <td className="px-4 py-3.5">
+          <select
+            value={qt.status}
+            onChange={(e) => updateQuoteStatus(qt.id, e.target.value)}
+            className="text-xs font-semibold px-2 py-1 rounded-lg border border-slate-200 bg-white"
+          >
+            {QUOTE_STATUSES.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+          {qt.sentVia && (
+            <div className="text-[10px] text-emerald-700 mt-0.5">
+              Enviado: {qt.sentVia}
+            </div>
+          )}
+        </td>
+        <td className="px-4 py-3.5 text-right font-bold text-slate-900">
+          <div>{formatMoney(qt.total, qt.currency)}</div>
+          {Number((qt as QuoteRecord & { paidAmount?: number }).paidAmount || 0) > 0 && (
+            <div className="text-[10px] font-bold text-emerald-700">
+              Abonado: {formatMoney(Number((qt as QuoteRecord & { paidAmount?: number }).paidAmount || 0), qt.currency)} · Saldo:{" "}
+              {formatMoney(
+                Math.max(0, qt.total - Number((qt as QuoteRecord & { paidAmount?: number }).paidAmount || 0)),
+                qt.currency
+              )}
+            </div>
+          )}
+          {(qt as QuoteRecord & { feNumber?: string }).feNumber && (
+            <div className="text-[10px] font-mono text-indigo-700">
+              FE 4.4: {(qt as QuoteRecord & { feStatus?: string }).feStatus}
+            </div>
+          )}
+        </td>
+        <td className="px-4 py-3.5 text-right">
+          <div className="inline-flex items-center gap-1 flex-wrap justify-end">
+            <button
+              type="button"
+              onClick={async () => {
+                const rawAmt = prompt(`Registrar abono para Proforma #${qt.number} (Total ${formatMoney(qt.total, qt.currency)}). Monto recibido:`);
+                if (!rawAmt) return;
+                const amount = Number(rawAmt.replace(/[^0-9.]/g, ""));
+                if (!amount || amount <= 0) return alert("Monto inválido.");
+                const ref = prompt("Número de comprobante / referencia (SINPE / Transferencia):", "") || "";
+                const res = await fetch(`/api/quotes/${qt.id}/payments`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ amount, method: "SINPE", reference: ref }),
+                });
+                const d = await res.json();
+                if (res.ok) {
+                  alert(`✅ Abono registrado. Saldo pendiente: ${formatMoney(d.balance || 0, qt.currency)}`);
+                  loadAll();
+                } else {
+                  alert(d.error || "Error registrando abono.");
+                }
+              }}
+              className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px]"
+              title="Registrar abono parcial o pago SINPE y calcular saldo pendiente"
+            >
+              💰 Abono
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch(`/api/quotes/${qt.id}/invoice`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "fe_44" }),
+                });
+                const d = await res.json();
+                alert(d.message || d.error || "Listo");
+                loadAll();
+              }}
+              className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px]"
+              title="Emitir o generar JSON de Factura Electrónica CR (Hacienda 4.4)"
+            >
+              🧾 FE 4.4
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const customUrl = prompt("Link de pago con tarjeta (deja vacío para usar tu pasarela Tilopay/Onvo configurada):", "") || "";
+                const res = await fetch(`/api/quotes/${qt.id}/invoice`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "card_link", customUrl }),
+                });
+                const d = await res.json();
+                if (d.paymentLinkUrl) {
+                  navigator.clipboard?.writeText(d.paymentLinkUrl);
+                }
+                alert(d.message || d.error || "Listo");
+                loadAll();
+              }}
+              className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-[11px]"
+              title="Generar y guardar enlace de pago con tarjeta (Tilopay / Onvo / Compra-Click)"
+            >
+              💳
+            </button>
+            {(qt as QuoteRecord & { portalPath?: string }).portalPath && (
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}${(qt as QuoteRecord & { portalPath?: string }).portalPath}`;
+                  navigator.clipboard?.writeText(url);
+                  alert(`🔗 Enlace del Portal Cliente copiado:\n${url}\n\nEl cliente puede aprobar en 1 clic o subir su comprobante SINPE.`);
+                }}
+                className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#22115d] font-bold text-[11px]"
+                title="Copiar enlace interactivo del Portal Cliente (aprobar en 1 clic + subir SINPE)"
+              >
+                🔗 Portal
+              </button>
+            )}
+            <a
+              href={`/api/quotes/${qt.id}/pdf`}
+              target="_blank"
+              rel="noreferrer"
+              className="p-1.5 rounded-lg text-[#0070C0] hover:bg-sky-50"
+              title={`Ver PDF (${filename})`}
+            >
+              <ExternalLink className="w-4 h-4" />
+            </a>
+            <a
+              href={`/api/quotes/${qt.id}/pdf?download=1`}
+              className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+              title={`Descargar ${filename}`}
+            >
+              <Download className="w-4 h-4" />
+            </a>
+            <button
+              onClick={() => openSendModal(qt, "EMAIL")}
+              className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50"
+              title="Enviar por Correo SMTP con PDF adjunto"
+            >
+              <Mail className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => openSendModal(qt, "WHATSAPP")}
+              className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50"
+              title="Enviar por WhatsApp (Meta API o Desktop)"
+            >
+              <MessageCircle className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => openEditBuilder(qt, false)}
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              title="Editar Proforma"
+            >
+              <Edit3 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => openEditBuilder(qt, true)}
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              title="Duplicar Proforma"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => deleteQuote(qt.id)}
+              className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
+              title="Eliminar"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -510,7 +764,7 @@ function CotizacionesInner() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col lg:flex-row gap-3">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -531,234 +785,190 @@ function CotizacionesInner() {
             Buscar
           </button>
         </form>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
-        >
-          <option value="ALL">Todos los estados</option>
-          {QUOTE_STATUSES.map((s) => (
-            <option key={s.id} value={s.id}>{s.label}</option>
-          ))}
-        </select>
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          >
+            <option value="ALL">Todos los estados</option>
+            {QUOTE_STATUSES.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
 
-      {/* Quotes Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">N.º</th>
-                <th className="px-4 py-3 font-semibold">Cliente / Trabajo</th>
-                <th className="px-4 py-3 font-semibold">Fecha & Impuesto</th>
-                <th className="px-4 py-3 font-semibold">Estado</th>
-                <th className="px-4 py-3 font-semibold text-right">Total</th>
-                <th className="px-4 py-3 font-semibold text-right">Acciones Rápidas</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {quotes.map((qt) => {
-                const filename = `${qt.number}-${sanitizeFilename(qt.clientCompany)}.pdf`;
-                return (
-                  <tr key={qt.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3.5 font-bold text-rose-700">#{qt.number}</td>
-                    <td className="px-4 py-3.5">
-                      <div className="font-bold text-slate-900">{qt.clientCompany}</div>
-                      <div className="text-xs text-slate-500">
-                        {qt.clientContact || "-"} · {qt.jobTitle || "Proforma"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs">
-                      <div className="text-slate-700 font-medium">{formatDateCR(qt.issueDate)}</div>
-                      <div className="text-slate-400">
-                        {qt.taxMode === "IVA_INCLUIDO"
-                          ? "IVA 13% Incluido"
-                          : qt.taxMode === "DESGLOSADO"
-                          ? "IVA 13% Desglosado"
-                          : "Exonerado"}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <select
-                        value={qt.status}
-                        onChange={(e) => updateQuoteStatus(qt.id, e.target.value)}
-                        className="text-xs font-semibold px-2 py-1 rounded-lg border border-slate-200 bg-white"
-                      >
-                        {QUOTE_STATUSES.map((s) => (
-                          <option key={s.id} value={s.id}>{s.label}</option>
-                        ))}
-                      </select>
-                      {qt.sentVia && (
-                        <div className="text-[10px] text-emerald-700 mt-0.5">
-                          Enviado: {qt.sentVia}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-bold text-slate-900">
-                      <div>{formatMoney(qt.total, qt.currency)}</div>
-                      {Number((qt as QuoteRecord & { paidAmount?: number }).paidAmount || 0) > 0 && (
-                        <div className="text-[10px] font-bold text-emerald-700">
-                          Abonado: {formatMoney(Number((qt as QuoteRecord & { paidAmount?: number }).paidAmount || 0), qt.currency)} · Saldo:{" "}
-                          {formatMoney(
-                            Math.max(0, qt.total - Number((qt as QuoteRecord & { paidAmount?: number }).paidAmount || 0)),
-                            qt.currency
-                          )}
-                        </div>
-                      )}
-                      {(qt as QuoteRecord & { feNumber?: string }).feNumber && (
-                        <div className="text-[10px] font-mono text-indigo-700">
-                          FE 4.4: {(qt as QuoteRecord & { feStatus?: string }).feStatus}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-1 flex-wrap justify-end">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const rawAmt = prompt(`Registrar abono para Proforma #${qt.number} (Total ${formatMoney(qt.total, qt.currency)}). Monto recibido:`);
-                            if (!rawAmt) return;
-                            const amount = Number(rawAmt.replace(/[^0-9.]/g, ""));
-                            if (!amount || amount <= 0) return alert("Monto inválido.");
-                            const ref = prompt("Número de comprobante / referencia (SINPE / Transferencia):", "") || "";
-                            const res = await fetch(`/api/quotes/${qt.id}/payments`, {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ amount, method: "SINPE", reference: ref }),
-                            });
-                            const d = await res.json();
-                            if (res.ok) {
-                              alert(`✅ Abono registrado. Saldo pendiente: ${formatMoney(d.balance || 0, qt.currency)}`);
-                              loadAll();
-                            } else {
-                              alert(d.error || "Error registrando abono.");
-                            }
-                          }}
-                          className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px]"
-                          title="Registrar abono parcial o pago SINPE y calcular saldo pendiente"
-                        >
-                          💰 Abono
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await fetch(`/api/quotes/${qt.id}/invoice`, {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ action: "fe_44" }),
-                            });
-                            const d = await res.json();
-                            alert(d.message || d.error || "Listo");
-                            loadAll();
-                          }}
-                          className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px]"
-                          title="Emitir o generar JSON de Factura Electrónica CR (Hacienda 4.4)"
-                        >
-                          🧾 FE 4.4
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const customUrl = prompt("Link de pago con tarjeta (deja vacío para usar tu pasarela Tilopay/Onvo configurada):", "") || "";
-                            const res = await fetch(`/api/quotes/${qt.id}/invoice`, {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ action: "card_link", customUrl }),
-                            });
-                            const d = await res.json();
-                            if (d.paymentLinkUrl) {
-                              navigator.clipboard?.writeText(d.paymentLinkUrl);
-                            }
-                            alert(d.message || d.error || "Listo");
-                            loadAll();
-                          }}
-                          className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-[11px]"
-                          title="Generar y guardar enlace de pago con tarjeta (Tilopay / Onvo / Compra-Click)"
-                        >
-                          💳
-                        </button>
-                        {(qt as QuoteRecord & { portalPath?: string }).portalPath && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const url = `${window.location.origin}${(qt as QuoteRecord & { portalPath?: string }).portalPath}`;
-                              navigator.clipboard?.writeText(url);
-                              alert(`🔗 Enlace del Portal Cliente copiado:\n${url}\n\nEl cliente puede aprobar en 1 clic o subir su comprobante SINPE.`);
-                            }}
-                            className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#22115d] font-bold text-[11px]"
-                            title="Copiar enlace interactivo del Portal Cliente (aprobar en 1 clic + subir SINPE)"
-                          >
-                            🔗 Portal
-                          </button>
-                        )}
-                        <a
-                          href={`/api/quotes/${qt.id}/pdf`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="p-1.5 rounded-lg text-[#0070C0] hover:bg-sky-50"
-                          title={`Ver PDF (${filename})`}
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                        <a
-                          href={`/api/quotes/${qt.id}/pdf?download=1`}
-                          className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
-                          title={`Descargar ${filename}`}
-                        >
-                          <Download className="w-4 h-4" />
-                        </a>
-                        <button
-                          onClick={() => openSendModal(qt, "EMAIL")}
-                          className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50"
-                          title="Enviar por Correo SMTP con PDF adjunto"
-                        >
-                          <Mail className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openSendModal(qt, "WHATSAPP")}
-                          className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50"
-                          title="Enviar por WhatsApp (Meta API o Desktop)"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openEditBuilder(qt, false)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-                          title="Editar Proforma"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openEditBuilder(qt, true)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-                          title="Duplicar Proforma"
-                        >
-                          <Copy className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => deleteQuote(qt.id)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
-                          title="Eliminar"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {quotes.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                    No hay facturas proforma aún. Crea la primera con el botón &ldquo;Nueva Proforma&rdquo;.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          {/* View mode toggle: Grouped by client vs Flat list */}
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setGroupByClient(true)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+                groupByClient
+                  ? "bg-[#0070C0] text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+              title="Agrupar cotizaciones por cliente"
+            >
+              <Users className="w-3.5 h-3.5" /> Por cliente
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupByClient(false)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition ${
+                !groupByClient
+                  ? "bg-[#0070C0] text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+              title="Ver todas las cotizaciones en lista plana"
+            >
+              <List className="w-3.5 h-3.5" /> Lista
+            </button>
+          </div>
+
+          {groupByClient && groupedQuotes.length > 1 && (
+            <button
+              type="button"
+              onClick={toggleAllGroups}
+              className="px-3 py-2 text-xs font-semibold border border-slate-200 rounded-xl bg-white text-slate-600 hover:bg-slate-50"
+            >
+              {allGroupsCollapsed ? "Expandir todo" : "Contraer todo"}
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Quotes List: Grouped by Client or Flat Table */}
+      {quotes.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 px-4 py-10 text-center text-sm text-slate-400 shadow-xs">
+          No hay facturas proforma aún. Crea la primera con el botón &ldquo;Nueva Proforma&rdquo;.
+        </div>
+      ) : groupByClient ? (
+        <div className="space-y-3">
+          {groupedQuotes.map((group) => {
+            const isCollapsed = Boolean(collapsedGroups[group.key]);
+            const currencyEntries = Object.entries(group.totalsByCurrency);
+            return (
+              <div
+                key={group.key}
+                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
+              >
+                {/* Client Group Header */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleGroup(group.key)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleGroup(group.key);
+                    }
+                  }}
+                  className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:bg-slate-100/70 transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-slate-500 shrink-0">
+                      {isCollapsed ? (
+                        <ChevronRight className="w-4 h-4" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-slate-900 truncate">
+                          {group.clientCompany}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">
+                          {group.quotes.length}{" "}
+                          {group.quotes.length === 1 ? "proforma" : "proformas"}
+                        </span>
+                        {group.approvedCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                            {group.approvedCount}{" "}
+                            {group.approvedCount === 1 ? "aprobada" : "aprobadas"}
+                          </span>
+                        )}
+                      </div>
+                      {(group.clientContact || group.clientPhone || group.clientEmail) && (
+                        <div className="text-xs text-slate-500 truncate mt-0.5">
+                          {[group.clientContact, group.clientPhone, group.clientEmail]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0 sm:ml-4">
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold">
+                        Total cliente
+                      </div>
+                      <div className="text-sm font-bold text-slate-900">
+                        {currencyEntries
+                          .map(([curr, amt]) => formatMoney(amt, curr))
+                          .join(" + ")}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openNewForGroup(group);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 hover:bg-sky-50 hover:border-sky-300 text-[#0070C0] rounded-lg transition"
+                      title={`Crear nueva proforma para ${group.clientCompany}`}
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Nueva
+                    </button>
+                  </div>
+                </div>
+
+                {/* Client Group Quotes Table */}
+                {!isCollapsed && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50/60 border-b border-slate-100 text-left text-[11px] text-slate-500">
+                        <tr>
+                          <th className="px-4 py-2 font-semibold">N.º</th>
+                          <th className="px-4 py-2 font-semibold">Trabajo / Contacto</th>
+                          <th className="px-4 py-2 font-semibold">Fecha & Impuesto</th>
+                          <th className="px-4 py-2 font-semibold">Estado</th>
+                          <th className="px-4 py-2 font-semibold text-right">Total</th>
+                          <th className="px-4 py-2 font-semibold text-right">Acciones Rápidas</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {group.quotes.map((qt) => renderQuoteRow(qt, true))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">N.º</th>
+                  <th className="px-4 py-3 font-semibold">Cliente / Trabajo</th>
+                  <th className="px-4 py-3 font-semibold">Fecha & Impuesto</th>
+                  <th className="px-4 py-3 font-semibold">Estado</th>
+                  <th className="px-4 py-3 font-semibold text-right">Total</th>
+                  <th className="px-4 py-3 font-semibold text-right">Acciones Rápidas</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {quotes.map((qt) => renderQuoteRow(qt, false))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Proforma Builder Modal */}
       {builderOpen && (
