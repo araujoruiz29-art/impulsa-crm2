@@ -60,13 +60,57 @@ const STANDARD_MODULES: ModuleGuide[] = [
   },
   {
     id: "embudo",
-    title: "📊 Ventas · Kanban y Contactos",
-    summary: "Visualiza tus oportunidades por etapa y organiza tu cartera de clientes.",
+    title: "📊 Ventas · Kanban y Leads / Contactos",
+    summary: "Visualiza tus oportunidades por etapa, organiza tu cartera y convierte Leads en 1 clic.",
     href: "/embudo",
     bullets: [
       "Arrastra tarjetas entre Nuevo Lead, Contactado, Cotizado, Seguimiento y Ganado.",
-      "En Contactos (/clientes) filtra por etiqueta, etapa o tipo (Cliente / Interno / Proveedor).",
+      "En Leads y Contactos (/clientes) pulsa el botón de flechas (⇄) para convertir un Lead en Cuenta + Contacto + Acuerdo en 1 clic.",
       "Los contactos marcados como Compañero o Proveedor nunca reciben respuestas automáticas de la IA.",
+    ],
+  },
+  {
+    id: "cuentas",
+    title: "🏢 Cuentas y Empresas (Vista 360°)",
+    summary: "Centraliza empresas B2B, B2C, Pymes y Grandes Empresas con todo su historial en un solo panel.",
+    href: "/cuentas",
+    bullets: [
+      "Agrupa múltiples contactos, acuerdos comerciales y tickets de soporte bajo una misma empresa.",
+      "Haz clic en cualquier cuenta para abrir su Vista 360° con pipeline abierto, ingresos ganados y relaciones activas.",
+      "Filtra por segmento (B2B, B2C, Pyme, Gran Empresa) o tipo (Cliente, Prospecto, Socio, Proveedor) y completa campos personalizados.",
+    ],
+  },
+  {
+    id: "negocios",
+    title: "💼 Acuerdos · Deals y Reglas Blueprint",
+    summary: "Gestiona múltiples negocios por empresa con Kanban, pronóstico ponderado y validación Blueprint.",
+    href: "/negocios",
+    bullets: [
+      "Crea varios acuerdos independientes para una misma cuenta con monto, moneda (CRC/USD), probabilidad y fecha estimada de cierre.",
+      "Arrastra acuerdos entre etapas: si una etapa tiene regla Blueprint (ej. exigir monto > 0, fecha de cierre o motivo de pérdida), el CRM valida antes de avanzar.",
+      "Consulta arriba el total de acuerdos abiertos, pipeline bruto, pronóstico ponderado y ventas ganadas.",
+    ],
+  },
+  {
+    id: "soporte",
+    title: "🛟 Soporte y Tickets (Mesa de Ayuda con SLA)",
+    summary: "Atiende casos postventa, garantías y reclamos con tiempos SLA automáticos y escalación.",
+    href: "/soporte",
+    bullets: [
+      "Cada ticket calcula automáticamente su vencimiento SLA según prioridad: Urgente (4h), Alta (8h), Media (24h) y Baja (48h).",
+      "Vincula cada ticket a su Cuenta y Contacto, asigna responsable y cambia el estado (Abierto, En Progreso, Esperando Cliente, Resuelto, Cerrado).",
+      "Escala casos críticos con el botón de flecha superior y detecta al instante los tickets con SLA vencido.",
+    ],
+  },
+  {
+    id: "reportes",
+    title: "📈 Reportes BI, Pronóstico y Anomalías",
+    summary: "Analítica ejecutiva de ingresos esperados, embudo de conversión y alertas de riesgo comercial.",
+    href: "/reportes",
+    bullets: [
+      "Visualiza el Pronóstico Ponderado (monto × probabilidad), tasa de cierre (Win Rate) y conversión de Leads a Contactos.",
+      "Revisa el embudo por etapa, el rendimiento por canal/origen y el ranking de desempeño por vendedor.",
+      "El Control de Anomalías detecta automáticamente acuerdos estancados (+14 días), tickets con SLA vencido y leads calientes sin contactar.",
     ],
   },
   {
@@ -75,7 +119,7 @@ const STANDARD_MODULES: ModuleGuide[] = [
     summary: "Genera proformas profesionales con tu logo, cuentas bancarias y SINPE.",
     href: "/cotizaciones",
     bullets: [
-      "Carga tus productos o servicios con precios e IVA en Catálogo e inventario.",
+      "Carga productos manualmente o importa en bloque desde Sitio Web, Excel (.xlsx/.csv) o PDF en Catálogo e inventario.",
       "Emite proformas PDF listas para enviar por WhatsApp o correo corporativo.",
       "Si tienes Facturación Electrónica activa, convierte cualquier proforma en Factura 4.4 en 1 clic.",
     ],
@@ -100,6 +144,28 @@ const STANDARD_MODULES: ModuleGuide[] = [
       "Selecciona una plantilla aprobada en WhatsApp Manager y filtra por etapa o etiqueta.",
       "Activa secuencias automáticas de seguimiento (día 1, día 7, día 90) para no perder ventas.",
       "Respeta automáticamente a los clientes que solicitaron no recibir mensajes (opt-out).",
+    ],
+  },
+  {
+    id: "email_marketing",
+    title: "✉️ Email Marketing y Plantillas de Correo",
+    summary: "Crea plantillas reutilizables con variables dinámicas y envía campañas segmentadas.",
+    href: "/email-marketing",
+    bullets: [
+      "Diseña plantillas por categoría (Ventas, Seguimiento, Marketing, Soporte) usando variables como {{nombre}}, {{empresa}} y {{asesor}}.",
+      "Segmenta envíos por etapa comercial y por segmento de cuenta (B2B, B2C, Pyme, Gran Empresa).",
+      "Guarda borradores o envía de inmediato usando tu correo corporativo SMTP y consulta el historial de envíos.",
+    ],
+  },
+  {
+    id: "personalizacion",
+    title: "🎛️ Personalización Sin Código y Blueprint",
+    summary: "Adapta etapas del embudo, reglas obligatorias y campos propios sin programar.",
+    href: "/personalizacion",
+    bullets: [
+      "Crea, edita o elimina etapas del pipeline y define la probabilidad (%) que alimenta los pronósticos de Reportes BI.",
+      "Asigna reglas Blueprint a cada etapa para exigir Monto > 0, Fecha de Cierre o Motivo de Pérdida antes de mover un acuerdo.",
+      "Crea campos personalizados (Texto, Número, Lista desplegable o Fecha) para Cuentas, Contactos, Acuerdos y Tickets.",
     ],
   },
   {
@@ -257,6 +323,14 @@ const TROUBLESHOOTING = [
     q: "Hacienda rechaza una factura",
     a: "Confirma que el código CABYS sea de 13 dígitos, que el .p12 corresponda al ambiente (Sandbox vs Producción) y revisa el detalle en el historial.",
   },
+  {
+    q: "No puedo mover un Acuerdo a otra etapa en el Kanban (/negocios)",
+    a: "Esa etapa tiene una regla Blueprint obligatoria (por ejemplo, exige monto mayor a 0, fecha estimada de cierre o motivo de pérdida). Completa el campo o ajusta las reglas en Personalización y Blueprint (/personalizacion).",
+  },
+  {
+    q: "Una campaña de Email Marketing muestra 0 enviados",
+    a: "Verifica que tengas una cuenta SMTP configurada en Conexiones y empresa (/configuracion) y que tus clientes en esa etapa/segmento tengan correo registrado y no estén marcados como opt-out.",
+  },
 ];
 
 export default function ManualPage() {
@@ -358,6 +432,13 @@ export default function ManualPage() {
           href: "/bandeja",
           cta: "Abrir Bandeja",
         },
+    {
+      id: "personalizacion",
+      title: "6. Personaliza tu Pipeline, Blueprint y Campos Propios",
+      desc: "Adapta etapas, probabilidades de pronóstico, reglas Blueprint y campos personalizados para Cuentas, Acuerdos y Tickets.",
+      href: "/personalizacion",
+      cta: "Ir a Personalización",
+    },
   ];
 
   const modulesList = [
