@@ -92,6 +92,29 @@ export async function getCompanySettings(explicitWorkspaceId?: string) {
           bankAccountsJson: "[]",
         },
       });
+      await prisma.automationRule
+        .findFirst({
+          where: { workspaceId: "default", trigger: "NEW_WHATSAPP_MESSAGE", actionType: "AI_REPLY" },
+          select: { id: true },
+        })
+        .then(async (existingRule) => {
+          if (!existingRule) {
+            await prisma.automationRule.create({
+              data: {
+                workspaceId: "default",
+                name: "Respuesta inteligente de IA en WhatsApp",
+                description:
+                  "Responde consultas nuevas de WhatsApp automáticamente usando tu catálogo y base de conocimiento, y avisa al vendedor cuando el cliente está listo para comprar.",
+                trigger: "NEW_WHATSAPP_MESSAGE",
+                channel: "WHATSAPP",
+                delayHours: 0,
+                actionType: "AI_REPLY",
+                active: true,
+              },
+            });
+          }
+        })
+        .catch(() => {});
     } else {
       const now = new Date();
       const fallback: CompanySettings = {

@@ -17,11 +17,71 @@ function renderTemplate(template: string, vars: Record<string, string>) {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key] ?? "");
 }
 
+export function needsDefaultWhatsAppAiRule(
+  trigger: string,
+  existingRules: Array<{ actionType: string; active: boolean }>
+): boolean {
+  return trigger === "NEW_WHATSAPP_MESSAGE" && !existingRules.some((r) => r.actionType === "AI_REPLY");
+}
+
+export function buildRecentConversationHistory(
+  descMessages: Array<{ direction: string; body: string }>,
+  currentUserMessage?: string
+): Array<{ role: string; body: string }> {
+  const chronological = [...descMessages].reverse();
+  const trimmedCurrent = (currentUserMessage || "").trim();
+  if (
+    trimmedCurrent &&
+    chronological.length > 0 &&
+    chronological[chronological.length - 1].direction === "INBOUND" &&
+    chronological[chronological.length - 1].body.trim() === trimmedCurrent
+  ) {
+    chronological.pop();
+  }
+  return chronological.map((m) => ({
+    role: m.direction === "INBOUND" ? "Cliente" : "Asistente",
+    body: m.body,
+  }));
+}
+
+export async function ensureDefaultWhatsAppAiRule(workspaceId: string) {
+  const existing = await prisma.automationRule.findFirst({
+    where: {
+      workspaceId,
+      trigger: "NEW_WHATSAPP_MESSAGE",
+      actionType: "AI_REPLY",
+    },
+  });
+  if (existing) return existing;
+
+  return prisma.automationRule.create({
+    data: {
+      workspaceId,
+      name: "Respuesta inteligente de IA en WhatsApp",
+      description:
+        "Responde consultas nuevas de WhatsApp automáticamente usando tu catálogo y base de conocimiento, y avisa al vendedor cuando el cliente está listo para comprar.",
+      trigger: "NEW_WHATSAPP_MESSAGE",
+      channel: "WHATSAPP",
+      delayHours: 0,
+      actionType: "AI_REPLY",
+      active: true,
+    },
+  });
+}
+
 export async function runTriggerAutomations(trigger: string, ctx: TriggerContext) {
   const workspaceId = ctx.workspaceId || "default";
-  const rules = await prisma.automationRule.findMany({
-    where: { workspaceId, trigger, active: true },
+  const allTriggerRules = await prisma.automationRule.findMany({
+    where: { workspaceId, trigger },
   });
+  const rules = allTriggerRules.filter((r) => r.active);
+
+  if (needsDefaultWhatsAppAiRule(trigger, allTriggerRules) && ctx.conversationId && ctx.messageBody) {
+    const createdRule = await ensureDefaultWhatsAppAiRule(workspaceId);
+    if (createdRule.active) {
+      rules.push(createdRule);
+    }
+  }
 
   const executed: string[] = [];
 
@@ -39,6 +99,8 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
     total: quote ? formatMoney(quote.total, quote.currency) : "",
   };
 
+  let aiRepliedForConv = false;
+
   for (const rule of rules) {
     try {
       let summary = "";
@@ -50,6 +112,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
         });
         await prisma.activity.create({
           data: {
+            workspaceId,
             clientId: client.id,
             quoteId: quote?.id,
             type: "AUTOMATIZACION",
@@ -60,10 +123,13 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
         });
         summary = `Cliente ${client.company} movido a ${rule.targetStage}.`;
       } else if (rule.actionType === "AI_REPLY" && ctx.conversationId && ctx.messageBody) {
+        if (aiRepliedForConv) {
+          continue;
+        }
         const cfg = await getIntegrationSettings(workspaceId);
         const conv = await prisma.conversation.findUnique({
           where: { id: ctx.conversationId },
-          include: { messages: { orderBy: { createdAt: "asc" }, take: 10 } },
+          include: { messages: { orderBy: { createdAt: "desc" }, take: 12 } },
         });
         if (cfg.aiGlobalPaused) {
           summary = "Omitido: CRM en Modo Manual Total (IA global pausada).";
@@ -81,13 +147,11 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
             clientPhone: client?.whatsapp || client?.phone || conv.externalId,
             clientCompany: client?.company,
             conversationId: conv.id,
-            conversationHistory: conv.messages.map((m) => ({
-              role: m.direction === "INBOUND" ? "Cliente" : "Asistente",
-              body: m.body,
-            })),
+            conversationHistory: buildRecentConversationHistory(conv.messages, ctx.messageBody),
           });
 
           let status = "SIMULATED";
+          let externalMessageId = "";
           if (conv.channel === "WHATSAPP" && conv.externalId) {
             const waRes = await sendWhatsAppCloudMessage({
               workspaceId,
@@ -95,6 +159,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
               text: ai.reply,
             });
             status = waRes.simulated ? "SIMULATED" : waRes.ok ? "SENT" : "FAILED";
+            externalMessageId = waRes.externalMessageId || "";
           } else if (
             (conv.channel === "FACEBOOK" || conv.channel === "INSTAGRAM") &&
             conv.externalId
@@ -106,6 +171,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
               text: ai.reply,
             });
             status = socialRes.simulated ? "SIMULATED" : socialRes.ok ? "SENT" : "FAILED";
+            externalMessageId = socialRes.externalMessageId || "";
           }
 
           await prisma.message.create({
@@ -115,6 +181,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
               senderName: "Agente IA",
               senderRole: "AI",
               body: ai.reply,
+              externalMessageId,
               status,
             },
           });
@@ -138,6 +205,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
                   body: caption,
                   attachmentName: photo.name,
                   attachmentUrl: photo.imageUrl,
+                  externalMessageId: imgRes.externalMessageId || "",
                   status: imgRes.simulated ? "SIMULATED" : imgRes.ok ? "SENT" : "FAILED",
                 },
               });
@@ -152,6 +220,8 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
             },
           });
 
+          aiRepliedForConv = true;
+
           const toolsLabel =
             ai.toolTraces && ai.toolTraces.length > 0
               ? ` · Herramientas BD: ${ai.toolTraces.map((t) => t.tool).join(", ")}`
@@ -165,7 +235,11 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
       } else if (rule.actionType === "SEND_TEMPLATE" && client) {
         const text = renderTemplate(rule.templateText, vars);
         if ((rule.channel === "WHATSAPP" || rule.channel === "ALL") && (client.whatsapp || client.phone)) {
-          await sendWhatsAppCloudMessage({ to: client.whatsapp || client.phone, text });
+          await sendWhatsAppCloudMessage({
+            workspaceId,
+            to: client.whatsapp || client.phone,
+            text,
+          });
         }
         if (ctx.conversationId) {
           await prisma.message.create({
@@ -189,6 +263,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
       } else if (rule.actionType === "CREATE_TASK" && client) {
         await prisma.activity.create({
           data: {
+            workspaceId,
             clientId: client.id,
             quoteId: quote?.id,
             type: "TAREA",
@@ -209,6 +284,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
 
       await prisma.automationLog.create({
         data: {
+          workspaceId,
           ruleId: rule.id,
           ruleName: rule.name,
           clientId: client?.id,
@@ -221,6 +297,7 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
     } catch (err) {
       await prisma.automationLog.create({
         data: {
+          workspaceId,
           ruleId: rule.id,
           ruleName: rule.name,
           clientId: client?.id,
@@ -305,6 +382,7 @@ export async function runScheduledFollowUps() {
         }
         await prisma.activity.create({
           data: {
+            workspaceId: rule.workspaceId,
             clientId: q.clientId,
             quoteId: q.id,
             type: "AUTOMATIZACION",
@@ -320,6 +398,7 @@ export async function runScheduledFollowUps() {
 
       await prisma.automationLog.create({
         data: {
+          workspaceId: rule.workspaceId,
           ruleId: rule.id,
           ruleName: rule.name,
           clientId: q.clientId,

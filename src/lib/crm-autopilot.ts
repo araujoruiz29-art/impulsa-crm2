@@ -49,10 +49,20 @@ function mergeTags(existing: string, incoming: string[]): string {
   return Array.from(set).slice(0, 8).join(", ");
 }
 
-function deterministicFallbackAnalysis(
+export function deterministicFallbackAnalysis(
   messages: Array<{ direction: string; body: string }>,
   currentStage: string
 ) {
+  const inboundText = messages
+    .filter((m) => m.direction === "INBOUND")
+    .map((m) => m.body)
+    .join("\n")
+    .toLowerCase();
+  const outboundText = messages
+    .filter((m) => m.direction === "OUTBOUND")
+    .map((m) => m.body)
+    .join("\n")
+    .toLowerCase();
   const allText = messages.map((m) => m.body).join("\n").toLowerCase();
   const hasOutbound = messages.some((m) => m.direction === "OUTBOUND");
 
@@ -60,15 +70,37 @@ function deterministicFallbackAnalysis(
     ? currentStage
     : "NUEVO") as StageId;
 
-  if (/(comprobante|ya pagu|transferencia realizada|sinpe hecho|gracias por su compra|pedido confirmado|aprobamos la proforma)/i.test(allText)) {
+  const hasOutboundQuoteOrPrice =
+    /(₡|\$\s*\d|\b\d{3,}\s*colones|\bproforma\s*#\d|adjunto.*proforma|te paso la (proforma|cotizaci[oó]n|propuesta)|iva incluido)/i.test(
+      outboundText
+    );
+  const hasInboundQuoteRequest =
+    /(cotiz|proforma|presupuesto|precio|cu[aá]nto vale|cu[aá]nto cuesta|cu[aá]nto ser[ií]a)/i.test(
+      inboundText
+    );
+
+  if (
+    /(comprobante|ya pagu|transferencia realizada|sinpe hecho|pedido confirmado|aprobamos la proforma)/i.test(
+      inboundText
+    ) ||
+    /(gracias por su compra|pedido confirmado)/i.test(allText)
+  ) {
     stage = "GANADO";
-  } else if (/(no gracias|ya compramos|cancelar|no nos interesa|descartado)/i.test(allText)) {
+  } else if (/(no gracias|ya compramos|cancelar|no nos interesa|descartado)/i.test(inboundText)) {
     stage = "PERDIDO";
-  } else if (/(descuento|rebaja|mejor precio|negociar|ajustar tallas|revisando con mi socio)/i.test(allText)) {
+  } else if (
+    /(descuento|rebaja|mejor precio|negociar|ajustar tallas|revisando con mi socio)/i.test(
+      inboundText
+    )
+  ) {
     stage = "NEGOCIACION";
-  } else if (/(lo voy a pensar|te confirmo|te aviso|lunes|martes|mi[eé]rcoles|jueves|viernes|pr[oó]xima semana|cierre de recepci[oó]n)/i.test(allText)) {
+  } else if (
+    /(lo voy a pensar|te confirmo|te aviso|lunes|martes|mi[eé]rcoles|jueves|viernes|pr[oó]xima semana|cierre de recepci[oó]n)/i.test(
+      inboundText
+    )
+  ) {
     stage = "SEGUIMIENTO";
-  } else if (/(proforma|cotizaci[oó]n|₡|colones|precio|iva incluido|te paso la propuesta)/i.test(allText) && hasOutbound) {
+  } else if (hasOutbound && (hasOutboundQuoteOrPrice || hasInboundQuoteRequest)) {
     stage = "COTIZADO";
   } else if (hasOutbound && stage === "NUEVO") {
     stage = "CONTACTADO";
@@ -113,7 +145,7 @@ function deterministicFallbackAnalysis(
 
   const hasBuyingSignal =
     /(comprar|ordenar|reservar|apartar|agendar cita|hacer el pedido|confirm|aprob|lo quiero|me lo llevo|sinpe|iban|pagar|transferencia|cotiz|proforma|factura|cu[aá]nto vale|cu[aá]nto cuesta)/i.test(
-      allText
+      inboundText
     );
   const buyingIntent: "COMPRA_REAL" | "CONSULTA" =
     hasBuyingSignal || ["COTIZADO", "NEGOCIACION", "GANADO"].includes(stage)

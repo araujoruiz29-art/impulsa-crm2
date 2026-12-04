@@ -132,6 +132,7 @@ export async function POST(req: NextRequest) {
         : "NEW_WHATSAPP_MESSAGE";
 
     const automations = await runTriggerAutomations(trigger, {
+      workspaceId,
       clientId: client.id,
       conversationId: conv.id,
       messageBody,

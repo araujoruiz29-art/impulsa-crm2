@@ -9,7 +9,7 @@ import {
   verifyMetaWebhookSignature,
 } from "@/lib/meta";
 import { normalizeCRPhone } from "@/lib/format";
-import { runTriggerAutomations } from "@/lib/automations";
+import { buildRecentConversationHistory, runTriggerAutomations } from "@/lib/automations";
 import { downloadAndTranscribeMetaAudio } from "@/lib/audio";
 import { generateAiReply, qualifyLeadAndNotifySeller } from "@/lib/ai-agent";
 import { downloadMetaWhatsAppImage, identifyShoeAndFetchLiveStock } from "@/lib/vision-stock";
@@ -409,9 +409,16 @@ export async function POST(req: NextRequest) {
               isAudio: Boolean(isAudio),
             });
 
+            const freshAiConv = autoVisionReply
+              ? await prisma.conversation.findUnique({
+                  where: { id: canonicalConv.id },
+                  select: { aiEnabled: true },
+                })
+              : null;
+
             if (
               autoVisionReply &&
-              canonicalConv.aiEnabled &&
+              freshAiConv?.aiEnabled &&
               !wsCfg.aiGlobalPaused &&
               !skipAiForExistingClient
             ) {
@@ -1000,7 +1007,7 @@ export async function POST(req: NextRequest) {
         const latestConv =
           (await prisma.conversation.findUnique({
             where: { id: conv.id },
-            include: { messages: { orderBy: { createdAt: "asc" }, take: 10 } },
+            include: { messages: { orderBy: { createdAt: "desc" }, take: 12 } },
           })) || null;
 
         const skipAiForExisting =
@@ -1021,10 +1028,7 @@ export async function POST(req: NextRequest) {
             clientPhone: client.whatsapp || client.phone || "",
             clientCompany: client.company,
             conversationId: conv.id,
-            conversationHistory: latestConv.messages.map((m) => ({
-              role: m.direction === "INBOUND" ? "Cliente" : "Asistente",
-              body: m.body,
-            })),
+            conversationHistory: buildRecentConversationHistory(latestConv.messages, bodyText),
           });
           const sendRes = await sendMetaSocialMessage({
             workspaceId: msgWsId,

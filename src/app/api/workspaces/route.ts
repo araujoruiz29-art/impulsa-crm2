@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getActiveWorkspaceId, getCurrentSession, requireOwnerOrAdmin, WORKSPACE_COOKIE } from "@/lib/workspace";
 import { normalizePlan, resolveEnabledModules } from "@/lib/plans";
+import { ensureDefaultWhatsAppAiRule } from "@/lib/automations";
 
 export async function GET() {
   const session = await getCurrentSession();
@@ -151,19 +152,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    await prisma.automationRule.create({
-      data: {
-        workspaceId: slug,
-        name: "Respuesta inteligente de IA en WhatsApp",
-        description:
-          "Responde consultas nuevas, califica el interés y avisa al vendedor cuando el cliente está listo para comprar.",
-        trigger: "NEW_WHATSAPP_MESSAGE",
-        channel: "WHATSAPP",
-        delayHours: 0,
-        actionType: "AI_REPLY",
-        active: true,
-      },
-    });
+    await ensureDefaultWhatsAppAiRule(slug);
 
     const res = NextResponse.json({ workspace: company }, { status: 201 });
     res.cookies.set(WORKSPACE_COOKIE, slug, {

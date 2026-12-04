@@ -1,4 +1,4 @@
-import { getCompanySettings, parseBankAccounts, prisma } from "./prisma";
+import { getCompanySettings, getIntegrationSettings, parseBankAccounts, prisma } from "./prisma";
 import { formatMoney } from "./format";
 import type { GeminiFunctionDeclaration, GeminiToolExecutionResult, GeminiToolTrace } from "./gemini";
 import { appendClientMemoryFact } from "./ai-memory";
@@ -618,8 +618,9 @@ export async function executeAiDbTool(
 
     if (toolName === "consultar_empresa_y_conocimiento") {
       const topic = String(rawArgs.topic || "").trim().toLowerCase();
-      const [company, docs] = await Promise.all([
+      const [company, integrations, docs] = await Promise.all([
         getCompanySettings(workspaceId),
+        getIntegrationSettings(workspaceId),
         prisma.knowledgeDocument.findMany({
           where: { workspaceId, active: true },
           orderBy: { updatedAt: "desc" },
@@ -627,19 +628,32 @@ export async function executeAiDbTool(
         }),
       ]);
       const banks = parseBankAccounts(company.bankAccountsJson);
+      const kbText = (integrations.aiKnowledgeBase || "").trim();
+      const candidateDocs = [
+        ...docs.map((d) => ({
+          title: d.title,
+          category: d.category,
+          content: (d.content || "").replace(/<!--IMPULSA_TRAINING_JSON:[\s\S]*?-->/g, "").trim().slice(0, 2000),
+        })),
+        ...(kbText
+          ? [
+              {
+                title: "Base de conocimiento",
+                category: "Empresa",
+                content: kbText.slice(0, 2000),
+              },
+            ]
+          : []),
+      ];
       const tokens = topic.split(/[^a-záéíóúñ0-9]+/).filter((w) => w.length >= 3);
       const matchedDocs =
         tokens.length > 0
-          ? docs.filter((d) => {
+          ? candidateDocs.filter((d) => {
               const hay = `${d.title} ${d.category} ${d.content}`.toLowerCase();
               return tokens.some((t) => hay.includes(t));
             })
-          : docs;
-      const selectedDocs = (matchedDocs.length > 0 ? matchedDocs : docs).slice(0, 6).map((d) => ({
-        title: d.title,
-        category: d.category,
-        content: (d.content || "").replace(/<!--IMPULSA_TRAINING_JSON:[\s\S]*?-->/g, "").trim().slice(0, 2000),
-      }));
+          : candidateDocs;
+      const selectedDocs = (matchedDocs.length > 0 ? matchedDocs : candidateDocs).slice(0, 6);
 
       return {
         ok: true,

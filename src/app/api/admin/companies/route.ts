@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/workspace";
 import { hashPassword } from "@/lib/password";
 import { ALL_MODULE_KEYS, PLAN_PRESETS, normalizePlan, resolveEnabledModules } from "@/lib/plans";
+import { ensureDefaultWhatsAppAiRule } from "@/lib/automations";
 
 // SuperAdmin-only SaaS companies control panel API (fail-closed)
 export async function GET() {
@@ -348,6 +349,8 @@ export async function POST(req: NextRequest) {
         aiKnowledgeBase: "",
       },
     });
+
+    await ensureDefaultWhatsAppAiRule(slug);
 
     return NextResponse.json(
       { ok: true, company, ownerEmail: user.email, message: `✅ Empresa "${brandName}" creada y aislada para ${user.email}.` },
