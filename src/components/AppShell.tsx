@@ -43,6 +43,8 @@ import {
   LifeBuoy,
   SlidersHorizontal,
   Mail,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { EmberAssistant } from "@/components/EmberAssistant";
 import { WhatsAppSoftphone } from "@/components/WhatsAppSoftphone";
@@ -176,8 +178,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [creatingWs, setCreatingWs] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [liveToast, setLiveToast] = useState("");
   const lastAlertRef = React.useRef<{ alerts: number; unread: number } | null>(null);
+  const searchInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [activeWsId, setActiveWsId] = useState("default");
@@ -279,13 +283,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const savedSound = localStorage.getItem("impulsa_sound_alerts");
     if (savedSound === "0") setSoundEnabled(false);
 
+    const isDarkActive = document.documentElement.classList.contains("dark");
+    setTheme(isDarkActive ? "dark" : "light");
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    };
   }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", next === "dark");
+    }
+    try {
+      localStorage.setItem("impulsa_theme", next);
+    } catch {
+      // ignore storage quota errors
+    }
+  };
 
   useEffect(() => {
     if (isPublicClientPage) return;
@@ -365,21 +396,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-[#F7F8FC] text-slate-900">
+    <div
+      className={`min-h-screen flex transition-colors duration-150 ${
+        isHotelMode
+          ? "bg-[#F7F8FC] text-slate-900"
+          : "crm-workspace bg-[var(--surface-canvas)] text-[var(--ink-primary)]"
+      }`}
+    >
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      {/* Left Sidebar (Impulsa clean white layout OR StaySuite dark hospitality theme) */}
+      {/* Left Sidebar (Impulsa Linear/Attio refined layout OR StaySuite dark hospitality theme) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 flex flex-col transition-transform lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 w-[252px] flex flex-col transition-transform lg:translate-x-0 lg:static ${
           isHotelMode
             ? "bg-slate-950 text-slate-200 border-r border-white/10"
-            : "bg-white border-r border-slate-200/90"
+            : "bg-white dark:bg-[#111114] border-r border-zinc-200/85 dark:border-zinc-800/90"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         {/* Brand Header: StaySuite Luxury Emblem vs Impulsa CRM */}
@@ -422,62 +459,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </>
         ) : (
-          <div className="px-4 pt-5 pb-4 border-b border-slate-100 relative flex items-center justify-center">
+          <div className="px-4 h-14 border-b border-zinc-200/80 dark:border-zinc-800/90 flex items-center justify-between shrink-0">
             <Link
               href="/"
-              className="flex flex-col items-center justify-center gap-1 text-[#22115d] select-none"
+              className="flex items-center gap-2.5 select-none group"
               onClick={() => setMobileOpen(false)}
               aria-label="impulsa CRM"
             >
-              <Image
-                src="/brand/impulsa-symbol.svg"
-                alt=""
-                width={52}
-                height={52}
-                priority
-                className="w-[52px] h-[52px] object-contain block"
-              />
-              <span className="flex flex-col items-center font-bold text-[26px] leading-[1.08] tracking-[-0.9px] text-[#22115d]">
-                impulsa
-                <small className="text-[9px] font-semibold tracking-[4px] leading-none text-[#22115d] mt-1.5 ml-1 uppercase">
+              <div className="w-8 h-8 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 flex items-center justify-center shadow-2xs group-hover:border-zinc-300 dark:group-hover:border-zinc-700 transition">
+                <Image
+                  src="/brand/impulsa-symbol.svg"
+                  alt=""
+                  width={22}
+                  height={22}
+                  priority
+                  className="w-[22px] h-[22px] object-contain block"
+                />
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-display font-bold text-[18px] leading-none tracking-[-0.03em] text-[#22115d] dark:text-zinc-50">
+                  impulsa
+                </span>
+                <span className="text-[9px] font-bold tracking-[0.18em] px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 uppercase">
                   CRM
-                </small>
-              </span>
+                </span>
+              </div>
             </Link>
             <button
-              className="lg:hidden absolute right-3 top-3 p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              className="lg:hidden p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               onClick={() => setMobileOpen(false)}
               aria-label="Cerrar menú"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
         {/* Sidebar Search */}
-        <div className="px-3.5 pt-3 pb-1">
-          <form onSubmit={handleGlobalSearch} className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="px-3 pt-3 pb-1.5">
+          <form onSubmit={handleGlobalSearch} className="relative group">
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              ref={searchInputRef}
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
-              placeholder={isHotelMode ? "Buscar huésped o reserva..." : "Buscar contacto o proforma..."}
-              className={`w-full pl-8 pr-2.5 py-2 text-xs rounded-xl focus:outline-none focus:ring-2 ${
+              placeholder={isHotelMode ? "Buscar huésped o reserva..." : "Buscar contacto o deal..."}
+              className={`w-full pl-8 pr-11 py-1.5 text-xs rounded-lg focus:outline-none focus:ring-2 transition ${
                 isHotelMode
                   ? "bg-slate-900 border border-white/15 text-white placeholder:text-slate-400 focus:ring-cyan-400/40"
-                  : "bg-slate-50 border border-slate-200/80 focus:ring-indigo-900/15"
+                  : "bg-zinc-50/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-900 focus:border-zinc-300 dark:focus:border-zinc-700 focus:ring-indigo-500/15"
               }`}
             />
+            {!isHotelMode && (
+              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-medium text-zinc-400 dark:text-zinc-500 bg-white dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 rounded absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                ⌘K
+              </kbd>
+            )}
           </form>
         </div>
 
         {/* Grouped Navigation */}
-        <nav className="flex-1 px-3 py-2 space-y-4 overflow-y-auto">
+        <nav className="flex-1 px-2.5 py-2 space-y-4 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
               <div
-                className={`px-3 mb-1.5 text-[10px] font-bold tracking-wider uppercase ${
-                  isHotelMode ? "text-[#C8B595]/80" : "text-slate-400"
+                className={`px-2.5 mb-1 text-[10px] font-semibold tracking-[0.08em] uppercase ${
+                  isHotelMode ? "text-[#C8B595]/80" : "text-zinc-400 dark:text-zinc-500"
                 }`}
               >
                 {isHotelMode ? HOTEL_GROUP_TITLES[group.title] || group.title : group.title}
@@ -510,11 +557,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         !isHotelMode && active
                           ? {
                               backgroundColor: "var(--brand-soft)",
-                              color: "var(--brand-primary)",
+                              color: theme === "dark" ? "#fafafa" : "var(--brand-primary)",
                             }
                           : undefined
                       }
-                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] transition ${
+                      className={`relative flex items-center justify-between gap-2 px-2.5 py-[7px] rounded-lg text-[13px] transition-colors ${
                         isHotelMode
                           ? active
                             ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold shadow-md shadow-indigo-900/40"
@@ -522,15 +569,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             ? "text-slate-500 font-medium hover:bg-white/5"
                             : "text-slate-300 font-medium hover:bg-white/10 hover:text-white"
                           : active
-                          ? "font-bold"
+                          ? "font-semibold"
                           : itemLocked
-                          ? "text-slate-400 font-medium hover:bg-slate-100/60"
-                          : "text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900"
+                          ? "text-zinc-400 dark:text-zinc-600 font-medium hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40"
+                          : "text-zinc-600 dark:text-zinc-400 font-medium hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70 hover:text-zinc-950 dark:hover:text-zinc-100"
                       }`}
                     >
+                      {!isHotelMode && active && (
+                        <span
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
+                          style={{
+                            backgroundColor:
+                              theme === "dark" ? "var(--brand-accent)" : "var(--brand-primary)",
+                          }}
+                        />
+                      )}
                       <span className="flex items-center gap-2.5 min-w-0">
                         <Icon
-                          className="w-4 h-4 shrink-0"
+                          className="w-[15px] h-[15px] shrink-0"
                           style={
                             isHotelMode
                               ? active
@@ -539,25 +595,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 ? { color: "#fb7185" }
                                 : { color: "#94a3b8" }
                               : active
-                              ? { color: "var(--brand-primary)" }
+                              ? {
+                                  color:
+                                    theme === "dark" ? "var(--brand-accent)" : "var(--brand-primary)",
+                                }
                               : "badgeKey" in item && item.badgeKey === "alerts" && badgeCount > 0
                               ? { color: "#e11d48" }
-                              : { color: "#94a3b8" }
+                              : undefined
                           }
                         />
                         <span className="truncate">{itemLabel}</span>
                       </span>
                       {itemLocked ? (
-                        <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <Lock className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-600 shrink-0" />
                       ) : (
                         badgeCount > 0 && (
                           <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                            className={`text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full leading-none ${
                               "badgeKey" in item && item.badgeKey === "alerts"
                                 ? "bg-rose-600 text-white"
                                 : isHotelMode
                                 ? "bg-cyan-400 text-slate-950"
-                                : "bg-indigo-900 text-white"
+                                : "bg-zinc-900 dark:bg-indigo-500 text-white"
                             }`}
                           >
                             {badgeCount}
@@ -573,8 +632,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {isFeEnabled && (
             <div>
               <div
-                className={`px-3 mb-1.5 text-[10px] font-bold tracking-wider uppercase ${
-                  isHotelMode ? "text-[#C8B595]/80" : "text-slate-400"
+                className={`px-2.5 mb-1 text-[10px] font-semibold tracking-[0.08em] uppercase ${
+                  isHotelMode ? "text-[#C8B595]/80" : "text-zinc-400 dark:text-zinc-500"
                 }`}
               >
                 HACIENDA COSTA RICA
@@ -582,17 +641,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/facturacion"
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition ${
+                className={`flex items-center gap-2.5 px-2.5 py-[7px] rounded-lg text-[13px] transition-colors ${
                   pathname.startsWith("/facturacion")
                     ? isHotelMode
                       ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold"
-                      : "bg-sky-50 text-[#0070C0] font-bold"
+                      : "bg-sky-50 dark:bg-sky-500/15 text-[#0070C0] dark:text-sky-300 font-semibold"
                     : isHotelMode
                     ? "text-slate-300 font-medium hover:bg-white/10 hover:text-white"
-                    : "text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900"
+                    : "text-zinc-600 dark:text-zinc-400 font-medium hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70 hover:text-zinc-950 dark:hover:text-zinc-100"
                 }`}
               >
-                <Receipt className="w-4 h-4 shrink-0" />
+                <Receipt className="w-[15px] h-[15px] shrink-0" />
                 <span>Facturación CR 4.4</span>
               </Link>
             </div>
@@ -632,22 +691,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area with Top Header Bar */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/90 px-4 md:px-6 h-14 flex items-center justify-between gap-3">
+        <header
+          className={`sticky top-0 z-20 backdrop-blur-md px-4 md:px-6 h-14 flex items-center justify-between gap-3 border-b ${
+            isHotelMode
+              ? "bg-white/95 border-slate-200/90"
+              : "bg-white/85 dark:bg-[#111114]/85 border-zinc-200/80 dark:border-zinc-800/90"
+          }`}
+        >
           {/* Left: Mobile Menu + Breadcrumb */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+              className="lg:hidden p-1.5 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               aria-label="Abrir menú"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
+            <div className="flex items-center gap-2 text-xs text-zinc-400 dark:text-zinc-500 truncate">
               <span className="hidden sm:inline font-medium">
-                {isHotelMode ? "Propiedad Hotelera" : "Espacio de trabajo"}
+                {isHotelMode ? "Propiedad Hotelera" : activeWs?.brandName || "Espacio de trabajo"}
               </span>
-              <span className="hidden sm:inline">/</span>
-              <span className="font-bold text-slate-800 text-sm truncate">
+              <span className="hidden sm:inline text-zinc-300 dark:text-zinc-700">/</span>
+              <span className="font-display font-semibold text-zinc-900 dark:text-zinc-50 text-sm tracking-tight truncate">
                 {currentNavLabel}
               </span>
               {isHotelMode && (
@@ -658,8 +723,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* Right: PWA Install + Live Alerts Toggle + Multi-company Workspace Switcher */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: PWA Install + Theme Toggle + Live Alerts Toggle + Multi-company Workspace Switcher */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {installPrompt && (
               <button
                 type="button"
@@ -668,13 +733,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   const choice = await installPrompt.userChoice;
                   if (choice.outcome === "accepted") setInstallPrompt(null);
                 }}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[#22115d] text-xs font-bold transition"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 border border-indigo-200 dark:border-indigo-500/30 text-[#22115d] dark:text-indigo-300 text-xs font-semibold transition"
                 title="Instala impulsa CRM como app en tu celular o computadora"
               >
                 <Smartphone className="w-3.5 h-3.5" />
                 Instalar App
               </button>
             )}
+
+            {/* Optional Light / Dark Mode Selector (disabled in Hotel Mode) */}
+            {!isHotelMode && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-xs font-medium transition"
+                title={theme === "dark" ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
+                aria-label={theme === "dark" ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
+              >
+                {theme === "dark" ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="hidden md:inline">Claro</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-zinc-500" />
+                    <span className="hidden md:inline">Oscuro</span>
+                  </>
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -688,10 +777,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }
                 }
               }}
-              className={`p-1.5 rounded-xl border text-xs transition ${
+              className={`p-1.5 rounded-lg border text-xs transition ${
                 soundEnabled
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                  : "bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100"
+                  ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25"
+                  : "bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               }`}
               title={
                 soundEnabled
@@ -705,7 +794,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="relative">
               <button
                 onClick={() => setSwitcherOpen(!switcherOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white text-xs font-semibold text-slate-800 transition shadow-2xs"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 text-xs font-semibold text-zinc-800 dark:text-zinc-100 transition shadow-2xs"
               >
                 {activeWs?.logoPath ? (
                   <img
@@ -715,17 +804,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   />
                 ) : (
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    className="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white/20"
                     style={{ backgroundColor: activeWs?.primaryColor || "#1E1046" }}
                   />
                 )}
-                <span className="max-w-[140px] sm:max-w-[190px] truncate">
+                <span className="max-w-[130px] sm:max-w-[180px] truncate">
                   {activeWs?.brandName || "Mi Empresa"}
                 </span>
-                <span className="hidden md:inline text-[11px] font-normal text-slate-400">
+                <span className="hidden lg:inline text-[11px] font-normal text-zinc-400 dark:text-zinc-500 tabular-nums">
                   · {activeWs?.clientsCount ?? 0} contactos
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
               </button>
 
               {switcherOpen && (
