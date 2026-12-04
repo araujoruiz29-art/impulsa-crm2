@@ -101,34 +101,39 @@ interface WorkspaceSummary {
 
 const NAV_GROUPS = [
   {
-    title: "TU ESPACIO",
+    title: "PRINCIPAL",
     items: [
       { href: "/", label: "Resumen", icon: LayoutDashboard },
       { href: "/bandeja", label: "Conversaciones", icon: MessageSquare, badgeKey: "unread" as const },
       { href: "/avisos", label: "Avisos al vendedor", icon: BellRing, badgeKey: "alerts" as const },
-      { href: "/embudo", label: "Ventas · Kanban", icon: Kanban },
-      { href: "/negocios", label: "Acuerdos · Deals", icon: Briefcase },
-      { href: "/cuentas", label: "Cuentas · Empresas", icon: Building2 },
-      { href: "/clientes", label: "Leads y Contactos", icon: Users },
-      { href: "/soporte", label: "Soporte y Tickets", icon: LifeBuoy },
-      { href: "/reportes", label: "Reportes BI y Pronóstico", icon: BarChart3 },
       { href: "/agenda", label: "Agenda y tareas", icon: Calendar },
     ],
   },
   {
-    title: "CATÁLOGO Y PROFORMAS",
+    title: "VENTAS Y CRM",
     items: [
+      { href: "/clientes", label: "Leads y Contactos", icon: Users },
+      { href: "/cuentas", label: "Cuentas · Empresas", icon: Building2 },
+      { href: "/embudo", label: "Ventas · Kanban", icon: Kanban },
+      { href: "/negocios", label: "Acuerdos · Deals", icon: Briefcase },
       { href: "/cotizaciones", label: "Cotizaciones PDF", icon: FileText },
       { href: "/catalogo", label: "Catálogo e inventario", icon: Package },
     ],
   },
   {
-    title: "IA Y SISTEMA",
+    title: "MARKETING Y ANÁLISIS",
     items: [
-      { href: "/conocimiento", label: "Conocimiento y docs", icon: BookOpen },
       { href: "/campanas", label: "Campañas WA y 1-7-90", icon: Megaphone },
       { href: "/email-marketing", label: "Email Marketing", icon: Mail },
+      { href: "/soporte", label: "Soporte y Tickets", icon: LifeBuoy },
+      { href: "/reportes", label: "Reportes BI y Pronóstico", icon: BarChart3 },
+    ],
+  },
+  {
+    title: "IA Y SISTEMA",
+    items: [
       { href: "/automatizaciones", label: "Agente IA y reglas", icon: Bot },
+      { href: "/conocimiento", label: "Conocimiento y docs", icon: BookOpen },
       { href: "/personalizacion", label: "Personalización y Blueprint", icon: SlidersHorizontal },
       { href: "/configuracion", label: "Conexiones y empresa", icon: Settings },
       { href: "/manual", label: "Manual de uso", icon: FileQuestion },
@@ -139,8 +144,9 @@ const NAV_GROUPS = [
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 const HOTEL_GROUP_TITLES: Record<string, string> = {
-  "TU ESPACIO": "RECEPCIÓN Y RESERVAS",
-  "CATÁLOGO Y PROFORMAS": "HABITACIONES Y VOUCHERS",
+  "PRINCIPAL": "RECEPCIÓN Y RESERVAS",
+  "VENTAS Y CRM": "HUÉSPEDES, HABITACIONES Y VOUCHERS",
+  "MARKETING Y ANÁLISIS": "CAMPAÑAS, SOPORTE Y ROI",
   "IA Y SISTEMA": "EMBER AI Y CANALES",
 };
 

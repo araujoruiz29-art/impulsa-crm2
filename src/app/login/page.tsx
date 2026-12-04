@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Lock,
@@ -76,10 +77,9 @@ function ImpulsaAnimatedSymbol({ className = "w-44 h-44" }: { className?: string
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialMode = searchParams.get("mode") === "register" ? "register" : "login";
   const workspaceParam = (searchParams.get("workspace") || "").trim();
 
-  const mode: "login" | "register" = initialMode;
+  const mode = "login" as "login" | "register";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -346,8 +346,15 @@ function LoginFormInner() {
                   )}
                 </div>
               ) : (
-                <div className="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-[#9dbbff]">
-                  <Sparkles className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/10 flex items-center justify-center">
+                  <Image
+                    src="/brand/impulsa-symbol.svg"
+                    alt="impulsa CRM"
+                    width={26}
+                    height={26}
+                    priority
+                    className="w-[26px] h-[26px] object-contain"
+                  />
                 </div>
               )}
               <div className={hasCustomLogo ? "text-center" : ""}>

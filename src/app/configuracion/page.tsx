@@ -1407,7 +1407,7 @@ export default function ConfiguracionPage() {
                 <div className="text-xs text-indigo-950 space-y-1">
                   <div className="font-bold flex items-center gap-1.5">
                     <Cloud className="w-4 h-4 text-[#0070C0]" />
-                    Respaldos Guardados en la Nube ({cloudSnapshots.length} puntos de restauración · 19 tablas)
+                    Respaldos Guardados en la Nube ({cloudSnapshots.length} puntos de restauración · 25 tablas)
                   </div>
                   <p className="text-indigo-900/80">
                     Guarda instantáneas completas de tu empresa directamente en la nube de PostgreSQL (clientes, chats, proformas, abonos, catálogo, citas, llamadas VoIP, campañas, ciclo 1-7-90 y conexiones) sin depender de SMTP. Se conservan las últimas 12 copias.

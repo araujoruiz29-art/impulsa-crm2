@@ -62,7 +62,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "02",
     title: "Resumen (Tablero Comercial)",
     route: "/",
-    group: "TU ESPACIO",
+    group: "PRINCIPAL",
     summary:
       "Vista ejecutiva en tiempo real del negocio: monto en negociación, proformas enviadas y ganadas, mensajes sin leer, avisos de compra urgentes y tareas del día. Excluye automáticamente contactos marcados como Compañero/Agente o Proveedor (Sin IA) para que tus métricas reflejen solo clientes reales.",
     tip: "Es la primera pantalla que conviene revisar cada mañana: en menos de 1 minuto ves si hay clientes listos para comprar, mensajes pendientes o pasos restantes en «Puesta en marcha (5 pasos)».",
@@ -101,7 +101,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "03",
     title: "Conversaciones (Bandeja Omnicanal)",
     route: "/bandeja",
-    group: "TU ESPACIO",
+    group: "PRINCIPAL",
     summary:
       "Centraliza en una sola pantalla todos los mensajes entrantes y salientes de WhatsApp Business, Correo Corporativo multi-cuenta, Messenger e Instagram, asistidos por el Agente de IA. Unifica automáticamente hilos del mismo número de WhatsApp para evitar chats duplicados.",
     tip: "Si activas «🆕 IA: Solo Clientes Nuevos», el bot atenderá únicamente a prospectos nuevos (etapa Nuevo Lead) sin intervenir en clientes existentes. Y para compañeros de trabajo o agentes, toca «👥 Compañero · Sin IA» una sola vez para apagarles la IA para siempre.",
@@ -197,7 +197,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "04",
     title: "Avisos al Vendedor (Clientes Listos para Comprar)",
     route: "/avisos",
-    group: "TU ESPACIO",
+    group: "PRINCIPAL",
     summary:
       "Bandeja prioritaria de alertas de venta caliente. Cada vez que el Agente de IA detecta señales claras de compra (cantidades, pedido, solicitud de proforma o SINPE), pausa automáticamente el bot y crea un aviso aquí. Los contactos marcados como Compañero/Agente o Proveedor (Sin IA) nunca generan avisos.",
     tip: "Este módulo garantiza que nunca se pierda un cierre: el bot atiende las consultas iniciales y te entrega el cliente listo para facturar.",
@@ -239,7 +239,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "05",
     title: "Ventas · Kanban (Embudo de Ventas)",
     route: "/embudo",
-    group: "TU ESPACIO",
+    group: "VENTAS Y CRM",
     summary:
       "Tablero visual por columnas (Nuevo, Contactado, Cotizado, Seguimiento, Ganado y Perdido) con el monto total en colones acumulado en cada etapa y panel completo de vista previa deslizable. Excluye automáticamente contactos internos (Compañeros/Proveedores Sin IA).",
     tip: "Haz clic sobre cualquier tarjeta para abrir su panel completo a la derecha (chat reciente, proformas, tareas y edición rápida de monto, etiquetas y notas) sin salir del tablero.",
@@ -279,13 +279,19 @@ export const MANUAL_SECTIONS: ManualSection[] = [
   {
     id: "contactos",
     number: "06",
-    title: "Contactos (Clientes, Compañeros y Proveedores)",
+    title: "Leads y Contactos (Clientes, Compañeros y Proveedores)",
     route: "/clientes",
-    group: "TU ESPACIO",
+    group: "VENTAS Y CRM",
     summary:
-      "Directorio centralizado de clientes, compañeros/agentes internos y proveedores. Guarda razón social, contacto, tipo de contacto, teléfono, WhatsApp, correo, dirección, etapa, vendedor asignado, notas internas e historial de proformas.",
+      "Directorio centralizado de leads, clientes, compañeros/agentes internos y proveedores. Guarda razón social, contacto, tipo de contacto, teléfono, WhatsApp, correo, dirección, etapa, vendedor asignado, notas internas, campos personalizados e historial de proformas. Permite convertir cualquier Lead en Cuenta + Contacto + Acuerdo en 1 clic.",
     tip: "Puedes registrar de antemano los números de WhatsApp de tus compañeros, agentes de ventas y proveedores con «Tipo de Contacto → Compañero / Agente (Sin IA)» para que el bot nunca les responda ni desde su primer mensaje.",
     buttons: [
+      {
+        control: "Convertir Lead (⇄) → Cuenta + Contacto + Acuerdo",
+        location: "Columna derecha de cada lead",
+        purpose:
+          "Convierte automáticamente un prospecto en una Cuenta B2B/B2C vinculada a un Contacto y un Acuerdo (Deal) listo para seguimiento en /negocios.",
+      },
       {
         control: "Importar CSV / Exportar CSV",
         location: "Arriba a la derecha",
@@ -327,11 +333,11 @@ export const MANUAL_SECTIONS: ManualSection[] = [
   {
     id: "agenda",
     number: "07",
-    title: "Agenda y Reportes",
+    title: "Agenda y Tareas",
     route: "/agenda",
-    group: "TU ESPACIO",
+    group: "PRINCIPAL",
     summary:
-      "Combina tu calendario de seguimientos (tareas, llamadas, WhatsApp y correos —incluidos los detectados automáticamente por el Piloto Automático IA—) con dos reportes gerenciales en vivo: desempeño por vendedor y rendimiento por canal de origen.",
+      "Calendario central de seguimientos (tareas, llamadas, WhatsApp y correos —incluidos los detectados automáticamente por el Piloto Automático IA—) y resumen operativo por vendedor y canal.",
     buttons: [
       {
         control: "Formulario «Programar Cita, Llamada o Seguimiento»",
@@ -350,10 +356,10 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         purpose: "Marca una cita o llamada como realizada.",
       },
       {
-        control: "Tablas de Reportes",
+        control: "Reportes de Actividad (y enlace a Reportes BI)",
         location: "Parte inferior",
         purpose:
-          "Muestran automáticamente clientes, ganados y cartera en colones (₡) por vendedor y por origen (WhatsApp, Correo, Meta Ads, Manual).",
+          "Muestra clientes, ganados y cartera por vendedor y origen. Para pronóstico ponderado y anomalías entra al módulo dedicado Reportes BI (/reportes).",
       },
     ],
   },
@@ -362,7 +368,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "08",
     title: "Cotizaciones PDF (Facturas Proforma)",
     route: "/cotizaciones",
-    group: "CATÁLOGO Y PROFORMAS",
+    group: "VENTAS Y CRM",
     summary:
       "Genera PDFs con el formato oficial de tu empresa, logo, consecutivo automático, moneda e impuestos configurables, cuentas bancarias y SINPE Móvil.",
     tip: "Si el cliente tiene precio al por mayor configurado en un artículo del catálogo y superas la cantidad mínima, el precio unitario se ajusta automáticamente al cambiar la cantidad.",
@@ -434,7 +440,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "09",
     title: "Catálogo e Inventario",
     route: "/catalogo",
-    group: "CATÁLOGO Y PROFORMAS",
+    group: "VENTAS Y CRM",
     summary:
       "Almacena tus productos y servicios (Uniformes, Bordados, Artículos Promocionales, Artículos Deportivos, Zapatos de Seguridad) con precio regular, costo y precio al por mayor para insertarlos en segundos en las proformas.",
     buttons: [
@@ -547,7 +553,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "11B",
     title: "Campañas Masivas Seguras y Ciclo 1-7-90",
     route: "/campanas",
-    group: "IA Y SISTEMA",
+    group: "MARKETING Y ANÁLISIS",
     summary:
       "Permite enviar campañas masivas de WhatsApp sin riesgo de bloqueo usando la API Oficial de Meta y Plantillas aprobadas, y gestionar secuencias multi-día («Ciclo 1-7-90») para que ningún cliente que dijo «lo voy a pensar» se enfríe.",
     tip: "Las campañas y el Ciclo 1-7-90 excluyen automáticamente a clientes con opt-out (no molestar) y a todos los Compañeros/Agentes o Proveedores (Sin IA). Además, las secuencias 1-7-90 se detienen solas en cuanto el cliente responde o compra.",
@@ -577,7 +583,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     number: "11C",
     title: "Guía Paso a Paso: Cómo Crear y Publicar Anuncios en Facebook e Instagram (Sin Terceros)",
     route: "/campanas (Pestaña 3)",
-    group: "IA Y SISTEMA",
+    group: "MARKETING Y ANÁLISIS",
     summary:
       "Receta práctica paso a paso para que cualquier persona del equipo pueda crear un Reel desde fotos o grabarlo en tienda, lanzar la campaña pagada en Facebook e Instagram y medir resultados en colones (₡) sin depender de agencias externas.",
     tip: "Antes de publicar tu primer anuncio, verifica en Meta Business Suite que tu Cuenta Publicitaria esté verificada («Verificar ahora») y con tarjeta activa, y que tu Meta Ad Account ID (ej. act_...) esté guardado en Conexiones y empresa → Meta Cloud API.",
@@ -753,18 +759,24 @@ export const MANUAL_SECTIONS: ManualSection[] = [
   {
     id: "consola-saas",
     number: "15",
-    title: "Consola SaaS Independiente (/admin), Planes y Respaldos en la Nube (25 Tablas)",
+    title: "Consola SaaS Independiente (/admin), Seguridad v2.0 y Respaldos en la Nube (25 Tablas)",
     route: "/admin",
     group: "IA Y SISTEMA",
     summary:
-      "Consola administrativa 100% independiente de las empresas clientes bajo Modo Privacidad Cero Acceso (PLATFORM_ADMIN): permite dar de alta empresas, gestionar planes (Modo Prueba 14 días, Básico, Pro, Enterprise), encender o apagar cualquiera de los 10 módulos base y verticales (🏨 Modo Hotel y 🧾 FE CR 4.4) por empresa, y administrar Respaldos Maestros en la Nube de PostgreSQL.",
-    tip: "Nunca uses tu usuario de Administrador SaaS para operar ventas: mantén separado tu correo PLATFORM_ADMIN (/admin) del correo OWNER de cada empresa.",
+      "Consola administrativa 100% independiente de las empresas clientes bajo Modo Privacidad Cero Acceso (PLATFORM_ADMIN / SUPERADMIN): permite dar de alta empresas (el registro público en /login está deshabilitado y solo SuperAdmin crea empresas en v2.0), gestionar planes (Modo Prueba 14 días, Básico, Pro, Enterprise), encender o apagar módulos por empresa, administrar Respaldos Maestros (25 tablas) y ejecutar el Reinicio v2.0.",
+    tip: "En v2.0, todas las sesiones usan firma de época v2 y la creación de nuevas empresas está bloqueada para usuarios regulares (OWNER/AGENT) tanto en interfaz como en API.",
     buttons: [
       {
         control: "Pestaña 1 · Empresas Clientes + Interruptores ON/OFF",
         location: "/admin",
         purpose:
           "Crea empresas aisladas, asigna dueño propio, cambia plan (Prueba/Básico/Pro/Enterprise), extiende días de prueba (+7 días), suspende/activa cuentas y abre «Módulos» para encender o apagar funciones en vivo.",
+      },
+      {
+        control: "Reinicio v2.0 — Dejar solo la cuenta del SuperAdmin",
+        location: "/admin (parte inferior de Empresas Clientes)",
+        purpose:
+          "Permite al SuperAdmin purgar en 1 clic (con confirmación REINICIAR-V2) todos los usuarios creados y empresas adicionales, conservando «default» o iniciando 100% en blanco.",
       },
       {
         control: "Pestaña 2 · Administradores SaaS (PLATFORM_ADMIN)",
@@ -809,7 +821,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       },
       {
         control: "Sitio Web del Hotel (/hotel/[id]) y Webchat Ember (/hotel-widget/[id])",
-        location: "Menú superior de empresa / Habitaciones (Modo Hotel)",
+        location: "Menú lateral inferior (Modo Hotel) / Habitaciones",
         purpose:
           "Micro-sitio público y asistente IA multilingüe (ES/EN/PT/FR) que cotiza estadías reales y registra reservas directo en Bandeja, Kanban y Alertas de Recepción.",
       },
@@ -841,6 +853,157 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         location: "/facturacion",
         purpose:
           "Alterna entre Pruebas (Sandbox) y Producción, configura consecutivos, sube tu archivo .p12 con PIN, guarda credenciales ATV y prueba la conexión OAuth2 en vivo.",
+      },
+    ],
+  },
+  {
+    id: "cuentas",
+    number: "18",
+    title: "Cuentas · Empresas (Vista 360° B2B/B2C)",
+    route: "/cuentas",
+    group: "VENTAS Y CRM",
+    summary:
+      "Centraliza empresas y cuentas corporativas con su jerarquía completa: múltiples contactos, acuerdos comerciales (Deals) y tickets de soporte agrupados en una sola Vista 360°.",
+    tip: "Haz clic en cualquier cuenta para ver su pipeline abierto, ingresos ganados, contactos vinculados y campos personalizados.",
+    buttons: [
+      {
+        control: "+ Nueva Cuenta",
+        location: "Arriba a la derecha",
+        purpose:
+          "Registra una empresa con segmento (B2B, B2C, Pyme, Gran Empresa), tipo (Cliente, Prospecto, Socio, Proveedor), industria, sitio web y campos personalizados.",
+      },
+      {
+        control: "Filtros por segmento, tipo y búsqueda",
+        location: "Barra superior",
+        purpose: "Filtra cuentas por industria, ciudad, segmento o tipo en tiempo real.",
+      },
+      {
+        control: "Vista 360° de la Cuenta",
+        location: "Al hacer clic en una cuenta",
+        purpose:
+          "Muestra contactos asociados, acuerdos abiertos/ganados y tickets de soporte sin cambiar de pantalla.",
+      },
+    ],
+  },
+  {
+    id: "negocios",
+    number: "19",
+    title: "Acuerdos · Deals y Reglas Blueprint",
+    route: "/negocios",
+    group: "VENTAS Y CRM",
+    summary:
+      "Gestiona múltiples oportunidades comerciales independientes por cuenta con tablero Kanban, monto en CRC o USD, probabilidad (%), pronóstico ponderado y validaciones Blueprint obligatorias antes de avanzar de etapa.",
+    tip: "Si una etapa no te deja soltar un acuerdo, revisa qué campo exige su regla Blueprint (monto > 0, fecha estimada de cierre o motivo de pérdida).",
+    buttons: [
+      {
+        control: "+ Nuevo Acuerdo",
+        location: "Arriba a la derecha",
+        purpose:
+          "Crea un deal vinculado a una Cuenta y Contacto con monto, moneda, etapa, probabilidad, fecha estimada de cierre y vendedor asignado.",
+      },
+      {
+        control: "Tablero Kanban con Validación Blueprint",
+        location: "Área central",
+        purpose:
+          "Arrastra o cambia la etapa de un acuerdo; el sistema valida las reglas Blueprint configuradas en /personalizacion antes de confirmar el cambio.",
+      },
+      {
+        control: "KPIs de Pipeline Bruto y Pronóstico Ponderado",
+        location: "Tarjetas superiores",
+        purpose:
+          "Calculan al instante el total de acuerdos abiertos, pipeline bruto, pronóstico ponderado (monto × probabilidad) y monto ganado.",
+      },
+    ],
+  },
+  {
+    id: "soporte",
+    number: "20",
+    title: "Soporte y Tickets (Mesa de Ayuda con SLA)",
+    route: "/soporte",
+    group: "MARKETING Y ANÁLISIS",
+    summary:
+      "Mesa de ayuda postventa para garantías, reclamos y solicitudes con cálculo automático de vencimiento SLA según prioridad (Urgente 4h, Alta 8h, Media 24h, Baja 48h) y escalación.",
+    buttons: [
+      {
+        control: "+ Nuevo Ticket",
+        location: "Arriba a la derecha",
+        purpose:
+          "Registra un caso vinculado a Cuenta y Contacto con categoría, prioridad, responsable y descripción.",
+      },
+      {
+        control: "Selector de Estado y Escalación (↑)",
+        location: "En cada ticket",
+        purpose:
+          "Cambia el estado (Abierto, En Progreso, Esperando Cliente, Resuelto, Cerrado) o escala casos críticos con alerta visual de SLA vencido.",
+      },
+    ],
+  },
+  {
+    id: "reportes",
+    number: "21",
+    title: "Reportes BI, Pronóstico Ponderado y Anomalías",
+    route: "/reportes",
+    group: "MARKETING Y ANÁLISIS",
+    summary:
+      "Tablero ejecutivo de Business Intelligence con pronóstico ponderado de ingresos, tasa de cierre (Win Rate), embudo de conversión por etapa, rendimiento por canal/vendedor y detector automático de anomalías comerciales.",
+    buttons: [
+      {
+        control: "Tarjetas de Pronóstico Ponderado y Win Rate",
+        location: "Parte superior",
+        purpose:
+          "Resumen en vivo de ingresos esperados, tasa de conversión de Leads a Contactos y porcentaje de cierre de Acuerdos.",
+      },
+      {
+        control: "Control de Anomalías Comerciales",
+        location: "Panel de alertas BI",
+        purpose:
+          "Detecta automáticamente acuerdos estancados (+14 días sin movimiento), tickets con SLA vencido y leads calientes sin contactar.",
+      },
+    ],
+  },
+  {
+    id: "email-marketing",
+    number: "22",
+    title: "Email Marketing y Plantillas de Correo",
+    route: "/email-marketing",
+    group: "MARKETING Y ANÁLISIS",
+    summary:
+      "Crea plantillas de correo reutilizables con variables dinámicas ({{nombre}}, {{empresa}}, {{asesor}}) y envía campañas segmentadas por etapa comercial o segmento de cuenta usando tu correo corporativo SMTP.",
+    buttons: [
+      {
+        control: "Gestor de Plantillas (Columna izquierda)",
+        location: "/email-marketing",
+        purpose:
+          "Guarda plantillas por categoría (Ventas, Seguimiento, Marketing, Soporte) e insértalas en 1 clic en tus campañas.",
+      },
+      {
+        control: "Constructor y Envío de Campaña",
+        location: "Columna derecha",
+        purpose:
+          "Filtra destinatarios por etapa y segmento (B2B, B2C, Pyme, Gran Empresa), guarda borrador o envía al instante respetando opt-out.",
+      },
+    ],
+  },
+  {
+    id: "personalizacion",
+    number: "23",
+    title: "Personalización Sin Código y Blueprint",
+    route: "/personalizacion",
+    group: "IA Y SISTEMA",
+    summary:
+      "Adapta el CRM a tu proceso comercial sin programar: define tus propias etapas de pipeline con probabilidad (%), activa reglas Blueprint obligatorias y crea campos personalizados para Cuentas, Contactos, Acuerdos y Tickets.",
+    buttons: [
+      {
+        control: "Etapas del Pipeline y Reglas Blueprint",
+        location: "Bloque superior de /personalizacion",
+        purpose:
+          "Crea, edita o elimina etapas, ajusta la probabilidad (%) usada en Reportes BI y exige Monto > 0, Fecha de Cierre o Motivo de Pérdida.",
+      },
+      {
+        control: "Campos Personalizados (Texto, Número, Lista, Fecha)",
+        location: "Bloque inferior de /personalizacion",
+        purpose:
+          "Agrega campos propios por entidad (Cuentas, Contactos, Acuerdos o Tickets) que aparecen automáticamente en sus formularios.",
       },
     ],
   },

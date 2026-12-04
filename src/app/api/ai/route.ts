@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           reply: `✅ Listo, creé la ${type === "LLAMADA" ? "llamada" : "tarea/cita"} en tu Agenda:\n• **${created.title}**${
             matchedClient ? `\n• Cliente vinculado: **${matchedClient.company}**` : ""
-          }\n• Fecha programada: ${dueDate.toLocaleString("es-CR")}\n\nPuedes verla en la sección **Agenda y Reportes**.`,
+          }\n• Fecha programada: ${dueDate.toLocaleString("es-CR")}\n\nPuedes verla en la sección **Agenda y tareas**.`,
           createdTaskId: created.id,
         });
       }

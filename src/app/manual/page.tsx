@@ -48,6 +48,17 @@ interface ConnectionGuide {
 
 const STANDARD_MODULES: ModuleGuide[] = [
   {
+    id: "navegacion",
+    title: "🧭 Navegación v2.0, Menú Superior y Seguridad",
+    summary: "Panel izquierdo organizado en 4 bloques y menú superior derecho con empresas, plan, estado y cierre de sesión.",
+    href: "/",
+    bullets: [
+      "El menú lateral se divide en 4 bloques: Principal (operación diaria), Ventas y CRM, Marketing y Análisis, e IA y Sistema.",
+      "Haz clic en el nombre de tu empresa arriba a la derecha para cambiar entre empresas asignadas, ver tu plan activo, el estado de tus conexiones (Nube PG, WA, Mail, IA) y cerrar sesión.",
+      "Por seguridad v2.0, el registro público está deshabilitado y solo el SuperAdmin de la plataforma puede habilitar nuevas empresas desde /admin.",
+    ],
+  },
+  {
     id: "bandeja",
     title: "💬 Conversaciones (Bandeja Omnicanal)",
     summary: "Atiende WhatsApp, Facebook Messenger, Instagram Direct y Correo desde una sola pantalla.",

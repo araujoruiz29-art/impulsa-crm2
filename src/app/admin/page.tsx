@@ -1243,7 +1243,7 @@ export default function PlatformAdminConsolePage() {
                 <Database className="w-5 h-5 text-[#0070C0] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-extrabold text-sky-950 text-sm">
-                    Respaldos Versionados en la Nube (PostgreSQL · 19 Tablas Completas)
+                    Respaldos Versionados en la Nube (PostgreSQL · 25 Tablas Completas)
                   </div>
                   <p className="text-sky-900/80 mt-0.5 leading-relaxed">
                     Guarda instantáneas completas selladas directamente en la nube (empresas, usuarios, clientes, chats, proformas, abonos, citas, llamadas VoIP, campañas, ciclo 1-7-90, documentos IA, auditoría y configuraciones). El sistema guarda automáticamente un <strong>Respaldo Maestro cada domingo a las 2:00 AM</strong> y retiene las últimas 12 copias por alcance, sin depender de SMTP.
@@ -1418,7 +1418,7 @@ export default function PlatformAdminConsolePage() {
                     Todavía no hay puntos de restauración guardados en la nube.
                   </div>
                   <div>
-                    Haz clic arriba en <strong>«Guardar Respaldo en la Nube Ahora»</strong> para crear tu primera copia sellada de las 19 tablas en PostgreSQL.
+                    Haz clic arriba en <strong>«Guardar Respaldo en la Nube Ahora»</strong> para crear tu primera copia sellada de las 25 tablas en PostgreSQL.
                   </div>
                 </div>
               )}
