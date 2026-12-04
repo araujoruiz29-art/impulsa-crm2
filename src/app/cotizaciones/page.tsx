@@ -390,7 +390,7 @@ function CotizacionesInner() {
     setSendChannel(channel);
     setSendFeedback(null);
     setSendMessage(
-      `Estimado(a) ${qt.clientContact || qt.clientCompany},\n\nAdjunto Factura Proforma #${qt.number} solicitada para su revisión (${qt.jobTitle || "Cotización"}) por un total de ${formatMoney(qt.total, qt.currency)}.\n\nQuedamos atentos a cualquier consulta.\nSaludos,\n${qt.seller || defaultSeller || "Equipo Comercial"}${companyBrand ? ` · ${companyBrand}` : ""}`
+      `Estimado(a) ${qt.clientContact || qt.clientCompany},\n\nAdjunto Factura Proforma #${qt.number} solicitada para su revisión (${qt.jobTitle || "Cotización"}) por un total de ${formatMoney(qt.total, qt.currency)}.\n\nQuedamos atentos a cualquier consulta.\nSaludos,\n${qt.seller || companyDefaults.seller || "Equipo Comercial"}${companyBrand ? ` · ${companyBrand}` : ""}`
     );
   };
 
