@@ -36,6 +36,9 @@
     },
     "src/app/api/cron/reminders/route.ts": {
       "maxDuration": 60
+    },
+    "src/app/api/knowledge/learn-whatsapp/route.ts": {
+      "maxDuration": 60
     }
   }
 }

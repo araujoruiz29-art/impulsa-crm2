@@ -80,6 +80,7 @@ const DB_TOOL_BADGES = [
   { id: "consultar_estado_cotizaciones", label: "Estado proformas" },
   { id: "crear_borrador_cotizacion", label: "Borrador proforma" },
   { id: "escalar_a_vendedor", label: "Escalar a asesor" },
+  { id: "guardar_memoria_cliente", label: "Memoria del cliente" },
 ];
 
 const SIMULATOR_CHIPS = [

@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   Tag,
   Pencil,
+  MessageCircle,
+  Brain,
 } from "lucide-react";
 import { formatDateCR } from "@/lib/format";
 
@@ -185,11 +187,22 @@ function extractTrainingFromDocs(docs: KnowledgeDoc[]): { docId: string | null; 
 }
 
 export default function ConocimientoPage() {
-  const [activeTab, setActiveTab] = useState<"wizard" | "docs">("wizard");
+  const [activeTab, setActiveTab] = useState<"wizard" | "docs" | "whatsapp">("wizard");
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
   const [wizardDocId, setWizardDocId] = useState<string | null>(null);
   const [training, setTraining] = useState<TrainingForm>({ ...EMPTY_TRAINING });
   const [savingWizard, setSavingWizard] = useState(false);
+
+  // WhatsApp learning state
+  const [waStats, setWaStats] = useState<{
+    totalConversations: number;
+    humanReplies: number;
+    learnedDoc: { id: string; title: string; active: boolean; updatedAt: string; fileName: string } | null;
+  }>({ totalConversations: 0, humanReplies: 0, learnedDoc: null });
+  const [learningCrm, setLearningCrm] = useState(false);
+  const [learningTxt, setLearningTxt] = useState(false);
+  const [waBusinessHint, setWaBusinessHint] = useState("");
+  const [waTxtFiles, setWaTxtFiles] = useState<Array<{ name: string; content: string }>>([]);
 
   // Manual upload / edit doc state
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
@@ -201,7 +214,10 @@ export default function ConocimientoPage() {
   const [msg, setMsg] = useState("");
 
   const load = async () => {
-    const res = await fetch("/api/knowledge");
+    const [res, waRes] = await Promise.all([
+      fetch("/api/knowledge"),
+      fetch("/api/knowledge/learn-whatsapp").catch(() => null),
+    ]);
     const data = await res.json();
     const list: KnowledgeDoc[] = data.documents || [];
     setDocs(list);
@@ -210,11 +226,87 @@ export default function ConocimientoPage() {
     if (extracted.docId) {
       setTraining(extracted.form);
     }
+    if (waRes && waRes.ok) {
+      const waData = await waRes.json();
+      setWaStats({
+        totalConversations: Number(waData.totalConversations || 0),
+        humanReplies: Number(waData.humanReplies || 0),
+        learnedDoc: waData.learnedDoc || null,
+      });
+    }
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  const learnFromCrmInbox = async () => {
+    setLearningCrm(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/knowledge/learn-whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: "crm_inbox" }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMsg(
+          `✅ ¡Agente entrenado! Analizó ${data.stats?.conversationsUsed || 0} conversaciones y ${data.stats?.humanRepliesCount || 0} respuestas humanas (${data.stats?.mode || "IA"}). El manual ya quedó activo.`
+        );
+        await load();
+      } else {
+        setMsg(`❌ ${data.error || "No se pudieron analizar los chats."}`);
+      }
+    } finally {
+      setLearningCrm(false);
+    }
+  };
+
+  const handleWhatsAppTxtSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = Array.from(e.target.files || []).slice(0, 10);
+    if (fileList.length === 0) return;
+    const loaded: Array<{ name: string; content: string }> = [];
+    for (const f of fileList) {
+      const text = await f.text();
+      loaded.push({ name: f.name, content: text.slice(0, 500_000) });
+    }
+    setWaTxtFiles(loaded);
+    setMsg(`📂 ${loaded.length} archivo(s) .txt cargados. Haz clic en «Extraer estilo y entrenar IA».`);
+    e.target.value = "";
+  };
+
+  const learnFromUploadedTxt = async () => {
+    if (waTxtFiles.length === 0) {
+      setMsg("❌ Primero selecciona uno o varios archivos .txt exportados desde WhatsApp.");
+      return;
+    }
+    setLearningTxt(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/knowledge/learn-whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source: "whatsapp_txt",
+          files: waTxtFiles,
+          businessNameHint: waBusinessHint,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setWaTxtFiles([]);
+        setMsg(
+          `✅ ¡Estilo aprendido desde WhatsApp! Se analizaron ${data.stats?.messagesAnalyzed || 0} mensajes (${data.stats?.mode || "IA"}) y se activó el manual «Estilo y Respuestas Aprendidas de WhatsApp».`
+        );
+        await load();
+      } else {
+        setMsg(`❌ ${data.error || "No se pudo procesar el archivo .txt."}`);
+      }
+    } finally {
+      setLearningTxt(false);
+    }
+  };
 
   const filledCount = [
     training.storesAddresses || training.storesHours,
@@ -364,6 +456,18 @@ export default function ConocimientoPage() {
           >
             <FileText className="w-4 h-4" />
             2. Documentos y Archivos ({docs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("whatsapp")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              activeTab === "whatsapp"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <MessageCircle className="w-4 h-4" />
+            3. Aprender de WhatsApp
           </button>
         </div>
       </div>
@@ -873,6 +977,165 @@ export default function ConocimientoPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ================= TAB 3: LEARN FROM WHATSAPP + PERSISTENT MEMORY ================= */}
+      {activeTab === "whatsapp" && (
+        <div className="space-y-5 text-sm">
+          {/* Persistent Memory Active Banner */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-50 via-indigo-50 to-emerald-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-xs font-extrabold text-[#22115d] flex items-center gap-1.5">
+                <Brain className="w-4 h-4 text-purple-600" />
+                Memoria Persistente por Cliente Activa 24/7
+              </div>
+              <p className="text-xs text-slate-600">
+                El Agente IA recuerda automáticamente a cada cliente entre conversaciones (notas acumuladas, etapa en el embudo, proformas, citas y preferencias guardadas con la herramienta <code>guardar_memoria_cliente</code>).
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
+              ✅ Activa automáticamente
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Source A: 1-Click CRM Inbox Learning */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
+                    <MessageCircle className="w-4 h-4 text-emerald-600" />
+                    Opción A: Aprender de tus chats del CRM (1 clic)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Analiza las conversaciones ya guardadas en tu Bandeja donde respondieron asesores humanos (incluyendo respuestas enviadas desde tu teléfono con Coexistence).
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[11px] text-slate-500">Conversaciones en CRM</div>
+                  <div className="text-xl font-extrabold text-slate-900 mt-0.5">
+                    {waStats.totalConversations}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                  <div className="text-[11px] text-emerald-800">Respuestas humanas listas</div>
+                  <div className="text-xl font-extrabold text-emerald-900 mt-0.5">
+                    {waStats.humanReplies}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={learnFromCrmInbox}
+                disabled={learningCrm}
+                className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              >
+                <Sparkles className="w-4 h-4" />
+                {learningCrm
+                  ? "Analizando conversaciones y extrayendo estilo..."
+                  : "🧠 Analizar chats del CRM y entrenar IA"}
+              </button>
+              <p className="text-[11px] text-slate-400">
+                Los teléfonos, correos y cédulas se anonimizan automáticamente antes de procesarlos.
+              </p>
+            </div>
+
+            {/* Source B: Upload Exported WhatsApp .txt */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div>
+                <h2 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
+                  <Upload className="w-4 h-4 text-[#0070C0]" />
+                  Opción B: Subir chats exportados de WhatsApp (.txt)
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Ideal para conversaciones viejas anteriores a conectar Meta Cloud API. En tu teléfono abre un chat de WhatsApp → <strong>Más → Exportar chat → Sin archivos</strong> y sube uno o varios <code>.txt</code> aquí.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-600">
+                  Tu nombre o nombre de tu empresa en WhatsApp (para distinguir tus respuestas)
+                </label>
+                <input
+                  value={waBusinessHint}
+                  onChange={(e) => setWaBusinessHint(e.target.value)}
+                  placeholder="Ej. Mi Empresa / Ventas / Juan"
+                  className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-sky-300 rounded-xl text-xs font-bold text-[#0070C0] bg-sky-50/50 hover:bg-sky-50 cursor-pointer">
+                <Upload className="w-4 h-4" />
+                {waTxtFiles.length > 0
+                  ? `${waTxtFiles.length} archivo(s) .txt listos: ${waTxtFiles.map((f) => f.name).join(", ").slice(0, 60)}`
+                  : "Seleccionar archivo(s) .txt exportados de WhatsApp"}
+                <input
+                  type="file"
+                  accept=".txt,text/plain"
+                  multiple
+                  className="hidden"
+                  onChange={handleWhatsAppTxtSelect}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={learnFromUploadedTxt}
+                disabled={learningTxt || waTxtFiles.length === 0}
+                className="w-full py-2.5 px-4 bg-[#0070C0] hover:bg-[#005a9e] text-white text-xs font-bold rounded-xl shadow-xs disabled:opacity-50 inline-flex items-center justify-center gap-2"
+              >
+                <Sparkles className="w-4 h-4" />
+                {learningTxt
+                  ? "Procesando historial de WhatsApp..."
+                  : "✨ Extraer estilo y entrenar IA desde .txt"}
+              </button>
+            </div>
+          </div>
+
+          {/* Learned Playbook Preview */}
+          {(() => {
+            const learnedFull = docs.find((d) => d.id === waStats.learnedDoc?.id);
+            if (!learnedFull) return null;
+            return (
+              <div className="bg-white rounded-2xl border border-emerald-200 p-5 shadow-xs space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      {learnedFull.title}
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        {learnedFull.active ? "Activo en IA" : "Pausado"}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Último entrenamiento: {formatDateCR(learnedFull.updatedAt)} · Fuente: {learnedFull.fileName || "WhatsApp"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingDocId(learnedFull.id);
+                      setTitle(learnedFull.title);
+                      setCategory(learnedFull.category);
+                      setContent(learnedFull.content);
+                      setActiveTab("docs");
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Editar manual
+                  </button>
+                </div>
+                <pre className="text-xs text-slate-700 whitespace-pre-wrap font-sans bg-slate-50 p-4 rounded-xl border border-slate-200 max-h-80 overflow-y-auto leading-relaxed">
+                  {learnedFull.content}
+                </pre>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>
