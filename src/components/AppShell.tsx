@@ -182,6 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [activeWsId, setActiveWsId] = useState("default");
   const [currentUserName, setCurrentUserName] = useState("");
+  const [userRole, setUserRole] = useState<string>("");
 
   const [newWsForm, setNewWsForm] = useState({
     brandName: "",
@@ -216,6 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setWorkspaces(wsData.workspaces);
         setActiveWsId(wsData.activeWorkspaceId || "default");
         if (typeof wsData.userName === "string") setCurrentUserName(wsData.userName);
+        if (typeof wsData.role === "string") setUserRole(wsData.role);
         const active = wsData.workspaces.find(
           (w: WorkspaceSummary) => w.id === (wsData.activeWorkspaceId || "default")
         );
@@ -766,18 +768,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         </button>
                       );
                     })}
-                    <div className="pt-1 mt-1 border-t border-slate-100">
-                      <button
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          setNewWsOpen(true);
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-900 hover:bg-indigo-50 transition"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Crear nueva empresa
-                      </button>
-                    </div>
+                    {userRole === "SUPERADMIN" && (
+                      <div className="pt-1 mt-1 border-t border-slate-100">
+                        <button
+                          onClick={() => {
+                            setSwitcherOpen(false);
+                            setNewWsOpen(true);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-900 hover:bg-indigo-50 transition"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Crear nueva empresa
+                        </button>
+                      </div>
+                    )}
 
                     {/* Plan & Connection Status */}
                     <div className="pt-2 mt-1 border-t border-slate-100 px-1.5 space-y-2">
@@ -908,8 +912,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Modal: Create New Company Workspace */}
-      {newWsOpen && (
+      {/* Modal: Create New Company Workspace (SUPERADMIN only) */}
+      {userRole === "SUPERADMIN" && newWsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
