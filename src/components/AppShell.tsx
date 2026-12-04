@@ -43,6 +43,7 @@ import {
   LifeBuoy,
   SlidersHorizontal,
   Mail,
+  Crown,
   Sun,
   Moon,
 } from "lucide-react";
@@ -864,7 +865,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       );
                     })}
                     {userRole === "SUPERADMIN" && (
-                      <div className="pt-1 mt-1 border-t border-slate-100">
+                      <div className="pt-1 mt-1 border-t border-slate-100 space-y-1">
+                        <Link
+                          href="/admin"
+                          onClick={() => setSwitcherOpen(false)}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-extrabold bg-amber-50 text-amber-900 hover:bg-amber-100 border border-amber-200/80 transition"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Crown className="w-4 h-4 text-amber-600" />
+                            Consola SuperAdmin
+                          </span>
+                          <span className="text-[10px] font-bold text-amber-700">/admin</span>
+                        </Link>
                         <button
                           onClick={() => {
                             setSwitcherOpen(false);
