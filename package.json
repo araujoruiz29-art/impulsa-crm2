@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client": "^6.6.0",
+    "@prisma/client": "^7.10.1",
     "@xmldom/xmldom": "^0.9.12",
     "imapflow": "^1.0.180",
     "lucide-react": "^0.511.0",
