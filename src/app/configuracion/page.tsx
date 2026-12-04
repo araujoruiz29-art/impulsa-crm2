@@ -25,6 +25,7 @@ import {
   ExternalLink,
   X,
 } from "lucide-react";
+import { stripWhiteBackground } from "@/lib/remove-white-bg";
 import { VanguardHubPanel } from "@/components/VanguardHubPanel";
 import type {
   AdminCompanyRow,
@@ -195,9 +196,11 @@ export default function ConfiguracionPage() {
         if (!ctx) return;
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL("image/png");
-        setCompany((prev) => ({ ...prev, logoPath: dataUrl }));
-        setStatusMsg("✅ Logo HD cargado sin fondo. Haz clic en «Guardar Configuración» para aplicarlo en el ingreso y Proformas PDF.");
+        const rawDataUrl = canvas.toDataURL("image/png");
+        stripWhiteBackground(rawDataUrl).then((transparentUrl) => {
+          setCompany((prev) => ({ ...prev, logoPath: transparentUrl }));
+          setStatusMsg("✅ Logo HD cargado sin fondo blanco. Haz clic en «Guardar Configuración» para aplicarlo en el ingreso y Proformas PDF.");
+        });
       };
       img.src = String(reader.result || "");
     };

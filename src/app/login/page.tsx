@@ -14,6 +14,7 @@ import {
   Sparkles,
   ArrowUpRight,
 } from "lucide-react";
+import { stripWhiteBackground } from "@/lib/remove-white-bg";
 
 interface CustomLoginBrand {
   workspaceId?: string;
@@ -91,6 +92,7 @@ function LoginFormInner() {
   const [error, setError] = useState("");
   const [logoAnimKey, setLogoAnimKey] = useState(0);
   const [customBrand, setCustomBrand] = useState<CustomLoginBrand | null>(null);
+  const [cleanClientLogo, setCleanClientLogo] = useState<string>("");
 
   useEffect(() => {
     let active = true;
@@ -133,7 +135,23 @@ function LoginFormInner() {
     };
   }, [workspaceParam]);
 
-  const hasCustomLogo = Boolean(customBrand?.logoPath?.trim());
+  // Automatically remove solid white background from any uploaded client logo
+  useEffect(() => {
+    let active = true;
+    const rawLogo = customBrand?.logoPath?.trim() || "";
+    if (!rawLogo) {
+      setCleanClientLogo("");
+      return;
+    }
+    stripWhiteBackground(rawLogo).then((transparentUrl) => {
+      if (active) setCleanClientLogo(transparentUrl);
+    });
+    return () => {
+      active = false;
+    };
+  }, [customBrand?.logoPath]);
+
+  const hasCustomLogo = Boolean(cleanClientLogo || customBrand?.logoPath?.trim());
   const displayBrandName = customBrand?.brandName?.trim() || "Impulsa CRM";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -204,7 +222,7 @@ function LoginFormInner() {
         }}
       />
 
-      {/* Top Navigation Bar */}
+      {/* Top Navigation Bar — Always Impulsa CRM */}
       <header className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-between">
         <button
           type="button"
@@ -212,45 +230,34 @@ function LoginFormInner() {
           className="flex items-center gap-2.5 group cursor-pointer"
           title="Repetir animación del logo"
         >
-          {hasCustomLogo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={customBrand!.logoPath}
-              alt={displayBrandName}
-              className="h-8 max-w-[140px] object-contain bg-transparent"
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-7 h-7">
+            <defs>
+              <linearGradient id="nav-sun" x1="32" y1="20" x2="126" y2="143" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#FFEB22" />
+                <stop offset=".47" stopColor="#FFDC08" />
+                <stop offset="1" stopColor="#FFAA00" />
+              </linearGradient>
+              <linearGradient id="nav-blue" x1="86" y1="28" x2="150" y2="53" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#00B8EE" />
+                <stop offset="1" stopColor="#1254FF" />
+              </linearGradient>
+              <linearGradient id="nav-pink" x1="16" y1="134" x2="73" y2="107" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#F95599" />
+                <stop offset="1" stopColor="#E82068" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M53 15C71 15 86 29 86 48C86 67 94 80 113 80C132 80 146 94 146 113C146 132 132 146 113 146C94 146 80 132 80 113C80 94 67 81 48 81C29 81 15 67 15 48C15 29 32 15 53 15Z"
+              fill="url(#nav-sun)"
             />
-          ) : (
-            <>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-7 h-7">
-                <defs>
-                  <linearGradient id="nav-sun" x1="32" y1="20" x2="126" y2="143" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#FFEB22" />
-                    <stop offset=".47" stopColor="#FFDC08" />
-                    <stop offset="1" stopColor="#FFAA00" />
-                  </linearGradient>
-                  <linearGradient id="nav-blue" x1="86" y1="28" x2="150" y2="53" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#00B8EE" />
-                    <stop offset="1" stopColor="#1254FF" />
-                  </linearGradient>
-                  <linearGradient id="nav-pink" x1="16" y1="134" x2="73" y2="107" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#F95599" />
-                    <stop offset="1" stopColor="#E82068" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M53 15C71 15 86 29 86 48C86 67 94 80 113 80C132 80 146 94 146 113C146 132 132 146 113 146C94 146 80 132 80 113C80 94 67 81 48 81C29 81 15 67 15 48C15 29 32 15 53 15Z"
-                  fill="url(#nav-sun)"
-                />
-                <circle cx="123" cy="42" r="33" fill="#1254FF" />
-                <circle cx="117" cy="47" r="29" fill="url(#nav-blue)" />
-                <circle cx="39" cy="121" r="33" fill="#F64C8D" />
-                <circle cx="35" cy="125" r="28" fill="url(#nav-pink)" />
-              </svg>
-              <span className="font-display font-bold text-lg tracking-tight text-white">
-                impulsa <span className="text-[10px] font-semibold tracking-[3px] text-[#7cc4ff] uppercase ml-0.5">CRM</span>
-              </span>
-            </>
-          )}
+            <circle cx="123" cy="42" r="33" fill="#1254FF" />
+            <circle cx="117" cy="47" r="29" fill="url(#nav-blue)" />
+            <circle cx="39" cy="121" r="33" fill="#F64C8D" />
+            <circle cx="35" cy="125" r="28" fill="url(#nav-pink)" />
+          </svg>
+          <span className="font-display font-bold text-lg tracking-tight text-white">
+            impulsa <span className="text-[10px] font-semibold tracking-[3px] text-[#7cc4ff] uppercase ml-0.5">CRM</span>
+          </span>
         </button>
 
         <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -266,7 +273,7 @@ function LoginFormInner() {
 
       {/* Main Split Layout */}
       <main className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 py-8 lg:py-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        {/* Left Hero Showcase */}
+        {/* Left Hero Showcase — Always Impulsa CRM Animated 3D Logo */}
         <section className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-6">
           <div className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[#9dbbff]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#1254ff]" />
@@ -285,40 +292,24 @@ function LoginFormInner() {
             Un espacio inteligente para tus clientes, acuerdos, proformas PDF, WhatsApp, soporte SLA y tu Agente IA 24/7.
           </p>
 
-          {/* Transparent 4.5s 3D Back-to-Front Animated Logo Showcase (Client Custom SVG/PNG or Impulsa Default) */}
+          {/* Impulsa CRM 4.5s Transparent 3D Back-to-Front Animated Logo */}
           <div
             key={logoAnimKey}
             onClick={() => setLogoAnimKey((k) => k + 1)}
             title="Haz clic para repetir la animación"
             className="py-2 sm:py-4 cursor-pointer select-none flex flex-col items-center lg:items-start"
           >
-            {hasCustomLogo ? (
-              <div className="login-logo-depth flex flex-col items-center lg:items-start gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={customBrand!.logoPath}
-                  alt={displayBrandName}
-                  className="max-w-[260px] sm:max-w-[340px] max-h-[155px] sm:max-h-[185px] w-auto h-auto object-contain bg-transparent drop-shadow-[0_14px_32px_rgba(18,84,255,0.22)]"
-                />
-                {customBrand?.brandName && (
-                  <span className="login-wordmark-zoom text-xs font-semibold tracking-[4px] text-[#9dbbff] uppercase">
-                    {customBrand.brandName}
-                  </span>
-                )}
+            <div className="login-logo-depth flex items-center gap-6">
+              <ImpulsaAnimatedSymbol className="w-36 h-36 sm:w-44 sm:h-44" />
+              <div className="login-wordmark-zoom hidden sm:flex flex-col items-start">
+                <span className="font-display font-bold text-4xl tracking-[-1.5px] text-white leading-none">
+                  impulsa
+                </span>
+                <span className="text-xs font-semibold tracking-[5px] text-[#7cc4ff] uppercase mt-2 ml-0.5">
+                  CRM ENTERPRISE
+                </span>
               </div>
-            ) : (
-              <div className="login-logo-depth flex items-center gap-6">
-                <ImpulsaAnimatedSymbol className="w-36 h-36 sm:w-44 sm:h-44" />
-                <div className="login-wordmark-zoom hidden sm:flex flex-col items-start">
-                  <span className="font-display font-bold text-4xl tracking-[-1.5px] text-white leading-none">
-                    impulsa
-                  </span>
-                  <span className="text-xs font-semibold tracking-[5px] text-[#7cc4ff] uppercase mt-2 ml-0.5">
-                    CRM ENTERPRISE
-                  </span>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
 
           <div className="hidden lg:flex items-center gap-3 text-xs text-slate-400/90 pt-2">
@@ -327,14 +318,32 @@ function LoginFormInner() {
           </div>
         </section>
 
-        {/* Right Glassmorphic Auth Card */}
-        <section className="lg:col-span-5 w-full max-w-md mx-auto lg:ml-auto">
+        {/* Right Column: Company Transparent Logo ABOVE Login Card + Glassmorphic Auth Card */}
+        <section className="lg:col-span-5 w-full max-w-md mx-auto lg:ml-auto space-y-4">
+          {hasCustomLogo && (
+            <div className="flex flex-col items-center justify-center gap-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cleanClientLogo || customBrand!.logoPath}
+                alt={displayBrandName}
+                className="max-h-24 max-w-[240px] w-auto h-auto object-contain bg-transparent drop-shadow-[0_10px_24px_rgba(18,84,255,0.22)]"
+              />
+              {customBrand?.brandName && (
+                <span className="text-[11px] font-semibold tracking-[0.26em] uppercase text-[#9dbbff]/90">
+                  {customBrand.brandName}
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="rounded-3xl bg-white/[0.045] backdrop-blur-2xl border border-white/[0.12] shadow-[0_24px_80px_rgba(6,3,18,0.65)] p-7 sm:p-8 space-y-5">
             {/* Top Icon Badge + Heading */}
             <div className="space-y-2.5">
-              <div className="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-[#9dbbff]">
-                <Sparkles className="w-5 h-5" />
-              </div>
+              {!hasCustomLogo && (
+                <div className="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/10 flex items-center justify-center text-[#9dbbff]">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+              )}
               <div>
                 <h2 className="font-display text-2xl font-bold tracking-tight text-white">
                   {mode === "login" ? "Bienvenido de nuevo." : "Crea tu empresa."}
