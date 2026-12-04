@@ -21,6 +21,9 @@ import {
   Rocket,
   Cloud,
   RotateCcw,
+  Eye,
+  ExternalLink,
+  X,
 } from "lucide-react";
 import { VanguardHubPanel } from "@/components/VanguardHubPanel";
 import type {
@@ -54,6 +57,45 @@ export default function ConfiguracionPage() {
   const [metaOAuthReady, setMetaOAuthReady] = useState(true);
   const [metaChannels, setMetaChannels] = useState({ whatsapp: false, facebook: false, instagram: false });
   const [showMetaAdvanced, setShowMetaAdvanced] = useState(false);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+
+  const openProformaPreview = async () => {
+    setPreviewLoading(true);
+    setStatusMsg("");
+    try {
+      const res = await fetch("/api/quotes/preview-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...company,
+          bankAccountsJson: JSON.stringify(bankAccounts),
+        }),
+      });
+      if (!res.ok) {
+        setStatusMsg("❌ No se pudo generar la vista previa del machote PDF.");
+        return;
+      }
+      const blob = await res.blob();
+      if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
+      const url = URL.createObjectURL(blob);
+      setPreviewPdfUrl(url);
+      setPreviewModalOpen(true);
+    } catch {
+      setStatusMsg("❌ Error de conexión generando la vista previa PDF.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const closeProformaPreview = () => {
+    setPreviewModalOpen(false);
+    if (previewPdfUrl) {
+      URL.revokeObjectURL(previewPdfUrl);
+      setPreviewPdfUrl(null);
+    }
+  };
 
   const loadCloudSnapshots = async () => {
     const r = await fetch("/api/backup?cloud=1");
@@ -335,7 +377,18 @@ export default function ConfiguracionPage() {
         {/* TAB 1: COMPANY */}
         {tab === "company" && (
           <div className="space-y-5">
-            <h2 className="text-base font-bold text-slate-900">Identidad Visual, Marca y Datos de Proforma PDF</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-slate-900">Identidad Visual, Marca y Datos de Proforma PDF</h2>
+              <button
+                type="button"
+                onClick={openProformaPreview}
+                disabled={previewLoading}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-[#0070C0]/30 bg-sky-50 hover:bg-sky-100 text-[#0070C0] transition disabled:opacity-60"
+              >
+                <Eye className="w-4 h-4" />
+                {previewLoading ? "Generando vista previa..." : "Vista previa del machote PDF"}
+              </button>
+            </div>
 
             {/* Brand Colors & Logo per Company (Multi-tenant branding) */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 items-center text-sm">
@@ -1736,7 +1789,18 @@ export default function ConfiguracionPage() {
         )}
 
         {tab !== "backup" && tab !== "email" && tab !== "team" && tab !== "admin" && (
-          <div className="flex justify-end pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            {tab === "company" && (
+              <button
+                type="button"
+                onClick={openProformaPreview}
+                disabled={previewLoading}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold rounded-xl border border-[#0070C0]/30 bg-sky-50 hover:bg-sky-100 text-[#0070C0] transition disabled:opacity-60"
+              >
+                <Eye className="w-4 h-4" />
+                {previewLoading ? "Generando vista previa..." : "Vista previa machote PDF"}
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving}
@@ -1753,6 +1817,62 @@ export default function ConfiguracionPage() {
           </div>
         )}
       </form>
+
+      {/* Proforma PDF Template Preview Modal */}
+      {previewModalOpen && previewPdfUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={closeProformaPreview}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[88vh] flex flex-col overflow-hidden border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Vista previa del machote de Factura Proforma PDF
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Refleja en vivo tu logotipo, datos fiscales, cuentas bancarias, SINPE y pie de página actuales.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewPdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Abrir en pestaña
+                </a>
+                <a
+                  href={previewPdfUrl}
+                  download="vista-previa-proforma.pdf"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-xs font-bold text-white"
+                >
+                  <Download className="w-3.5 h-3.5" /> Descargar PDF
+                </a>
+                <button
+                  type="button"
+                  onClick={closeProformaPreview}
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/80"
+                  title="Cerrar"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100">
+              <iframe
+                src={previewPdfUrl}
+                title="Vista previa del machote de Proforma PDF"
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

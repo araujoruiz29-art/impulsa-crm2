@@ -114,8 +114,12 @@ function drawMoneyRightAligned(
   page.drawText(numStr, { x: startX + symbolW, y, size, font, color });
 }
 
-export async function generateProformaPdf(quote: QuotePdfData): Promise<Uint8Array> {
-  const company = await getCompanySettings(quote.workspaceId);
+export async function generateProformaPdf(
+  quote: QuotePdfData,
+  companyOverride?: Partial<Awaited<ReturnType<typeof getCompanySettings>>>
+): Promise<Uint8Array> {
+  const savedCompany = await getCompanySettings(quote.workspaceId);
+  const company = companyOverride ? { ...savedCompany, ...companyOverride } : savedCompany;
   const bankAccounts: BankAccount[] = parseBankAccounts(company.bankAccountsJson);
 
   const pdfDoc = await PDFDocument.create();
