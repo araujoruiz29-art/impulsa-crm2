@@ -526,22 +526,6 @@ function LoginFormInner() {
           © {new Date().getFullYear()} {hasCustomLogo ? `${displayBrandName} · Impulsado por Impulsa CRM` : "Impulsa CRM · Plataforma Multiempresa."}
         </span>
         <div className="flex items-center gap-4">
-          {hasCustomLogo && !workspaceParam && (
-            <button
-              type="button"
-              onClick={() => {
-                setCustomBrand(null);
-                try {
-                  localStorage.removeItem("impulsa_login_brand");
-                } catch {
-                  // ignore
-                }
-              }}
-              className="hover:text-slate-300 transition"
-            >
-              Ver logo Impulsa
-            </button>
-          )}
           <span>Privacidad garantizada</span>
           <span>·</span>
           <span>Español (CR)</span>
