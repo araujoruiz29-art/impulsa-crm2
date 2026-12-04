@@ -1,7 +1,6 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
 
@@ -48,47 +47,67 @@ function LoginFormInner() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F7F8FC] via-[#EEF1FA] to-[#E9E4F8] p-4">
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-xl p-8 space-y-5">
-        {/* Exact Impulsa CRM Logo with 4.5s Entrance Effect */}
+        {/* Transparent Impulsa CRM Logo: 4.5s Back-to-Front 3D Zoom + Per-Shape Motion */}
         <div
           key={logoAnimKey}
           onClick={() => setLogoAnimKey((k) => k + 1)}
           title="Haz clic para repetir la animación"
           className="flex flex-col items-center justify-center gap-1.5 cursor-pointer select-none"
         >
-          <div className="relative flex items-center justify-center w-[88px] h-[88px]">
-            {/* Expanding brand glow halo */}
-            <span
-              aria-hidden="true"
-              className="login-logo-halo pointer-events-none absolute inset-1 rounded-full bg-gradient-to-tr from-[#22115d]/30 via-[#1254ff]/25 to-[#0070c0]/30 blur-xl"
-            />
-            {/* Rotating orbital accent ring */}
-            <span
-              aria-hidden="true"
-              className="login-logo-ring pointer-events-none absolute inset-0 rounded-full border-2 border-transparent border-t-[#1254ff]/70 border-r-[#22115d]/50"
-            />
-            {/* Emblem with 4.5s reveal & shimmer sweep */}
-            <div className="login-logo-reveal relative w-[68px] h-[68px] rounded-2xl overflow-hidden flex items-center justify-center">
-              <Image
-                src="/brand/impulsa-symbol.svg"
-                alt="impulsa CRM"
-                width={68}
-                height={68}
-                priority
-                className="w-[68px] h-[68px] object-contain"
-              />
-              <span
-                aria-hidden="true"
-                className="login-logo-shimmer pointer-events-none absolute inset-y-0 -left-4 w-8 bg-gradient-to-r from-transparent via-white/75 to-transparent"
-              />
-            </div>
-          </div>
+          <div className="login-logo-depth flex flex-col items-center justify-center gap-1.5">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 160 160"
+              fill="none"
+              aria-label="impulsa CRM"
+              className="w-[76px] h-[76px] overflow-visible bg-transparent"
+            >
+              <defs>
+                <linearGradient id="login-sun" x1="32" y1="20" x2="126" y2="143" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#FFEB22" />
+                  <stop offset=".47" stopColor="#FFDC08" />
+                  <stop offset="1" stopColor="#FFAA00" />
+                </linearGradient>
+                <linearGradient id="login-blue" x1="86" y1="28" x2="150" y2="53" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#00B8EE" />
+                  <stop offset="1" stopColor="#1254FF" />
+                </linearGradient>
+                <linearGradient id="login-pink" x1="16" y1="134" x2="73" y2="107" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#F95599" />
+                  <stop offset="1" stopColor="#E82068" />
+                </linearGradient>
+              </defs>
+              {/* Figura 1: Cinta amarilla/dorada */}
+              <g className="impulsa-piece-sun">
+                <path
+                  d="M53 15C71 15 86 29 86 48C86 67 94 80 113 80C132 80 146 94 146 113C146 132 132 146 113 146C94 146 80 132 80 113C80 94 67 81 48 81C29 81 15 67 15 48C15 29 32 15 53 15Z"
+                  fill="url(#login-sun)"
+                />
+                <path
+                  d="M53 15C69 21 74 35 74 49C74 74 87 91 111 91C134 91 142 111 136 133C143 127 146 120 146 113C146 94 132 80 113 80C94 80 86 67 86 48C86 29 71 15 53 15Z"
+                  fill="#FFBE00"
+                  opacity=".45"
+                />
+              </g>
+              {/* Figura 2: Esfera azul/celeste */}
+              <g className="impulsa-piece-blue">
+                <circle cx="123" cy="42" r="33" fill="#1254FF" />
+                <circle cx="117" cy="47" r="29" fill="url(#login-blue)" />
+              </g>
+              {/* Figura 3: Esfera fucsia/rosa */}
+              <g className="impulsa-piece-pink">
+                <circle cx="39" cy="121" r="33" fill="#F64C8D" />
+                <circle cx="35" cy="125" r="28" fill="url(#login-pink)" />
+              </g>
+            </svg>
 
-          <span className="login-wordmark-reveal flex flex-col items-center font-bold text-[28px] leading-[1.08] tracking-[-1px] text-[#22115d]">
-            impulsa
-            <small className="text-[10px] font-semibold tracking-[4px] leading-none text-[#22115d] mt-1.5 ml-1 uppercase">
-              CRM
-            </small>
-          </span>
+            <span className="login-wordmark-zoom flex flex-col items-center font-bold text-[28px] leading-[1.08] tracking-[-1px] text-[#22115d]">
+              impulsa
+              <small className="text-[10px] font-semibold tracking-[4px] leading-none text-[#22115d] mt-1.5 ml-1 uppercase">
+                CRM
+              </small>
+            </span>
+          </div>
           <p className="text-xs text-slate-500 mt-1 text-center">
             Plataforma Multiempresa · Espacio 100% privado por compañía
           </p>

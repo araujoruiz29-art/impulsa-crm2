@@ -351,139 +351,144 @@ html.dark .crm-workspace textarea::placeholder {
   background: var(--ink-muted);
 }
 
-/* Login Logo 4.5s Entrance & Brand Reveal Effect */
-@keyframes loginLogoReveal {
+/* Login Logo 4.5s Back-to-Front 3D Zoom + Per-Shape Independent Motion (Transparent, No Background) */
+@keyframes loginLogoZoomDepth {
   0% {
     opacity: 0;
-    transform: scale(0.55) rotate(-14deg) translateY(10px);
-    filter: drop-shadow(0 0 0 rgba(34, 17, 93, 0));
+    transform: perspective(900px) translate3d(0, 12px, -280px) scale(0.35);
+    filter: blur(5px);
   }
-  22% {
+  28% {
     opacity: 1;
-    transform: scale(1.1) rotate(4deg) translateY(-2px);
-    filter: drop-shadow(0 12px 24px rgba(18, 84, 255, 0.32));
+    transform: perspective(900px) translate3d(0, -4px, 42px) scale(1.14);
+    filter: blur(0px);
   }
-  42% {
-    transform: scale(0.97) rotate(-2deg) translateY(0);
-    filter: drop-shadow(0 8px 20px rgba(34, 17, 93, 0.25));
-  }
-  68% {
-    transform: scale(1.04) rotate(1deg) translateY(-3px);
-    filter: drop-shadow(0 14px 28px rgba(0, 112, 192, 0.34));
-  }
-  86% {
-    transform: scale(0.99) rotate(0deg) translateY(0);
-    filter: drop-shadow(0 6px 14px rgba(34, 17, 93, 0.16));
-  }
-  100% {
+  58% {
     opacity: 1;
-    transform: scale(1) rotate(0deg) translateY(0);
-    filter: drop-shadow(0 4px 10px rgba(34, 17, 93, 0.12));
-  }
-}
-
-@keyframes loginHaloPulse {
-  0% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  20% {
-    opacity: 0.75;
-    transform: scale(1.22);
-  }
-  55% {
-    opacity: 0.55;
-    transform: scale(1.38);
+    transform: perspective(900px) translate3d(0, -2px, 56px) scale(1.18);
+    filter: blur(0px);
   }
   82% {
-    opacity: 0.3;
-    transform: scale(1.15);
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 1px, -8px) scale(0.98);
+    filter: blur(0px);
   }
   100% {
-    opacity: 0;
-    transform: scale(1.05);
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
   }
 }
 
-@keyframes loginOrbitRing {
+@keyframes impulsaPieceSun {
   0% {
     opacity: 0;
-    transform: scale(0.7) rotate(0deg);
+    transform: scale(0.4) rotate(-28deg);
   }
-  18% {
-    opacity: 0.9;
-    transform: scale(1.08) rotate(90deg);
+  26% {
+    opacity: 1;
+    transform: scale(1.06) rotate(8deg);
   }
-  75% {
-    opacity: 0.65;
-    transform: scale(1.14) rotate(310deg);
+  52% {
+    transform: scale(0.96) rotate(-5deg);
+  }
+  78% {
+    transform: scale(1.03) rotate(2deg);
   }
   100% {
-    opacity: 0;
-    transform: scale(1.22) rotate(360deg);
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
   }
 }
 
-@keyframes loginShimmerSweep {
-  0%,
-  22% {
+@keyframes impulsaPieceBlue {
+  0% {
     opacity: 0;
-    transform: translateX(-140%) skewX(-22deg);
+    transform: translate(34px, -30px) scale(0.25);
   }
-  35% {
-    opacity: 0.95;
+  24% {
+    opacity: 1;
+    transform: translate(-5px, 6px) scale(1.12);
+  }
+  48% {
+    transform: translate(6px, -7px) scale(0.94);
+  }
+  72% {
+    transform: translate(-3px, 4px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes impulsaPiecePink {
+  0% {
+    opacity: 0;
+    transform: translate(-34px, 30px) scale(0.25);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(5px, -6px) scale(1.12);
+  }
+  54% {
+    transform: translate(-6px, 7px) scale(0.94);
+  }
+  76% {
+    transform: translate(3px, -4px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes loginWordmarkZoom {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translate3d(0, 14px, -180px) scale(0.7);
+  }
+  32% {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 0, 20px) scale(1.06);
   }
   65% {
-    opacity: 0.85;
-    transform: translateX(160%) skewX(-22deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(160%) skewX(-22deg);
-  }
-}
-
-@keyframes loginWordmarkReveal {
-  0% {
-    opacity: 0;
-    transform: translateY(10px);
-    letter-spacing: 0.12em;
-  }
-  30% {
     opacity: 1;
-    transform: translateY(0);
-    letter-spacing: -0.5px;
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(0);
-    letter-spacing: -1px;
+    transform: perspective(900px) translate3d(0, 0, 26px) scale(1.08);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
-    letter-spacing: -1px;
+    transform: perspective(900px) translate3d(0, 0, 0) scale(1);
   }
 }
 
-.login-logo-reveal {
-  animation: loginLogoReveal 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.login-logo-depth {
+  animation: loginLogoZoomDepth 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
 }
 
-.login-logo-halo {
-  animation: loginHaloPulse 4.5s ease-in-out forwards;
+.impulsa-piece-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impulsaPieceSun 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.login-logo-ring {
-  animation: loginOrbitRing 4.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.impulsa-piece-blue {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impulsaPieceBlue 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.login-logo-shimmer {
-  animation: loginShimmerSweep 4.5s ease-in-out forwards;
+.impulsa-piece-pink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impulsaPiecePink 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.login-wordmark-reveal {
-  animation: loginWordmarkReveal 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.login-wordmark-zoom {
+  animation: loginWordmarkZoom 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
 }
 
 /* Accessible motion preferences (keeps color/opacity feedback intact) */
@@ -494,11 +499,11 @@ html.dark .crm-workspace textarea::placeholder {
   .animate-pulse,
   .animate-bounce,
   .animate-ping,
-  .login-logo-reveal,
-  .login-logo-halo,
-  .login-logo-ring,
-  .login-logo-shimmer,
-  .login-wordmark-reveal {
+  .login-logo-depth,
+  .impulsa-piece-sun,
+  .impulsa-piece-blue,
+  .impulsa-piece-pink,
+  .login-wordmark-zoom {
     animation: none;
   }
   .animate-spin {
