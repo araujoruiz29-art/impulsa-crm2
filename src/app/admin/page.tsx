@@ -1046,6 +1046,68 @@ export default function PlatformAdminConsolePage() {
                 </div>
               ))}
             </div>
+
+            {/* Danger Zone: v2.0 Cleanup — Leave Only SuperAdmin Active */}
+            <div className="bg-rose-50/70 rounded-2xl border border-rose-200 p-5 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="space-y-1 max-w-2xl">
+                <div className="font-extrabold text-rose-950 text-sm flex items-center gap-1.5">
+                  <Trash2 className="w-4 h-4 text-rose-600" /> Reinicio v2.0 — Dejar solo la cuenta del SuperAdmin
+                </div>
+                <p className="text-rose-900/80 leading-relaxed">
+                  Elimina todos los usuarios creados en base de datos y las empresas adicionales (puedes conservar la empresa principal <code>default</code> bajo SuperAdmin o borrar absolutamente todo). Todas las sesiones anteriores ya fueron invalidadas automáticamente con v2.0.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const conf = prompt(
+                      'Esto borrará TODOS los usuarios creados y todas las empresas excepto "default" (que quedará bajo SuperAdmin). Escribe REINICIAR-V2 para confirmar:'
+                    );
+                    if (conf !== "REINICIAR-V2") return;
+                    const r = await fetch("/api/admin/purge-accounts", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ confirm: "REINICIAR-V2", keepDefault: true }),
+                    });
+                    const d = await r.json();
+                    if (r.ok) {
+                      setStatusMsg(d.message || "✅ Cuentas eliminadas.");
+                      loadAll();
+                    } else {
+                      setStatusMsg(`❌ ${d.error || "Error al limpiar cuentas."}`);
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition"
+                >
+                  Limpiar cuentas (conservar default)
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const conf = prompt(
+                      '⚠️ Esto borrará TODOS los usuarios y TODAS las empresas (incluida "default") para iniciar 100% en blanco solo con SuperAdmin. Escribe REINICIAR-V2 para confirmar:'
+                    );
+                    if (conf !== "REINICIAR-V2") return;
+                    const r = await fetch("/api/admin/purge-accounts", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ confirm: "REINICIAR-V2", keepDefault: false }),
+                    });
+                    const d = await r.json();
+                    if (r.ok) {
+                      setStatusMsg(d.message || "✅ Limpieza total completada.");
+                      loadAll();
+                    } else {
+                      setStatusMsg(`❌ ${d.error || "Error al limpiar cuentas."}`);
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-100 text-rose-700 font-bold transition"
+                >
+                  Borrar todo (inicio en blanco)
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

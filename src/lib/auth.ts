@@ -51,6 +51,8 @@ async function hmacSign(payload: string, secret: string): Promise<string> {
     .join("");
 }
 
+const SESSION_EPOCH = "v2";
+
 export async function createSessionToken(
   email: string,
   userId = "superadmin",
@@ -60,7 +62,7 @@ export async function createSessionToken(
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 14; // 14 days
   const cleanEmail = email.trim().toLowerCase();
   const payload = `${userId}|${cleanEmail}|${role}|${exp}`;
-  const sig = await hmacSign(payload, secret);
+  const sig = await hmacSign(`${SESSION_EPOCH}:${payload}`, secret);
   return `${payload}|${sig}`;
 }
 
@@ -71,7 +73,7 @@ export async function verifySessionToken(token: string | undefined): Promise<Aut
 
   const { secret } = getAuthConfig();
 
-  // Multi-tenant format: userId|email|role|exp|sig
+  // Multi-tenant format: userId|email|role|exp|sig (signed with v2 epoch to revoke legacy sessions)
   const [userId, email, roleRaw, expStr, sig] = parts;
   const exp = Number(expStr);
   if (!userId || !email || !Number.isFinite(exp) || Date.now() > exp) return null;
@@ -83,7 +85,7 @@ export async function verifySessionToken(token: string | undefined): Promise<Aut
       : roleRaw === "AGENT"
       ? "AGENT"
       : "OWNER";
-  const expected = await hmacSign(`${userId}|${email}|${role}|${expStr}`, secret);
+  const expected = await hmacSign(`${SESSION_EPOCH}:${userId}|${email}|${role}|${expStr}`, secret);
   if (sig.length !== expected.length) return null;
   let diff = 0;
   for (let i = 0; i < sig.length; i++) {
