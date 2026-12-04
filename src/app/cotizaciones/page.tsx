@@ -107,7 +107,14 @@ function CotizacionesInner() {
   const [sending, setSending] = useState(false);
   const [sendFeedback, setSendFeedback] = useState<{ text: string; waLink?: string; waAppLink?: string } | null>(null);
   const [companyBrand, setCompanyBrand] = useState("");
-  const [defaultSeller, setDefaultSeller] = useState("");
+  const [companyDefaults, setCompanyDefaults] = useState({
+    seller: "",
+    paymentTerms: "CONTADO",
+    validity: "30 días",
+    currency: "CRC",
+    taxMode: "IVA_INCLUIDO",
+    taxRate: 0.13,
+  });
 
   const [form, setForm] = useState({
     clientId: "",
@@ -154,11 +161,19 @@ function CotizacionesInner() {
     setClients(cData.clients || []);
     setProducts(pData.products || []);
     if (sData?.company) {
+      const defaults = {
+        seller: sData.company.defaultSeller || "",
+        paymentTerms: sData.company.defaultPaymentTerms || "CONTADO",
+        validity: sData.company.defaultValidity || "30 días",
+        currency: sData.company.defaultCurrency || "CRC",
+        taxMode: sData.company.defaultTaxMode || "IVA_INCLUIDO",
+        taxRate: Number(sData.company.defaultTaxRate ?? 0.13),
+      };
       setCompanyBrand(sData.company.brandName || "");
-      setDefaultSeller(sData.company.defaultSeller || "");
+      setCompanyDefaults(defaults);
       setForm((prev) => ({
         ...prev,
-        seller: prev.seller || sData.company.defaultSeller || "",
+        seller: prev.seller || defaults.seller,
       }));
     }
     const accs = eData.accounts || [];
@@ -194,13 +209,13 @@ function CotizacionesInner() {
       clientAddress: found?.address || "",
       clientPhone: found?.phone || "",
       clientEmail: found?.email || "",
-      seller: "Jelsing R.",
-      jobTitle: "UNIFORMES CORPORATIVOS",
-      paymentTerms: "CONTADO",
-      validity: "30 días",
-      currency: "CRC",
-      taxMode: "IVA_INCLUIDO",
-      taxRate: 0.13,
+      seller: companyDefaults.seller,
+      jobTitle: "",
+      paymentTerms: companyDefaults.paymentTerms,
+      validity: companyDefaults.validity,
+      currency: companyDefaults.currency,
+      taxMode: companyDefaults.taxMode,
+      taxRate: companyDefaults.taxRate,
       discountAmount: 0,
       notes: "",
     });
@@ -710,7 +725,7 @@ function CotizacionesInner() {
                   <input
                     value={aiText}
                     onChange={(e) => setAiText(e.target.value)}
-                    placeholder="Ej. Ocupo cotizar 30 camisas polo bordadas y 12 pares de botas Kayman con IVA incluido..."
+                    placeholder="Ej. Pega el mensaje del cliente con los productos o servicios y cantidades que desea cotizar..."
                     className="flex-1 px-3 py-2 text-xs bg-white border border-purple-200 rounded-xl"
                   />
                   <button
@@ -756,7 +771,7 @@ function CotizacionesInner() {
                     required
                     value={form.clientCompany}
                     onChange={(e) => setForm({ ...form, clientCompany: e.target.value })}
-                    placeholder="Ej. MEP"
+                    placeholder="Nombre de la empresa o cliente"
                     className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>
@@ -765,7 +780,7 @@ function CotizacionesInner() {
                   <input
                     value={form.clientContact}
                     onChange={(e) => setForm({ ...form, clientContact: e.target.value })}
-                    placeholder="Ej. BRAULIO VILLEGAS"
+                    placeholder="Nombre del contacto"
                     className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>
@@ -774,7 +789,7 @@ function CotizacionesInner() {
                   <input
                     value={form.clientAddress}
                     onChange={(e) => setForm({ ...form, clientAddress: e.target.value })}
-                    placeholder="SAN CARLOS, ALAJUELA"
+                    placeholder="Dirección o ubicación"
                     className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>
@@ -783,7 +798,7 @@ function CotizacionesInner() {
                   <input
                     value={form.clientPhone}
                     onChange={(e) => setForm({ ...form, clientPhone: e.target.value })}
-                    placeholder="8679-1284"
+                    placeholder="8888-8888"
                     className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>
@@ -792,7 +807,7 @@ function CotizacionesInner() {
                   <input
                     value={form.clientEmail}
                     onChange={(e) => setForm({ ...form, clientEmail: e.target.value })}
-                    placeholder="cliente@empresa.cr"
+                    placeholder="cliente@empresa.com"
                     className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>
@@ -805,15 +820,16 @@ function CotizacionesInner() {
                   <input
                     value={form.seller}
                     onChange={(e) => setForm({ ...form, seller: e.target.value })}
+                    placeholder="Nombre del asesor"
                     className="w-full mt-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#0070C0]">Trabajo</label>
+                  <label className="text-xs font-bold text-[#0070C0]">Trabajo / Concepto</label>
                   <input
                     value={form.jobTitle}
                     onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}
-                    placeholder="UNIFORMES ESCOLARES / BOTAS / BORDADOS"
+                    placeholder="Ej. Servicio, proyecto o pedido"
                     className="w-full mt-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg"
                   />
                 </div>
@@ -856,17 +872,17 @@ function CotizacionesInner() {
                     }}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
                   >
-                    <option value="">+ Elegir producto (uniformes, bordados, promocionales, deportivos, calzado)...</option>
+                    <option value="">+ Elegir producto o servicio de tu catálogo...</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        [{p.category}] {p.name} — {formatMoney(p.price)}
+                        [{p.category}] {p.name} — {formatMoney(p.price, form.currency)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-600 block mb-1">
-                    Modo de Impuesto (Hojas Excel)
+                    Modo de Impuesto
                   </label>
                   <select
                     value={form.taxMode}
@@ -928,14 +944,14 @@ function CotizacionesInner() {
                         required
                         value={line.title}
                         onChange={(e) => updateLine(idx, { title: e.target.value })}
-                        placeholder="Ej. COLCHONETA ARTES MARCIALES"
+                        placeholder="Nombre del producto o servicio"
                         className="w-full mt-0.5 px-2.5 py-1.5 text-sm font-semibold bg-white border border-slate-200 rounded-lg"
                       />
                       <textarea
                         rows={2}
                         value={line.description}
                         onChange={(e) => updateLine(idx, { description: e.target.value })}
-                        placeholder="Especificaciones multilínea (ej. TATAMI 1X1, tallas, bordado...)"
+                        placeholder="Descripción o especificaciones adicionales..."
                         className="w-full mt-1.5 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
                       />
                     </div>
@@ -979,7 +995,7 @@ function CotizacionesInner() {
                     rows={3}
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                    placeholder="Ej. Entrega en 5 días hábiles posterior a aprobación de arte de bordado."
+                    placeholder="Ej. Tiempo de entrega, vigencia o condiciones especiales para el cliente."
                     className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
                   />
                 </div>
