@@ -1,6 +1,7 @@
 import { getCompanySettings, parseBankAccounts, prisma } from "./prisma";
 import { formatMoney } from "./format";
 import type { GeminiFunctionDeclaration, GeminiToolExecutionResult, GeminiToolTrace } from "./gemini";
+import { appendClientMemoryFact } from "./ai-memory";
 
 export type AiToolTrace = GeminiToolTrace;
 export type AiToolResult = GeminiToolExecutionResult;
@@ -51,6 +52,11 @@ export const AVAILABLE_DB_TOOLS = [
     name: "escalar_a_vendedor",
     label: "Escalar a asesor humano",
     description: "Crea alerta de alta prioridad al vendedor y pausa el bot en el chat.",
+  },
+  {
+    name: "guardar_memoria_cliente",
+    label: "Memoria del cliente",
+    description: "Guarda preferencias y datos clave del cliente a largo plazo en su ficha.",
   },
 ] as const;
 
@@ -195,6 +201,21 @@ export const GEMINI_AI_TOOLS: GeminiFunctionDeclaration[] = [
         },
       },
       required: ["reason"],
+    },
+  },
+  {
+    name: "guardar_memoria_cliente",
+    description:
+      "Guarda un dato importante a largo plazo en la ficha del cliente (ej. talla habitual, dirección de entrega, método de pago preferido, empresa, gusto o requerimiento recurrente) para recordarlo en futuras conversaciones.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        fact: {
+          type: "STRING",
+          description: "Resumen breve del dato a recordar sobre el cliente (máximo 200 caracteres).",
+        },
+      },
+      required: ["fact"],
     },
   },
 ];
@@ -974,6 +995,23 @@ export async function executeAiDbTool(
         data: { alertId: alert.id, reason, suggestedNextStep, botPaused: true },
         durationMs: Date.now() - t0,
         dryRun: false,
+      };
+    }
+
+    if (toolName === "guardar_memoria_cliente") {
+      const fact = String(rawArgs.fact || "").trim();
+      const res = await appendClientMemoryFact({
+        workspaceId,
+        clientId: ctx.clientId,
+        fact,
+        dryRun,
+      });
+      return {
+        ok: res.ok,
+        summary: res.summary,
+        data: { saved: res.ok, fact, dryRun: Boolean(res.dryRun) },
+        durationMs: Date.now() - t0,
+        dryRun: Boolean(res.dryRun),
       };
     }
 
