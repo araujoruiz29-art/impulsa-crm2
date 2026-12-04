@@ -13,6 +13,7 @@ function LoginFormInner() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [logoAnimKey, setLogoAnimKey] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,17 +48,42 @@ function LoginFormInner() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F7F8FC] via-[#EEF1FA] to-[#E9E4F8] p-4">
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-xl p-8 space-y-5">
-        {/* Exact Impulsa CRM Logo */}
-        <div className="flex flex-col items-center justify-center gap-1.5">
-          <Image
-            src="/brand/impulsa-symbol.svg"
-            alt="impulsa CRM"
-            width={68}
-            height={68}
-            priority
-            className="w-[68px] h-[68px] object-contain"
-          />
-          <span className="flex flex-col items-center font-bold text-[28px] leading-[1.08] tracking-[-1px] text-[#22115d]">
+        {/* Exact Impulsa CRM Logo with 4.5s Entrance Effect */}
+        <div
+          key={logoAnimKey}
+          onClick={() => setLogoAnimKey((k) => k + 1)}
+          title="Haz clic para repetir la animación"
+          className="flex flex-col items-center justify-center gap-1.5 cursor-pointer select-none"
+        >
+          <div className="relative flex items-center justify-center w-[88px] h-[88px]">
+            {/* Expanding brand glow halo */}
+            <span
+              aria-hidden="true"
+              className="login-logo-halo pointer-events-none absolute inset-1 rounded-full bg-gradient-to-tr from-[#22115d]/30 via-[#1254ff]/25 to-[#0070c0]/30 blur-xl"
+            />
+            {/* Rotating orbital accent ring */}
+            <span
+              aria-hidden="true"
+              className="login-logo-ring pointer-events-none absolute inset-0 rounded-full border-2 border-transparent border-t-[#1254ff]/70 border-r-[#22115d]/50"
+            />
+            {/* Emblem with 4.5s reveal & shimmer sweep */}
+            <div className="login-logo-reveal relative w-[68px] h-[68px] rounded-2xl overflow-hidden flex items-center justify-center">
+              <Image
+                src="/brand/impulsa-symbol.svg"
+                alt="impulsa CRM"
+                width={68}
+                height={68}
+                priority
+                className="w-[68px] h-[68px] object-contain"
+              />
+              <span
+                aria-hidden="true"
+                className="login-logo-shimmer pointer-events-none absolute inset-y-0 -left-4 w-8 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+              />
+            </div>
+          </div>
+
+          <span className="login-wordmark-reveal flex flex-col items-center font-bold text-[28px] leading-[1.08] tracking-[-1px] text-[#22115d]">
             impulsa
             <small className="text-[10px] font-semibold tracking-[4px] leading-none text-[#22115d] mt-1.5 ml-1 uppercase">
               CRM

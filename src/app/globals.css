@@ -84,6 +84,141 @@ h3,
   background: var(--ink-muted);
 }
 
+/* Login Logo 4.5s Entrance & Brand Reveal Effect */
+@keyframes loginLogoReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg) translateY(10px);
+    filter: drop-shadow(0 0 0 rgba(34, 17, 93, 0));
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.1) rotate(4deg) translateY(-2px);
+    filter: drop-shadow(0 12px 24px rgba(18, 84, 255, 0.32));
+  }
+  42% {
+    transform: scale(0.97) rotate(-2deg) translateY(0);
+    filter: drop-shadow(0 8px 20px rgba(34, 17, 93, 0.25));
+  }
+  68% {
+    transform: scale(1.04) rotate(1deg) translateY(-3px);
+    filter: drop-shadow(0 14px 28px rgba(0, 112, 192, 0.34));
+  }
+  86% {
+    transform: scale(0.99) rotate(0deg) translateY(0);
+    filter: drop-shadow(0 6px 14px rgba(34, 17, 93, 0.16));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+    filter: drop-shadow(0 4px 10px rgba(34, 17, 93, 0.12));
+  }
+}
+
+@keyframes loginHaloPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 0.75;
+    transform: scale(1.22);
+  }
+  55% {
+    opacity: 0.55;
+    transform: scale(1.38);
+  }
+  82% {
+    opacity: 0.3;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes loginOrbitRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.7) rotate(0deg);
+  }
+  18% {
+    opacity: 0.9;
+    transform: scale(1.08) rotate(90deg);
+  }
+  75% {
+    opacity: 0.65;
+    transform: scale(1.14) rotate(310deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22) rotate(360deg);
+  }
+}
+
+@keyframes loginShimmerSweep {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  35% {
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.85;
+    transform: translateX(160%) skewX(-22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(160%) skewX(-22deg);
+  }
+}
+
+@keyframes loginWordmarkReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    letter-spacing: 0.12em;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.5px;
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -1px;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -1px;
+  }
+}
+
+.login-logo-reveal {
+  animation: loginLogoReveal 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.login-logo-halo {
+  animation: loginHaloPulse 4.5s ease-in-out forwards;
+}
+
+.login-logo-ring {
+  animation: loginOrbitRing 4.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.login-logo-shimmer {
+  animation: loginShimmerSweep 4.5s ease-in-out forwards;
+}
+
+.login-wordmark-reveal {
+  animation: loginWordmarkReveal 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Accessible motion preferences (keeps color/opacity feedback intact) */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -91,7 +226,12 @@ h3,
   }
   .animate-pulse,
   .animate-bounce,
-  .animate-ping {
+  .animate-ping,
+  .login-logo-reveal,
+  .login-logo-halo,
+  .login-logo-ring,
+  .login-logo-shimmer,
+  .login-wordmark-reveal {
     animation: none;
   }
   .animate-spin {
