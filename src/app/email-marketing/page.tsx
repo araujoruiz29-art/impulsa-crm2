@@ -130,11 +130,11 @@ export default function EmailMarketingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
           <Mail className="w-6 h-6 text-[#0070C0]" />
           Email Marketing y Plantillas de Correo
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-500 mt-0.5">
           Crea plantillas reutilizables con variables dinámicas ({"{{nombre}}"}, {"{{empresa}}"}, {"{{asesor}}"}) y envía campañas segmentadas por etapa o segmento.
         </p>
       </div>
@@ -148,8 +148,8 @@ export default function EmailMarketingPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Templates Builder */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <div className="saas-card p-5 space-y-4">
+          <h2 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#0070C0]" />
             Plantillas de Correo ({templates.length})
           </h2>
@@ -191,7 +191,7 @@ export default function EmailMarketingPage() {
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold"
+              className="btn-brand inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold"
             >
               <Plus className="w-3.5 h-3.5" /> Guardar Plantilla
             </button>
@@ -220,13 +220,13 @@ export default function EmailMarketingPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => applyTemplateToCampaign(tpl)}
-                      className="px-2.5 py-1 rounded-lg bg-sky-50 text-[#0070C0] font-semibold hover:bg-sky-100"
+                      className="px-2.5 py-1 rounded-lg bg-sky-50 text-[#0070C0] font-semibold hover:bg-sky-100 transition"
                     >
                       Usar
                     </button>
                     <button
                       onClick={() => deleteTemplate(tpl.id)}
-                      className="p-1 text-slate-400 hover:text-rose-600"
+                      className="p-1 text-slate-400 hover:text-rose-600 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -238,8 +238,8 @@ export default function EmailMarketingPage() {
         </div>
 
         {/* Campaign Composer */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <div className="saas-card p-5 space-y-4">
+          <h2 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
             <Send className="w-4 h-4 text-[#0070C0]" />
             Nueva Campaña de Email
           </h2>

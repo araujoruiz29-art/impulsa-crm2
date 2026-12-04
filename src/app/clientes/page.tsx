@@ -235,27 +235,29 @@ export default function ClientesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Base de Datos de Clientes</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
+            Base de Datos de Clientes
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
             Directorio centralizado con historial de proformas, WhatsApp, correos y seguimiento.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer">
-            <Upload className="w-4 h-4 text-slate-500" />
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition">
+            <Upload className="w-3.5 h-3.5 text-slate-500" />
             Importar CSV
             <input type="file" accept=".csv" className="hidden" onChange={handleImportCsv} />
           </label>
           <button
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition"
           >
-            <Download className="w-4 h-4 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-slate-500" />
             Exportar CSV
           </button>
           <button
             onClick={openNew}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-[#0070C0] hover:bg-[#005a9e] text-white rounded-xl shadow-sm"
+            className="btn-brand inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             Nuevo Cliente
@@ -264,7 +266,7 @@ export default function ClientesPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row gap-3">
+      <div className="saas-card p-3.5 flex flex-col md:flex-row gap-2.5">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -278,12 +280,12 @@ export default function ClientesPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar por empresa, contacto, teléfono, correo o etiqueta..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0070C0]/30"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2 text-sm font-semibold bg-slate-900 text-white rounded-xl hover:bg-slate-800"
+            className="px-4 py-2 text-xs font-semibold bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl hover:opacity-90 transition"
           >
             Buscar
           </button>
@@ -291,7 +293,7 @@ export default function ClientesPage() {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todos los tipos</option>
           <option value="CLIENTE">Solo Clientes Comerciales</option>
@@ -300,7 +302,7 @@ export default function ClientesPage() {
         <select
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todas las etapas</option>
           {CLIENT_STAGES.map((s) => (
@@ -312,7 +314,7 @@ export default function ClientesPage() {
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todos los canales</option>
           {CLIENT_SOURCES.map((s) => (
@@ -324,10 +326,10 @@ export default function ClientesPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+      <div className="saas-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-left text-xs text-slate-500">
+            <thead className="bg-slate-50 border-b border-slate-200 text-left text-[11px] uppercase tracking-[0.05em] text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Empresa / Contacto</th>
                 <th className="px-4 py-3 font-semibold">WhatsApp y Correo</th>
@@ -344,32 +346,32 @@ export default function ClientesPage() {
                 return (
                   <tr
                     key={c.id}
-                    className="hover:bg-sky-50/40 cursor-pointer"
+                    className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors"
                     onClick={() => openDetail(c.id)}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-slate-900">{c.company}</span>
+                        <span className="font-semibold text-slate-900">{c.company}</span>
                         {c.contactType && c.contactType !== "CLIENTE" && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
                             {c.contactType === "PROVEEDOR" ? "🏢 Proveedor · Sin IA" : "👥 Compañero · Sin IA"}
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-slate-500 mt-0.5">
                         {c.contactName || "Sin contacto"} {c.code ? `· ID: ${c.code}` : ""}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-700">
-                        <Phone className="w-3.5 h-3.5 text-emerald-600" /> {c.phone || "-"}
+                      <div className="flex items-center gap-1.5 text-xs text-slate-700 tabular-nums">
+                        <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> {c.phone || "-"}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                        <Mail className="w-3.5 h-3.5 text-[#0070C0]" /> {c.email || "-"}
+                        <Mail className="w-3.5 h-3.5 text-[#0070C0] shrink-0" /> {c.email || "-"}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${st?.color || ""}`}>
+                      <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-semibold border ${st?.color || ""}`}>
                         {st?.label || c.stage}
                       </span>
                     </td>
@@ -381,7 +383,7 @@ export default function ClientesPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                    <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
                       {formatMoney(c.estimatedValue)}
                       <div className="text-[11px] text-slate-400 font-normal">
                         {c._count?.quotes || 0} proforma(s)

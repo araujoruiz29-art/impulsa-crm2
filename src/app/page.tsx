@@ -160,7 +160,7 @@ export default function DashboardPage() {
               Panel de Rendimiento de Reservas Directas · StaySuite
             </div>
           )}
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
             {isHotelMode
               ? data?.connections?.companyName || "Mi Hotel"
               : `Tablero Comercial · ${data?.connections?.companyName || "Mi Empresa"}`}
@@ -174,28 +174,28 @@ export default function DashboardPage() {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={load}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-xl hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition"
           >
-            <RefreshCw className="w-4 h-4 text-slate-500" />
+            <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
             Actualizar
           </button>
           <Link
             href="/bandeja"
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl shadow-sm ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl transition ${
               isHotelMode
-                ? "bg-white border border-slate-200 text-slate-800 hover:bg-slate-50"
-                : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                ? "bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 shadow-2xs"
+                : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs"
             }`}
           >
-            <MessageSquare className={`w-4 h-4 ${isHotelMode ? "text-indigo-600" : ""}`} />
+            <MessageSquare className={`w-3.5 h-3.5 ${isHotelMode ? "text-indigo-600" : ""}`} />
             Bandeja ({k?.unreadMessages || 0})
           </Link>
           <Link
             href={isHotelMode ? "/stay/reservas" : "/cotizaciones?new=1"}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-white rounded-xl shadow-sm ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-xl shadow-2xs transition ${
               isHotelMode
                 ? "bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-95 shadow-indigo-500/20"
-                : "bg-[#0070C0] hover:bg-[#005a9e]"
+                : "btn-brand"
             }`}
           >
             <Plus className="w-4 h-4" />
@@ -214,7 +214,7 @@ export default function DashboardPage() {
               </span>
               <Wallet className="w-5 h-5 text-cyan-300" />
             </div>
-            <div className="text-2xl font-extrabold mt-2.5">
+            <div className="text-2xl font-extrabold mt-2.5 tabular-nums">
               {formatMoney(hotelConfirmedTotal, currency)}
             </div>
             <div className="text-xs text-cyan-200 mt-1.5">
@@ -231,7 +231,7 @@ export default function DashboardPage() {
                 <BadgePercent className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-extrabold text-emerald-600 mt-2.5">
+            <div className="text-2xl font-extrabold text-emerald-600 mt-2.5 tabular-nums">
               {formatMoney(otaSavedConfirmed, currency)}
             </div>
             <div className="text-xs text-slate-500 mt-1.5">
@@ -248,7 +248,7 @@ export default function DashboardPage() {
                 <MessageSquare className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-2.5">
+            <div className="text-2xl font-extrabold text-slate-900 mt-2.5 tabular-nums">
               {k?.unreadMessages || 0}
             </div>
             <div className="text-xs text-slate-500 mt-1.5">
@@ -265,7 +265,7 @@ export default function DashboardPage() {
                 <Bot className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-extrabold text-slate-900 mt-2.5">
+            <div className="text-2xl font-extrabold text-slate-900 mt-2.5 tabular-nums">
               {k?.activeRulesCount || 0} flujos activos
             </div>
             <div className="text-xs text-slate-500 mt-1.5">
@@ -275,16 +275,16 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div className="saas-kpi p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                 Embudo Activo
               </span>
-              <div className="p-2 bg-sky-50 text-[#0070C0] rounded-xl">
+              <div className="p-2 bg-sky-50 text-[#0070C0] rounded-lg">
                 <TrendingUp className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-2">
+            <div className="font-display text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
               {formatMoney(k?.openPipelineValue || 0, currency)}
             </div>
             <div className="text-xs text-slate-500 mt-1">
@@ -292,33 +292,33 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div className="saas-kpi p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                 Proformas en Seguimiento
               </span>
-              <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
+              <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
                 <FileText className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-2">
+            <div className="font-display text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
               {formatMoney(k?.quotesSentTotal || 0, currency)}
             </div>
-            <div className="text-xs text-slate-500 mt-1">
-              {k?.quotesCount || 0} proformas emitidas · Ganadas: {formatMoney(k?.wonTotal || 0, currency)}
+            <div className="text-xs text-slate-500 mt-1 tabular-nums">
+              {k?.quotesCount || 0} proformas · Ganadas: {formatMoney(k?.wonTotal || 0, currency)}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div className="saas-kpi p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                 Mensajes Sin Leer
               </span>
-              <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+              <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
                 <MessageSquare className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-2">
+            <div className="font-display text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
               {k?.unreadMessages || 0}
             </div>
             <div className="text-xs text-slate-500 mt-1">
@@ -326,19 +326,19 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+          <div className="saas-kpi p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                 Automatización e IA
               </span>
-              <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
+              <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
                 <Bot className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-2">
+            <div className="font-display text-2xl font-bold text-slate-900 mt-2.5 tabular-nums">
               {k?.activeRulesCount || 0} reglas activas
             </div>
-            <div className="text-xs text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1 tabular-nums">
               {k?.productsCount || 0} productos en catálogo · {k?.pendingTasksCount || 0} tareas
             </div>
           </div>

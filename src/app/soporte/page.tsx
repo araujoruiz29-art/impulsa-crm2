@@ -163,17 +163,17 @@ export default function SoportePage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <LifeBuoy className="w-6 h-6 text-[#0070C0]" />
             Mesa de Ayuda y Tickets (SLA)
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 mt-0.5">
             Gestión de soporte postventa, prioridades, tiempos SLA automáticos y escalación de casos críticos.
           </p>
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9c] text-white text-sm font-semibold shadow-xs transition"
+          className="btn-brand inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs"
         >
           <Plus className="w-4 h-4" />
           Nuevo Ticket
@@ -182,26 +182,26 @@ export default function SoportePage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Tickets Abiertos</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{openCount}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Tickets Abiertos</div>
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">{openCount}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">SLA Vencido</div>
-          <div className="text-2xl font-bold text-rose-600 mt-1">{overdueCount}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">SLA Vencido</div>
+          <div className="font-display text-2xl font-bold text-rose-600 mt-1.5 tabular-nums">{overdueCount}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Escalados</div>
-          <div className="text-2xl font-bold text-amber-600 mt-1">{escalatedCount}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Escalados</div>
+          <div className="font-display text-2xl font-bold text-amber-600 mt-1.5 tabular-nums">{escalatedCount}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Resueltos</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{resolvedCount}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Resueltos</div>
+          <div className="font-display text-2xl font-bold text-emerald-600 mt-1.5 tabular-nums">{resolvedCount}</div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap gap-3 items-center">
+      <div className="saas-card p-3.5 flex flex-wrap gap-2.5 items-center">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -209,13 +209,13 @@ export default function SoportePage() {
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && load()}
             placeholder="Buscar asunto, categoría o responsable..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todos los estados</option>
           <option value="ABIERTO">Abierto</option>
@@ -227,7 +227,7 @@ export default function SoportePage() {
         <select
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todas las prioridades</option>
           <option value="URGENTE">Urgente (SLA 4h)</option>
@@ -237,14 +237,14 @@ export default function SoportePage() {
         </select>
         <button
           onClick={load}
-          className="px-4 py-2 text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl"
+          className="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
         >
           Buscar
         </button>
       </div>
 
       {/* Tickets Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="saas-card overflow-hidden">
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">Cargando tickets...</div>
         ) : tickets.length === 0 ? (
@@ -256,15 +256,15 @@ export default function SoportePage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-[0.05em] text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Ticket</th>
-                  <th className="px-4 py-3">Cliente / Cuenta</th>
-                  <th className="px-4 py-3">Prioridad</th>
-                  <th className="px-4 py-3">SLA</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Responsable</th>
-                  <th className="px-4 py-3 text-right">Acciones</th>
+                  <th className="px-4 py-3 font-semibold">Ticket</th>
+                  <th className="px-4 py-3 font-semibold">Cliente / Cuenta</th>
+                  <th className="px-4 py-3 font-semibold">Prioridad</th>
+                  <th className="px-4 py-3 font-semibold">SLA</th>
+                  <th className="px-4 py-3 font-semibold">Estado</th>
+                  <th className="px-4 py-3 font-semibold">Responsable</th>
+                  <th className="px-4 py-3 font-semibold text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

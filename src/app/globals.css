@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -10,12 +11,16 @@
   --color-brand-soft: var(--brand-soft);
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-card: var(--surface-card);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border-subtle: var(--border-subtle);
   --color-ink-primary: var(--ink-primary);
   --color-ink-secondary: var(--ink-secondary);
 }
 
 :root {
-  /* Brand & Accent */
+  color-scheme: light;
+
+  /* Brand & Accent (White-label overridable via JS) */
   --brand-primary: #22115d;
   --brand-primary-dark: #140a33;
   --brand-accent: #1254ff;
@@ -23,34 +28,64 @@
   --brand-soft: #f1eefb;
   --brand-gold: #c8b595;
 
-  /* Surfaces & Borders */
-  --surface-canvas: #f7f8fc;
+  /* Surfaces & Borders — Linear / Attio clean light */
+  --surface-canvas: #f8fafc;
   --surface-card: #ffffff;
   --surface-subtle: #f1f5f9;
+  --surface-elevated: #ffffff;
   --surface-dark: #0f172a;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
 
   /* Typography Ink */
-  --ink-primary: #111827;
-  --ink-secondary: #475569;
-  --ink-muted: #94a3b8;
+  --ink-primary: #09090b;
+  --ink-secondary: #52525b;
+  --ink-muted: #71717a;
 
   /* Semantic States */
   --status-success: #059669;
   --status-warning: #d97706;
   --status-danger: #dc2626;
 
-  /* Radii */
-  --radius-control: 0.75rem;
-  --radius-card: 1rem;
-  --radius-dialog: 1.5rem;
+  /* Radii & Shadows */
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-dialog: 1.25rem;
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px -1px rgb(15 23 42 / 0.03);
+  --shadow-card-hover: 0 8px 24px -8px rgb(15 23 42 / 0.1), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Surfaces & Borders — Neutral Slate/Zinc Dark (Linear / Attio inspired) */
+  --surface-canvas: #09090b;
+  --surface-card: #111114;
+  --surface-subtle: #18181b;
+  --surface-elevated: #1c1c21;
+  --border-subtle: #27272a;
+  --border-strong: #3f3f46;
+
+  /* Typography Ink */
+  --ink-primary: #fafafa;
+  --ink-secondary: #a1a1aa;
+  --ink-muted: #71717a;
+
+  /* Dynamic White-label soft tint in dark mode */
+  --brand-soft: color-mix(in srgb, var(--brand-accent) 18%, #18181b);
+
+  /* Elevation shadows */
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.45);
+  --shadow-card-hover: 0 12px 28px -8px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 
 body {
   background-color: var(--surface-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -58,20 +93,252 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary White-label Button */
 .btn-brand {
   background-color: var(--brand-primary);
   color: #ffffff;
+  transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 .btn-brand:hover {
   filter: brightness(1.12);
 }
+.btn-brand:active {
+  transform: translateY(0.5px);
+}
+html.dark .btn-brand {
+  background-color: var(--brand-accent);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+html.dark .btn-brand:hover {
+  filter: brightness(1.14);
+}
+
+/* Reusable Modern SaaS Primitives */
+.saas-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.saas-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.saas-kpi {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.saas-kpi:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-1px);
+}
+
+.saas-kanban-col {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+/* ==========================================================================
+   Scoped Dark Mode Adaptation for CRM Workspace (excludes StaySuite Hotel Mode)
+   Ensures all tables, KPI cards, modals, filters, and Kanban boards remain
+   crisp and readable in neutral slate/zinc dark mode.
+   ========================================================================== */
+html.dark .crm-workspace .bg-white,
+html.dark .crm-workspace .bg-white\/95,
+html.dark .crm-workspace .bg-white\/90,
+html.dark .crm-workspace .bg-white\/80 {
+  background-color: #111114;
+}
+
+html.dark .crm-workspace .bg-slate-50,
+html.dark .crm-workspace .bg-slate-50\/80,
+html.dark .crm-workspace .bg-slate-50\/70,
+html.dark .crm-workspace .bg-slate-50\/60,
+html.dark .crm-workspace .bg-slate-50\/50,
+html.dark .crm-workspace .bg-\[\#F7F8FC\] {
+  background-color: #18181b;
+}
+
+html.dark .crm-workspace .bg-slate-100,
+html.dark .crm-workspace .bg-slate-100\/80,
+html.dark .crm-workspace .bg-slate-100\/60 {
+  background-color: #202026;
+}
+
+html.dark .crm-workspace .bg-slate-200 {
+  background-color: #27272a;
+}
+
+html.dark .crm-workspace .hover\:bg-slate-50:hover,
+html.dark .crm-workspace .hover\:bg-slate-50\/70:hover,
+html.dark .crm-workspace .hover\:bg-slate-50\/60:hover,
+html.dark .crm-workspace .hover\:bg-slate-100:hover,
+html.dark .crm-workspace .hover\:bg-slate-100\/80:hover,
+html.dark .crm-workspace .hover\:bg-white:hover {
+  background-color: #1f1f24;
+}
+
+html.dark .crm-workspace .border-slate-100,
+html.dark .crm-workspace .border-slate-200,
+html.dark .crm-workspace .border-slate-200\/90,
+html.dark .crm-workspace .border-slate-200\/80,
+html.dark .crm-workspace .border-slate-300,
+html.dark .crm-workspace .border-zinc-200 {
+  border-color: #27272a;
+}
+
+html.dark .crm-workspace .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .crm-workspace .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27272a;
+}
+
+html.dark .crm-workspace .text-slate-900,
+html.dark .crm-workspace .text-slate-800,
+html.dark .crm-workspace .text-zinc-900,
+html.dark .crm-workspace .text-gray-900 {
+  color: #fafafa;
+}
+
+html.dark .crm-workspace .text-slate-700,
+html.dark .crm-workspace .text-zinc-700 {
+  color: #d4d4d8;
+}
+
+html.dark .crm-workspace .text-slate-600,
+html.dark .crm-workspace .text-zinc-600 {
+  color: #a1a1aa;
+}
+
+html.dark .crm-workspace .text-slate-500,
+html.dark .crm-workspace .text-zinc-500 {
+  color: #8b8b95;
+}
+
+/* Soft semantic tinted surfaces in dark mode */
+html.dark .crm-workspace .bg-indigo-50,
+html.dark .crm-workspace .bg-indigo-50\/80,
+html.dark .crm-workspace .bg-indigo-50\/60,
+html.dark .crm-workspace .bg-indigo-100 {
+  background-color: rgba(99, 102, 241, 0.14);
+}
+html.dark .crm-workspace .text-indigo-900,
+html.dark .crm-workspace .text-indigo-800,
+html.dark .crm-workspace .text-indigo-700,
+html.dark .crm-workspace .text-\[\#1e1046\],
+html.dark .crm-workspace .text-\[\#22115d\] {
+  color: #a5b4fc;
+}
+html.dark .crm-workspace .border-indigo-100,
+html.dark .crm-workspace .border-indigo-200 {
+  border-color: rgba(99, 102, 241, 0.28);
+}
+
+html.dark .crm-workspace .bg-emerald-50,
+html.dark .crm-workspace .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark .crm-workspace .text-emerald-800,
+html.dark .crm-workspace .text-emerald-700 {
+  color: #6ee7b7;
+}
+html.dark .crm-workspace .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+html.dark .crm-workspace .bg-amber-50,
+html.dark .crm-workspace .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark .crm-workspace .text-amber-900,
+html.dark .crm-workspace .text-amber-800,
+html.dark .crm-workspace .text-amber-700 {
+  color: #fcd34d;
+}
+html.dark .crm-workspace .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+html.dark .crm-workspace .bg-rose-50,
+html.dark .crm-workspace .bg-rose-100,
+html.dark .crm-workspace .bg-red-50,
+html.dark .crm-workspace .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+html.dark .crm-workspace .text-rose-800,
+html.dark .crm-workspace .text-rose-700,
+html.dark .crm-workspace .text-red-700 {
+  color: #fda4af;
+}
+html.dark .crm-workspace .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+html.dark .crm-workspace .bg-sky-50,
+html.dark .crm-workspace .bg-sky-100,
+html.dark .crm-workspace .bg-blue-50,
+html.dark .crm-workspace .bg-blue-100 {
+  background-color: rgba(56, 189, 248, 0.14);
+}
+html.dark .crm-workspace .text-sky-800,
+html.dark .crm-workspace .text-sky-700,
+html.dark .crm-workspace .text-blue-800,
+html.dark .crm-workspace .text-blue-700 {
+  color: #7dd3fc;
+}
+html.dark .crm-workspace .border-sky-200,
+html.dark .crm-workspace .border-blue-200 {
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+html.dark .crm-workspace .bg-purple-50,
+html.dark .crm-workspace .bg-purple-100,
+html.dark .crm-workspace .bg-violet-50,
+html.dark .crm-workspace .bg-violet-100 {
+  background-color: rgba(168, 85, 247, 0.14);
+}
+html.dark .crm-workspace .text-purple-800,
+html.dark .crm-workspace .text-purple-700,
+html.dark .crm-workspace .text-violet-800,
+html.dark .crm-workspace .text-violet-700 {
+  color: #d8b4fe;
+}
+html.dark .crm-workspace .border-purple-200,
+html.dark .crm-workspace .border-violet-200 {
+  border-color: rgba(168, 85, 247, 0.28);
+}
+
+/* Native form controls in dark mode */
+html.dark .crm-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html.dark .crm-workspace select,
+html.dark .crm-workspace textarea {
+  background-color: #18181b;
+  border-color: #2e2e35;
+  color: #fafafa;
+}
+html.dark .crm-workspace input::placeholder,
+html.dark .crm-workspace textarea::placeholder {
+  color: #71717a;
+}
 
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;

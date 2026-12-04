@@ -96,65 +96,65 @@ export default function ReportesBiPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-[#0070C0]" />
             Business Intelligence y Pronósticos
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 mt-0.5">
             Pronóstico ponderado de ingresos, embudo de conversión, rendimiento por vendedor y detección de anomalías.
           </p>
         </div>
         <button
           onClick={load}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-3.5 h-3.5" />
           Actualizar Datos
         </button>
       </div>
 
       {/* Primary KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1.5">
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] flex items-center gap-1.5">
             <TrendingUp className="w-3.5 h-3.5 text-[#0070C0]" /> Pronóstico Ponderado
           </div>
-          <div className="text-2xl font-bold text-[#0070C0] mt-1">
+          <div className="font-display text-2xl font-bold text-[#0070C0] mt-1.5 tabular-nums">
             {formatMoney(data.kpis.weightedForecast)}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 mt-1 tabular-nums">
             Pipeline bruto: {formatMoney(data.kpis.openPipelineValue)}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1.5">
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] flex items-center gap-1.5">
             <Target className="w-3.5 h-3.5 text-emerald-600" /> Ventas Ganadas
           </div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{formatMoney(data.kpis.wonValue)}</div>
-          <div className="text-xs text-slate-500 mt-1">Tasa de cierre (Win Rate): {data.kpis.winRate}%</div>
+          <div className="font-display text-2xl font-bold text-emerald-600 mt-1.5 tabular-nums">{formatMoney(data.kpis.wonValue)}</div>
+          <div className="text-xs text-slate-500 mt-1 tabular-nums">Tasa de cierre (Win Rate): {data.kpis.winRate}%</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1.5">
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-indigo-600" /> Cuentas y Conversión
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
             {data.kpis.accountsCount} <span className="text-sm font-normal text-slate-400">cuentas</span>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 mt-1 tabular-nums">
             Leads: {data.kpis.leadsCount} · Contactos: {data.kpis.contactsCount} ({data.kpis.leadConversionRate}%)
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1.5">
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] flex items-center gap-1.5">
             <LifeBuoy className="w-3.5 h-3.5 text-amber-600" /> Soporte y Campañas
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
             {data.kpis.openTickets} <span className="text-sm font-normal text-slate-400">tickets activos</span>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 mt-1 tabular-nums">
             SLA vencido: {data.kpis.overdueTicketsCount} · Campañas: {data.kpis.emailCampaignsSent + data.kpis.waCampaignsSent}
           </div>
         </div>
@@ -162,7 +162,7 @@ export default function ReportesBiPage() {
 
       {/* Anomaly Detection Alerts */}
       {data.anomalies.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+        <div className="saas-card p-5 space-y-3">
           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600" />
             Control de Anomalías y Riesgos Comerciales
@@ -196,8 +196,8 @@ export default function ReportesBiPage() {
 
       {/* Funnel Visualization & Source ROI */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Embudo de Conversión y Pronóstico por Etapa</h2>
+        <div className="saas-card p-5 space-y-4">
+          <h2 className="font-display text-base font-bold text-slate-900">Embudo de Conversión y Pronóstico por Etapa</h2>
           <div className="space-y-3">
             {data.funnel.map((st) => {
               const pct = Math.max(6, Math.round(((st.value || st.count) / maxFunnelVal) * 100));
@@ -208,7 +208,7 @@ export default function ReportesBiPage() {
                       <span className={`w-2 h-2 rounded-full ${st.dotColor}`} />
                       {st.label} ({st.count})
                     </span>
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 tabular-nums">
                       <strong className="text-slate-900">{formatMoney(st.value)}</strong> · Pond:{" "}
                       {formatMoney(st.weighted)}
                     </span>
@@ -225,8 +225,8 @@ export default function ReportesBiPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Rendimiento por Canal / Origen</h2>
+        <div className="saas-card p-5 space-y-4">
+          <h2 className="font-display text-base font-bold text-slate-900">Rendimiento por Canal / Origen</h2>
           {data.bySource.length === 0 ? (
             <p className="text-xs text-slate-500">Sin datos de origen todavía.</p>
           ) : (

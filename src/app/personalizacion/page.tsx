@@ -123,11 +123,11 @@ export default function PersonalizacionPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <SlidersHorizontal className="w-6 h-6 text-[#0070C0]" />
             Personalización Sin Código y Blueprint
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 mt-0.5">
             Adapta las etapas del embudo, reglas obligatorias Blueprint y campos personalizados de tu empresa sin programar.
           </p>
         </div>
@@ -139,15 +139,15 @@ export default function PersonalizacionPage() {
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+        <div className="saas-card p-10 text-center text-sm text-slate-500">
           Cargando configuración...
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* 1. Pipeline Stages + Blueprint */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div className="saas-card p-5 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#0070C0]" />
                 Etapas del Pipeline y Reglas Blueprint
               </h2>
@@ -165,7 +165,7 @@ export default function PersonalizacionPage() {
                   <div className="flex items-center gap-2 min-w-[140px]">
                     <span className={`w-2.5 h-2.5 rounded-full ${st.dotColor}`} />
                     <span className="font-semibold text-slate-900">{st.label}</span>
-                    <span className="text-[10px] text-slate-400">({st.key})</span>
+                    <span className="text-[10px] font-mono text-slate-400">({st.key})</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -174,7 +174,7 @@ export default function PersonalizacionPage() {
                       max={100}
                       defaultValue={st.probability}
                       onBlur={(e) => updateStage(st.id, { probability: Number(e.target.value) })}
-                      className="w-16 px-2 py-1 border border-slate-200 rounded-lg text-right"
+                      className="w-16 px-2 py-1 border border-slate-200 rounded-lg text-right tabular-nums"
                       title="Probabilidad %"
                     />
                     <span className="text-slate-400">%</span>
@@ -191,7 +191,7 @@ export default function PersonalizacionPage() {
                     </select>
                     <button
                       onClick={() => deleteStage(st.id)}
-                      className="p-1 text-slate-400 hover:text-rose-600"
+                      className="p-1 text-slate-400 hover:text-rose-600 transition"
                       title="Eliminar etapa"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -202,7 +202,7 @@ export default function PersonalizacionPage() {
             </div>
 
             <form onSubmit={addStage} className="pt-3 border-t border-slate-200 space-y-2.5 text-xs">
-              <div className="font-bold text-slate-700">Agregar nueva etapa</div>
+              <div className="font-semibold text-slate-700">Agregar nueva etapa</div>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   required
@@ -218,7 +218,7 @@ export default function PersonalizacionPage() {
                   value={newStage.probability}
                   onChange={(e) => setNewStage({ ...newStage, probability: Number(e.target.value) })}
                   placeholder="Probabilidad %"
-                  className="px-3 py-2 border border-slate-200 rounded-xl"
+                  className="px-3 py-2 border border-slate-200 rounded-xl tabular-nums"
                 />
                 <select
                   value={newStage.requiredField}
@@ -232,7 +232,7 @@ export default function PersonalizacionPage() {
                 </select>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0070C0] hover:bg-[#005a9c] text-white font-semibold"
+                  className="btn-brand inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-semibold"
                 >
                   <Plus className="w-3.5 h-3.5" /> Agregar Etapa
                 </button>
@@ -241,9 +241,9 @@ export default function PersonalizacionPage() {
           </div>
 
           {/* 2. Custom Fields */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div className="saas-card p-5 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
                 <FormInput className="w-4 h-4 text-[#0070C0]" />
                 Campos Personalizados por Módulo
               </h2>

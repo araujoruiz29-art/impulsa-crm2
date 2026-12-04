@@ -230,17 +230,17 @@ export default function CuentasPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <Building2 className="w-6 h-6 text-[#0070C0]" />
             Cuentas y Empresas (Vista 360°)
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 mt-0.5">
             Centraliza empresas B2B, B2C y pymes con múltiples contactos, acuerdos y tickets de soporte vinculados.
           </p>
         </div>
         <button
           onClick={openNew}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9c] text-white text-sm font-semibold shadow-xs transition"
+          className="btn-brand inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs"
         >
           <Plus className="w-4 h-4" />
           Nueva Cuenta
@@ -249,26 +249,26 @@ export default function CuentasPage() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Total Cuentas</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{accounts.length}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Total Cuentas</div>
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">{accounts.length}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Contactos Vinculados</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{totalContacts}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Contactos Vinculados</div>
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">{totalContacts}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Pipeline Abierto</div>
-          <div className="text-2xl font-bold text-[#0070C0] mt-1">{formatMoney(totalOpenPipeline)}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Pipeline Abierto</div>
+          <div className="font-display text-2xl font-bold text-[#0070C0] mt-1.5 tabular-nums">{formatMoney(totalOpenPipeline)}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Ingresos Ganados</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{formatMoney(totalWon)}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Ingresos Ganados</div>
+          <div className="font-display text-2xl font-bold text-emerald-600 mt-1.5 tabular-nums">{formatMoney(totalWon)}</div>
         </div>
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center gap-3">
+      <div className="saas-card p-3.5 flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -276,13 +276,13 @@ export default function CuentasPage() {
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && load()}
             placeholder="Buscar empresa, industria, ciudad o correo..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0070C0]/20"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
         <select
           value={segmentFilter}
           onChange={(e) => setSegmentFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todos los segmentos</option>
           <option value="B2B">B2B</option>
@@ -293,7 +293,7 @@ export default function CuentasPage() {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          className="px-3 py-2 text-xs font-medium border border-slate-200 rounded-xl bg-white"
         >
           <option value="ALL">Todos los tipos</option>
           <option value="CLIENTE">Cliente</option>
@@ -303,14 +303,14 @@ export default function CuentasPage() {
         </select>
         <button
           onClick={load}
-          className="px-4 py-2 text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
+          className="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
         >
           Buscar
         </button>
       </div>
 
       {/* Accounts Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="saas-card overflow-hidden">
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">Cargando cuentas...</div>
         ) : accounts.length === 0 ? (
@@ -324,15 +324,15 @@ export default function CuentasPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-[0.05em] text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Empresa</th>
-                  <th className="px-4 py-3">Segmento / Tipo</th>
-                  <th className="px-4 py-3">Industria</th>
-                  <th className="px-4 py-3 text-center">Relaciones</th>
-                  <th className="px-4 py-3 text-right">Pipeline / Ganado</th>
-                  <th className="px-4 py-3">Responsable</th>
-                  <th className="px-4 py-3 text-right">Acciones</th>
+                  <th className="px-4 py-3 font-semibold">Empresa</th>
+                  <th className="px-4 py-3 font-semibold">Segmento / Tipo</th>
+                  <th className="px-4 py-3 font-semibold">Industria</th>
+                  <th className="px-4 py-3 font-semibold text-center">Relaciones</th>
+                  <th className="px-4 py-3 font-semibold text-right">Pipeline / Ganado</th>
+                  <th className="px-4 py-3 font-semibold">Responsable</th>
+                  <th className="px-4 py-3 font-semibold text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

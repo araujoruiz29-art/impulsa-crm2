@@ -195,17 +195,17 @@ export default function NegociosPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <Briefcase className="w-6 h-6 text-[#0070C0]" />
             Acuerdos y Pipeline de Oportunidades
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 mt-0.5">
             Gestiona múltiples negocios por empresa con etapas personalizables, reglas Blueprint y pronóstico ponderado.
           </p>
         </div>
         <button
           onClick={openNew}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9c] text-white text-sm font-semibold shadow-xs transition"
+          className="btn-brand inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs"
         >
           <Plus className="w-4 h-4" />
           Nuevo Acuerdo
@@ -214,23 +214,23 @@ export default function NegociosPage() {
 
       {/* Forecast KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Acuerdos Abiertos</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{summary.openCount}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Acuerdos Abiertos</div>
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">{summary.openCount}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Valor Total Pipeline</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{formatMoney(summary.totalPipeline)}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Valor Total Pipeline</div>
+          <div className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">{formatMoney(summary.totalPipeline)}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1">
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em] flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5 text-[#0070C0]" /> Pronóstico Ponderado
           </div>
-          <div className="text-2xl font-bold text-[#0070C0] mt-1">{formatMoney(summary.weightedForecast)}</div>
+          <div className="font-display text-2xl font-bold text-[#0070C0] mt-1.5 tabular-nums">{formatMoney(summary.weightedForecast)}</div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500 uppercase">Cerrado Ganado</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{formatMoney(summary.totalWon)}</div>
+        <div className="saas-kpi p-4">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.06em]">Cerrado Ganado</div>
+          <div className="font-display text-2xl font-bold text-emerald-600 mt-1.5 tabular-nums">{formatMoney(summary.totalWon)}</div>
         </div>
       </div>
 
@@ -243,7 +243,7 @@ export default function NegociosPage() {
 
       {/* Kanban Board */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
+        <div className="saas-card p-12 text-center text-sm text-slate-500">
           Cargando pipeline de acuerdos...
         </div>
       ) : (
@@ -261,19 +261,19 @@ export default function NegociosPage() {
                     setDraggingId(null);
                   }
                 }}
-                className="w-72 shrink-0 bg-slate-50/90 rounded-2xl border border-slate-200 p-3 flex flex-col max-h-[70vh]"
+                className="saas-kanban-col w-72 shrink-0 p-3 flex flex-col max-h-[70vh]"
               >
                 <div className="flex items-center justify-between mb-2 px-1">
                   <div className="flex items-center gap-2">
                     <span className={`w-2.5 h-2.5 rounded-full ${st.dotColor}`} />
-                    <span className="font-bold text-sm text-slate-800">{st.label}</span>
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-semibold">
+                    <span className="font-semibold text-sm text-slate-800">{st.label}</span>
+                    <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-semibold tabular-nums">
                       {colDeals.length}
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-500">{st.probability}%</span>
+                  <span className="text-xs font-semibold text-slate-500 tabular-nums">{st.probability}%</span>
                 </div>
-                <div className="text-xs font-semibold text-slate-500 px-1 mb-3 flex items-center justify-between">
+                <div className="text-xs font-semibold text-slate-500 px-1 mb-3 flex items-center justify-between tabular-nums">
                   <span>{formatMoney(colTotal)}</span>
                   {st.requiredField && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
@@ -294,10 +294,10 @@ export default function NegociosPage() {
                         draggable
                         onDragStart={() => setDraggingId(d.id)}
                         onClick={() => openEdit(d)}
-                        className="bg-white rounded-xl border border-slate-200 p-3 shadow-xs hover:border-[#0070C0] cursor-pointer transition space-y-2"
+                        className="saas-card saas-card-interactive p-3 cursor-pointer space-y-2"
                       >
                         <div className="font-semibold text-sm text-slate-900 leading-snug">{d.title}</div>
-                        <div className="text-sm font-bold text-[#0070C0]">
+                        <div className="text-sm font-bold text-[#0070C0] tabular-nums">
                           {formatMoney(d.amount, d.currency)}
                           <span className="text-xs font-normal text-slate-400 ml-1.5">({d.probability}%)</span>
                         </div>
@@ -333,13 +333,13 @@ export default function NegociosPage() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6">
+        <div className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="font-display text-lg font-bold text-slate-900">
                 {editingDeal ? "Editar Acuerdo" : "Nuevo Acuerdo / Oportunidad"}
               </h2>
-              <button onClick={() => setModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-700">
+              <button onClick={() => setModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
