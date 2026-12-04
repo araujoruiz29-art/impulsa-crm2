@@ -153,16 +153,38 @@ export default function ConfiguracionPage() {
   };
 
   const handleLogoUpload = (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setStatusMsg("❌ Selecciona un archivo de imagen PNG, JPG o WebP.");
+    const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+    if (!isSvg && !file.type.startsWith("image/")) {
+      setStatusMsg("❌ Selecciona un archivo SVG, PNG, JPG o WebP.");
       return;
     }
+
+    if (isSvg) {
+      if (file.size > 300_000) {
+        setStatusMsg("❌ El archivo SVG es demasiado pesado (máximo 300 KB).");
+        return;
+      }
+      const textReader = new FileReader();
+      textReader.onload = () => {
+        const rawSvg = String(textReader.result || "");
+        const cleanSvg = rawSvg
+          .replace(/<script[\s\S]*?<\/script>/gi, "")
+          .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+        const encoded = btoa(unescape(encodeURIComponent(cleanSvg)));
+        const dataUrl = `data:image/svg+xml;base64,${encoded}`;
+        setCompany((prev) => ({ ...prev, logoPath: dataUrl }));
+        setStatusMsg("✅ Logo SVG vectorial cargado sin fondo. Haz clic en «Guardar Configuración» para aplicarlo en el ingreso y Proformas.");
+      };
+      textReader.readAsText(file);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 420;
-        const maxH = 140;
+        const maxW = 960;
+        const maxH = 360;
         const scale = Math.min(1, maxW / img.width, maxH / img.height);
         const w = Math.max(1, Math.round(img.width * scale));
         const h = Math.max(1, Math.round(img.height * scale));
@@ -171,10 +193,11 @@ export default function ConfiguracionPage() {
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
+        ctx.clearRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
         const dataUrl = canvas.toDataURL("image/png");
         setCompany((prev) => ({ ...prev, logoPath: dataUrl }));
-        setStatusMsg("✅ Logo cargado. Haz clic en «Guardar Configuración» abajo para aplicarlo en tus Proformas PDF.");
+        setStatusMsg("✅ Logo HD cargado sin fondo. Haz clic en «Guardar Configuración» para aplicarlo en el ingreso y Proformas PDF.");
       };
       img.src = String(reader.result || "");
     };
@@ -221,7 +244,20 @@ export default function ConfiguracionPage() {
         }),
       });
       if (res.ok) {
-        setStatusMsg("✅ Configuración guardada correctamente en la base de datos local.");
+        try {
+          localStorage.setItem(
+            "impulsa_login_brand",
+            JSON.stringify({
+              workspaceId: String(company.id || ""),
+              brandName: String(company.brandName || ""),
+              logoPath: String(company.logoPath || ""),
+              primaryColor: String(company.primaryColor || "#22115d"),
+            })
+          );
+        } catch {
+          // ignore storage error
+        }
+        setStatusMsg("✅ Configuración guardada correctamente. Tu logo ya está activo en el ingreso (/login) y Proformas.");
       }
     } finally {
       setSaving(false);
@@ -434,23 +470,24 @@ export default function ConfiguracionPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-slate-600 block">
-                  Logotipo de la Empresa (sale en Proformas PDF)
+                  Logotipo de la Empresa (SVG sin fondo o PNG HD · Ingreso y Proformas)
                 </label>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   {String(company.logoPath || "").trim() ? (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={String(company.logoPath)}
                       alt="Logo empresa"
-                      className="h-10 max-w-[140px] object-contain bg-white border border-slate-200 rounded-lg p-1"
+                      className="h-11 max-w-[160px] object-contain bg-transparent"
                     />
                   ) : (
                     <span className="text-[11px] text-slate-400 italic">Sin logo</span>
                   )}
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0070C0] hover:bg-[#005a9e] text-white text-xs font-bold rounded-lg cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" /> Subir Logo
+                    <Upload className="w-3.5 h-3.5" /> Subir Logo (SVG / PNG)
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/webp"
+                      accept="image/svg+xml,image/png,image/jpeg,image/webp,.svg"
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
@@ -460,13 +497,28 @@ export default function ConfiguracionPage() {
                     />
                   </label>
                   {String(company.logoPath || "").trim() && (
-                    <button
-                      type="button"
-                      onClick={() => setCompany({ ...company, logoPath: "" })}
-                      className="px-2 py-1.5 text-[11px] font-semibold bg-white border border-slate-200 text-rose-600 rounded-lg hover:bg-rose-50"
-                    >
-                      Quitar
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const wsId = String(company.id || "default");
+                          const url = `${window.location.origin}/login?workspace=${encodeURIComponent(wsId)}`;
+                          navigator.clipboard?.writeText(url);
+                          setStatusMsg(`✅ Enlace de ingreso con tu logo copiado: ${url}`);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50"
+                        title="Copiar enlace de /login personalizado con tu logo"
+                      >
+                        <Copy className="w-3 h-3" /> Enlace ingreso
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCompany({ ...company, logoPath: "" })}
+                        className="px-2 py-1.5 text-[11px] font-semibold bg-white border border-slate-200 text-rose-600 rounded-lg hover:bg-rose-50"
+                      >
+                        Quitar
+                      </button>
+                    </>
                   )}
                 </div>
               </div>

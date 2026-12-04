@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Lock,
@@ -14,6 +14,13 @@ import {
   Sparkles,
   ArrowUpRight,
 } from "lucide-react";
+
+interface CustomLoginBrand {
+  workspaceId?: string;
+  brandName: string;
+  logoPath: string;
+  primaryColor?: string;
+}
 
 function ImpulsaAnimatedSymbol({ className = "w-44 h-44" }: { className?: string }) {
   return (
@@ -69,6 +76,7 @@ function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get("mode") === "register" ? "register" : "login";
+  const workspaceParam = (searchParams.get("workspace") || "").trim();
 
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [email, setEmail] = useState("");
@@ -82,6 +90,51 @@ function LoginFormInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [logoAnimKey, setLogoAnimKey] = useState(0);
+  const [customBrand, setCustomBrand] = useState<CustomLoginBrand | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadBrand = async () => {
+      if (workspaceParam) {
+        try {
+          const res = await fetch(`/api/public/brand?workspace=${encodeURIComponent(workspaceParam)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (active && data?.brand && (data.brand.logoPath || data.brand.brandName)) {
+              setCustomBrand(data.brand);
+              try {
+                localStorage.setItem("impulsa_login_brand", JSON.stringify(data.brand));
+              } catch {
+                // ignore storage errors
+              }
+              return;
+            }
+          }
+        } catch {
+          // ignore network errors
+        }
+      }
+
+      try {
+        const saved = localStorage.getItem("impulsa_login_brand");
+        if (saved && active) {
+          const parsed = JSON.parse(saved) as CustomLoginBrand;
+          if (parsed && (parsed.logoPath || parsed.brandName)) {
+            setCustomBrand(parsed);
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    };
+    loadBrand();
+    return () => {
+      active = false;
+    };
+  }, [workspaceParam]);
+
+  const hasCustomLogo = Boolean(customBrand?.logoPath?.trim());
+  const displayBrandName = customBrand?.brandName?.trim() || "Impulsa CRM";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,6 +160,26 @@ function LoginFormInner() {
           router.push("/admin");
           router.refresh();
           return;
+        }
+        // Refresh cached client logo for future visits to /login
+        try {
+          const sRes = await fetch("/api/settings");
+          if (sRes.ok) {
+            const sData = await sRes.json();
+            if (sData?.company) {
+              localStorage.setItem(
+                "impulsa_login_brand",
+                JSON.stringify({
+                  workspaceId: sData.company.id,
+                  brandName: sData.company.brandName || "",
+                  logoPath: sData.company.logoPath || "",
+                  primaryColor: sData.company.primaryColor || "#22115d",
+                })
+              );
+            }
+          }
+        } catch {
+          // non-blocking
         }
         const nextPath = searchParams.get("next") || "/";
         router.push(mode === "register" ? "/" : nextPath.startsWith("/") ? nextPath : "/");
@@ -139,34 +212,45 @@ function LoginFormInner() {
           className="flex items-center gap-2.5 group cursor-pointer"
           title="Repetir animación del logo"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-7 h-7">
-            <defs>
-              <linearGradient id="nav-sun" x1="32" y1="20" x2="126" y2="143" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#FFEB22" />
-                <stop offset=".47" stopColor="#FFDC08" />
-                <stop offset="1" stopColor="#FFAA00" />
-              </linearGradient>
-              <linearGradient id="nav-blue" x1="86" y1="28" x2="150" y2="53" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#00B8EE" />
-                <stop offset="1" stopColor="#1254FF" />
-              </linearGradient>
-              <linearGradient id="nav-pink" x1="16" y1="134" x2="73" y2="107" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#F95599" />
-                <stop offset="1" stopColor="#E82068" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M53 15C71 15 86 29 86 48C86 67 94 80 113 80C132 80 146 94 146 113C146 132 132 146 113 146C94 146 80 132 80 113C80 94 67 81 48 81C29 81 15 67 15 48C15 29 32 15 53 15Z"
-              fill="url(#nav-sun)"
+          {hasCustomLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={customBrand!.logoPath}
+              alt={displayBrandName}
+              className="h-8 max-w-[140px] object-contain bg-transparent"
             />
-            <circle cx="123" cy="42" r="33" fill="#1254FF" />
-            <circle cx="117" cy="47" r="29" fill="url(#nav-blue)" />
-            <circle cx="39" cy="121" r="33" fill="#F64C8D" />
-            <circle cx="35" cy="125" r="28" fill="url(#nav-pink)" />
-          </svg>
-          <span className="font-display font-bold text-lg tracking-tight text-white">
-            impulsa <span className="text-[10px] font-semibold tracking-[3px] text-[#7cc4ff] uppercase ml-0.5">CRM</span>
-          </span>
+          ) : (
+            <>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-7 h-7">
+                <defs>
+                  <linearGradient id="nav-sun" x1="32" y1="20" x2="126" y2="143" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#FFEB22" />
+                    <stop offset=".47" stopColor="#FFDC08" />
+                    <stop offset="1" stopColor="#FFAA00" />
+                  </linearGradient>
+                  <linearGradient id="nav-blue" x1="86" y1="28" x2="150" y2="53" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#00B8EE" />
+                    <stop offset="1" stopColor="#1254FF" />
+                  </linearGradient>
+                  <linearGradient id="nav-pink" x1="16" y1="134" x2="73" y2="107" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#F95599" />
+                    <stop offset="1" stopColor="#E82068" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M53 15C71 15 86 29 86 48C86 67 94 80 113 80C132 80 146 94 146 113C146 132 132 146 113 146C94 146 80 132 80 113C80 94 67 81 48 81C29 81 15 67 15 48C15 29 32 15 53 15Z"
+                  fill="url(#nav-sun)"
+                />
+                <circle cx="123" cy="42" r="33" fill="#1254FF" />
+                <circle cx="117" cy="47" r="29" fill="url(#nav-blue)" />
+                <circle cx="39" cy="121" r="33" fill="#F64C8D" />
+                <circle cx="35" cy="125" r="28" fill="url(#nav-pink)" />
+              </svg>
+              <span className="font-display font-bold text-lg tracking-tight text-white">
+                impulsa <span className="text-[10px] font-semibold tracking-[3px] text-[#7cc4ff] uppercase ml-0.5">CRM</span>
+              </span>
+            </>
+          )}
         </button>
 
         <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -201,24 +285,40 @@ function LoginFormInner() {
             Un espacio inteligente para tus clientes, acuerdos, proformas PDF, WhatsApp, soporte SLA y tu Agente IA 24/7.
           </p>
 
-          {/* Transparent 4.5s 3D Back-to-Front Animated Logo Showcase */}
+          {/* Transparent 4.5s 3D Back-to-Front Animated Logo Showcase (Client Custom SVG/PNG or Impulsa Default) */}
           <div
             key={logoAnimKey}
             onClick={() => setLogoAnimKey((k) => k + 1)}
             title="Haz clic para repetir la animación"
             className="py-2 sm:py-4 cursor-pointer select-none flex flex-col items-center lg:items-start"
           >
-            <div className="login-logo-depth flex items-center gap-6">
-              <ImpulsaAnimatedSymbol className="w-36 h-36 sm:w-44 sm:h-44" />
-              <div className="login-wordmark-zoom hidden sm:flex flex-col items-start">
-                <span className="font-display font-bold text-4xl tracking-[-1.5px] text-white leading-none">
-                  impulsa
-                </span>
-                <span className="text-xs font-semibold tracking-[5px] text-[#7cc4ff] uppercase mt-2 ml-0.5">
-                  CRM ENTERPRISE
-                </span>
+            {hasCustomLogo ? (
+              <div className="login-logo-depth flex flex-col items-center lg:items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={customBrand!.logoPath}
+                  alt={displayBrandName}
+                  className="max-w-[260px] sm:max-w-[340px] max-h-[155px] sm:max-h-[185px] w-auto h-auto object-contain bg-transparent drop-shadow-[0_14px_32px_rgba(18,84,255,0.22)]"
+                />
+                {customBrand?.brandName && (
+                  <span className="login-wordmark-zoom text-xs font-semibold tracking-[4px] text-[#9dbbff] uppercase">
+                    {customBrand.brandName}
+                  </span>
+                )}
               </div>
-            </div>
+            ) : (
+              <div className="login-logo-depth flex items-center gap-6">
+                <ImpulsaAnimatedSymbol className="w-36 h-36 sm:w-44 sm:h-44" />
+                <div className="login-wordmark-zoom hidden sm:flex flex-col items-start">
+                  <span className="font-display font-bold text-4xl tracking-[-1.5px] text-white leading-none">
+                    impulsa
+                  </span>
+                  <span className="text-xs font-semibold tracking-[5px] text-[#7cc4ff] uppercase mt-2 ml-0.5">
+                    CRM ENTERPRISE
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="hidden lg:flex items-center gap-3 text-xs text-slate-400/90 pt-2">
@@ -241,7 +341,7 @@ function LoginFormInner() {
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
                   {mode === "login"
-                    ? "Ingresa a tu espacio privado en Impulsa CRM."
+                    ? `Ingresa a tu espacio privado en ${displayBrandName}.`
                     : "Configura tu espacio multiempresa en menos de 1 minuto."}
                 </p>
               </div>
@@ -471,8 +571,26 @@ function LoginFormInner() {
 
       {/* Minimalist Footer */}
       <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-        <span>© {new Date().getFullYear()} Impulsa CRM · Plataforma Multiempresa.</span>
+        <span>
+          © {new Date().getFullYear()} {hasCustomLogo ? `${displayBrandName} · Impulsado por Impulsa CRM` : "Impulsa CRM · Plataforma Multiempresa."}
+        </span>
         <div className="flex items-center gap-4">
+          {hasCustomLogo && !workspaceParam && (
+            <button
+              type="button"
+              onClick={() => {
+                setCustomBrand(null);
+                try {
+                  localStorage.removeItem("impulsa_login_brand");
+                } catch {
+                  // ignore
+                }
+              }}
+              className="hover:text-slate-300 transition"
+            >
+              Ver logo Impulsa
+            </button>
+          )}
           <span>Privacidad garantizada</span>
           <span>·</span>
           <span>Español (CR)</span>
