@@ -3,12 +3,12 @@ import { createSessionToken, getAuthConfig, SESSION_COOKIE } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { WORKSPACE_COOKIE } from "@/lib/workspace";
-import { checkRateLimit, getClientIp } from "@/lib/security";
+import { checkSharedRateLimit, getClientIp } from "@/lib/security";
 
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`register:${ip}`, 5, 60 * 60 * 1000);
+    const rl = await checkSharedRateLimit(`register:${ip}`, 5, 60 * 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: "Límite de registros alcanzado temporalmente. Intenta más tarde." },

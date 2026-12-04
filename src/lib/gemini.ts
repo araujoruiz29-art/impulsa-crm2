@@ -1,13 +1,29 @@
 // Resilient Google Gemini caller with automatic fallback across available Flash models
 // Handles 404 (deprecated model), 429 (rate limit) and 503 (temporary high demand spike) automatically.
 
-const FALLBACK_MODELS = [
-  "gemini-2.5-flash",
+export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_OPENROUTER_MODEL = "google/gemini-2.5-flash";
+
+export const GEMINI_FALLBACK_MODELS = [
+  DEFAULT_GEMINI_MODEL,
   "gemini-flash-lite-latest",
   "gemini-2.5-flash-lite",
   "gemini-flash-latest",
   "gemini-2.0-flash",
-];
+] as const;
+
+export function resolveGeminiModel(
+  preferredModel?: string,
+  provider: "gemini" | "openrouter" = "gemini"
+): string {
+  const cleaned = (preferredModel || "").trim();
+  if (provider === "openrouter") {
+    if (!cleaned) return DEFAULT_GEMINI_OPENROUTER_MODEL;
+    return cleaned.includes("/") ? cleaned : `google/${cleaned}`;
+  }
+  if (!cleaned) return DEFAULT_GEMINI_MODEL;
+  return cleaned.replace(/^google\//i, "");
+}
 
 export interface GeminiCallInput {
   apiKey: string;
@@ -16,6 +32,7 @@ export interface GeminiCallInput {
   parts: Array<Record<string, unknown>>;
   temperature?: number;
   maxOutputTokens?: number;
+  enableGoogleSearch?: boolean;
 }
 
 export interface GeminiFunctionDeclaration {
@@ -59,11 +76,11 @@ export interface GeminiToolCallInput {
 
 function buildCandidateModels(preferredModel?: string): string[] {
   const candidates: string[] = [];
-  const pref = (preferredModel || "").trim();
+  const pref = resolveGeminiModel(preferredModel, "gemini");
   if (pref) {
     candidates.push(pref);
   }
-  for (const m of FALLBACK_MODELS) {
+  for (const m of GEMINI_FALLBACK_MODELS) {
     if (!candidates.includes(m)) candidates.push(m);
   }
   return candidates;
@@ -92,6 +109,9 @@ export async function callGeminiResilient(input: GeminiCallInput): Promise<{
       if (input.systemInstruction) {
         payload.systemInstruction = { parts: [{ text: input.systemInstruction }] };
       }
+      if (input.enableGoogleSearch) {
+        payload.tools = [{ google_search: {} }];
+      }
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 18000);
@@ -117,7 +137,13 @@ export async function callGeminiResilient(input: GeminiCallInput): Promise<{
         throw new Error(lastError);
       }
 
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      const parts = Array.isArray(data?.candidates?.[0]?.content?.parts)
+        ? data.candidates[0].content.parts
+        : [];
+      const text = parts
+        .map((p: { text?: string }) => (typeof p?.text === "string" ? p.text : ""))
+        .join("\n")
+        .trim();
       if (text) {
         return { text, modelUsed: model };
       }

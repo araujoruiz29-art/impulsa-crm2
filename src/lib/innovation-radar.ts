@@ -1,5 +1,5 @@
 import { getIntegrationSettings, prisma } from "./prisma";
-import { callGeminiResilient } from "./gemini";
+import { callGeminiResilient, resolveGeminiModel } from "./gemini";
 
 const ALREADY_BUILT_CAPABILITIES = [
   "WhatsApp Cloud API 2-way, Meta Templates, Interactive Reply Buttons, Audio IA (Gemini TTS), Voice transcription, Visual product stock search, BSUIDs/Usernames, WhatsApp Business Calling API (WebRTC VoIP)",
@@ -75,26 +75,21 @@ Devuelve ÚNICAMENTE un JSON válido (sin markdown ni texto extra) con exactamen
 
   let rawText = "";
   let usedLiveSearch = false;
+  const preferredModel = resolveGeminiModel(cfg.aiModel, "gemini");
 
-  // 1. Try Gemini 2.5 Flash with native Google Search Grounding (live web access!)
+  // 1. Try unified Gemini caller with native Google Search Grounding (live web access!)
   try {
-    const searchUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`;
-    const res = await fetch(searchUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }],
-        generationConfig: { temperature: 0.35, maxOutputTokens: 1600 },
-      }),
+    const grounded = await callGeminiResilient({
+      apiKey,
+      preferredModel,
+      temperature: 0.35,
+      maxOutputTokens: 1600,
+      enableGoogleSearch: true,
+      parts: [{ text: prompt }],
     });
-    if (res.ok) {
-      const data = await res.json();
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      rawText = parts.map((p: { text?: string }) => p.text || "").join("\n").trim();
-      if (rawText) usedLiveSearch = true;
+    if (grounded.text) {
+      rawText = grounded.text;
+      usedLiveSearch = true;
     }
   } catch {
     // Fallback below
@@ -105,7 +100,7 @@ Devuelve ÚNICAMENTE un JSON válido (sin markdown ni texto extra) con exactamen
     try {
       const fallback = await callGeminiResilient({
         apiKey,
-        preferredModel: cfg.aiModel || "gemini-flash-lite-latest",
+        preferredModel,
         temperature: 0.4,
         maxOutputTokens: 1400,
         parts: [{ text: prompt }],

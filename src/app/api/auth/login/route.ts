@@ -3,7 +3,7 @@ import { createSessionToken, getAuthConfig, SESSION_COOKIE, SessionRole } from "
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { WORKSPACE_COOKIE } from "@/lib/workspace";
-import { checkRateLimit, getClientIp, timingSafeEqualStr } from "@/lib/security";
+import { checkSharedRateLimit, getClientIp, timingSafeEqualStr } from "@/lib/security";
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const ip = getClientIp(req);
 
     // Rate-limit brute force attempts: max 10 login attempts per 15 min per IP + email
-    const rl = checkRateLimit(`login:${ip}:${email}`, 10, 15 * 60 * 1000);
+    const rl = await checkSharedRateLimit(`login:${ip}:${email}`, 10, 15 * 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json(
         {

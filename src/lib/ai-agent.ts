@@ -2,7 +2,7 @@ import { getCompanySettings, getIntegrationSettings, prisma } from "./prisma";
 import { formatMoney } from "./format";
 import { sendCorporateEmail } from "./email";
 import { getActiveWorkspaceId } from "./workspace";
-import { callGeminiResilient, callGeminiWithToolsResilient } from "./gemini";
+import { callGeminiResilient, callGeminiWithToolsResilient, resolveGeminiModel } from "./gemini";
 import { fetchLiveShoeDetailsAndSizes, searchCaminanteStore } from "./vision-stock";
 import { buildClientMemoryContext } from "./ai-memory";
 import {
@@ -650,7 +650,7 @@ Mensaje actual del cliente:
 
       const res = await callGeminiWithToolsResilient({
         apiKey: cfg.aiApiKey,
-        preferredModel: cfg.aiModel,
+        preferredModel: resolveGeminiModel(cfg.aiModel, "gemini"),
         systemInstruction: systemPrompt,
         contents: geminiContents,
         functionDeclarations: enableTools ? GEMINI_AI_TOOLS : [],
@@ -733,7 +733,7 @@ Mensaje actual del cliente:
           "X-Title": "impulsa CRM",
           "Content-Type": "application/json",
         },
-        model: cfg.aiModel || "google/gemini-2.5-flash",
+        model: resolveGeminiModel(cfg.aiModel, "openrouter"),
         systemPrompt,
         history,
         userPrompt,

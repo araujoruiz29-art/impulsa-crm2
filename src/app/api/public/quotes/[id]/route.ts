@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCompanySettings, getIntegrationSettings, parseBankAccounts, prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIp, verifyQuotePdfToken } from "@/lib/security";
+import { checkSharedRateLimit, getClientIp, verifyQuotePdfToken } from "@/lib/security";
 import { callGeminiResilient } from "@/lib/gemini";
 import { formatMoney } from "@/lib/format";
 
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   try {
     const { id } = await context.params;
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`pubquote:${ip}:${id}`, 12, 15 * 60 * 1000);
+    const rl = await checkSharedRateLimit(`pubquote:${ip}:${id}`, 12, 15 * 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json({ error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
     }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIp, timingSafeEqualStr } from "@/lib/security";
+import { checkSharedRateLimit, getClientIp, timingSafeEqualStr } from "@/lib/security";
 import { normalizeCRPhone } from "@/lib/format";
 import { pickNextRoundRobinAgent } from "@/lib/round-robin";
 import { emitOutboundWebhook } from "@/lib/outbound-webhook";
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`api_v1:${ip}`, 60, 60 * 1000);
+    const rl = await checkSharedRateLimit(`api_v1:${ip}`, 60, 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json({ error: "Rate limit excedido." }, { status: 429 });
     }

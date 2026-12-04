@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIp } from "@/lib/security";
+import { checkSharedRateLimit, getClientIp } from "@/lib/security";
 import { normalizeCRPhone } from "@/lib/format";
 import { emitOutboundWebhook } from "@/lib/outbound-webhook";
 import { pickNextRoundRobinAgent } from "@/lib/round-robin";
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ worksp
   try {
     const { workspace } = await context.params;
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`pubstore:${ip}:${workspace}`, 10, 15 * 60 * 1000);
+    const rl = await checkSharedRateLimit(`pubstore:${ip}:${workspace}`, 10, 15 * 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json({ error: "Demasiadas solicitudes. Intenta en unos minutos." }, { status: 429 });
     }
