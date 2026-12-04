@@ -88,9 +88,9 @@ export async function GET(req: NextRequest) {
     let wabaId = "";
     let phoneNumberId = "";
 
-    // 3. Discover Facebook Page + linked Instagram Business Account (Page token never expires)
+    // 3. Discover Facebook Page + linked Instagram Business/Creator Account (Page token never expires)
     const pagesRes = await fetch(
-      "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}",
+      "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username},connected_instagram_account{id,username}",
       { headers: { Authorization: `Bearer ${userToken}` }, cache: "no-store" }
     ).catch(() => null);
     if (pagesRes?.ok) {
@@ -100,10 +100,17 @@ export async function GET(req: NextRequest) {
         name?: string;
         access_token?: string;
         instagram_business_account?: { id?: string; username?: string };
+        connected_instagram_account?: { id?: string; username?: string };
       }> = Array.isArray(pagesData?.data) ? pagesData.data : [];
-      // Prefer a page that already has an Instagram Business Account linked
+      const getPageIg = (p: (typeof pagesList)[number]) =>
+        p.instagram_business_account?.id
+          ? p.instagram_business_account
+          : p.connected_instagram_account?.id
+          ? p.connected_instagram_account
+          : null;
+      // Prefer a page that already has an Instagram Professional/Business Account linked
       const bestPage =
-        pagesList.find((p) => p.id && p.access_token && p.instagram_business_account?.id) ||
+        pagesList.find((p) => p.id && p.access_token && getPageIg(p)?.id) ||
         pagesList.find((p) => p.id && p.access_token) ||
         null;
 
@@ -124,17 +131,17 @@ export async function GET(req: NextRequest) {
           }
         ).catch(() => {});
 
-        if (bestPage.instagram_business_account?.id) {
-          igId = String(bestPage.instagram_business_account.id);
-          const igUser = bestPage.instagram_business_account.username
-            ? `@${bestPage.instagram_business_account.username}`
-            : igId;
+        const linkedIg = getPageIg(bestPage);
+        if (linkedIg?.id) {
+          igId = String(linkedIg.id);
+          const igUser = linkedIg.username ? `@${linkedIg.username}` : igId;
           summaryParts.push(`Instagram: ${igUser}`);
         }
       }
     }
 
     // 4. Discover WhatsApp Business Account (WABA) + Phone Number via debug_token granular_scopes
+    const candidateWabaIds: string[] = [];
     const debugRes = await fetch(
       `https://graph.facebook.com/v21.0/debug_token?input_token=${encodeURIComponent(
         userToken
@@ -145,19 +152,21 @@ export async function GET(req: NextRequest) {
       const debugData = await debugRes.json().catch(() => ({}));
       const scopes: Array<{ scope?: string; target_ids?: string[] }> =
         debugData?.data?.granular_scopes || [];
-      const waScope = scopes.find(
-        (s) =>
+      for (const s of scopes) {
+        if (
           (s.scope === "whatsapp_business_management" ||
             s.scope === "whatsapp_business_messaging") &&
-          Array.isArray(s.target_ids) &&
-          s.target_ids.length > 0
-      );
-      if (waScope?.target_ids?.[0]) {
-        wabaId = String(waScope.target_ids[0]);
+          Array.isArray(s.target_ids)
+        ) {
+          for (const tid of s.target_ids) {
+            const clean = String(tid || "").trim();
+            if (clean && !candidateWabaIds.includes(clean)) candidateWabaIds.push(clean);
+          }
+        }
       }
     }
 
-    if (!wabaId) {
+    if (candidateWabaIds.length === 0) {
       const bizRes = await fetch(
         "https://graph.facebook.com/v21.0/me/businesses?fields=owned_whatsapp_business_accounts{id,name}",
         { headers: { Authorization: `Bearer ${userToken}` }, cache: "no-store" }
@@ -168,13 +177,56 @@ export async function GET(req: NextRequest) {
           owned_whatsapp_business_accounts?: { data?: Array<{ id?: string }> };
         }> = bizData?.data || [];
         for (const b of businesses) {
-          const found = b.owned_whatsapp_business_accounts?.data?.[0]?.id;
-          if (found) {
-            wabaId = String(found);
-            break;
+          for (const w of b.owned_whatsapp_business_accounts?.data || []) {
+            const clean = String(w?.id || "").trim();
+            if (clean && !candidateWabaIds.includes(clean)) candidateWabaIds.push(clean);
           }
         }
       }
+    }
+
+    const isMetaTestNumber = (p: { display_phone_number?: string; verified_name?: string }) => {
+      const digits = String(p.display_phone_number || "").replace(/\D/g, "");
+      const name = String(p.verified_name || "").toLowerCase();
+      return digits.startsWith("1555") || name.includes("test number");
+    };
+
+    let selectedPhoneDisplay = "";
+    let fallbackWaba = "";
+    let fallbackPhoneId = "";
+    let fallbackPhoneDisplay = "";
+
+    for (const candidateWaba of candidateWabaIds) {
+      const phonesRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(
+          candidateWaba
+        )}/phone_numbers?fields=id,display_phone_number,verified_name`,
+        { headers: { Authorization: `Bearer ${userToken}` }, cache: "no-store" }
+      ).catch(() => null);
+      const phonesData = phonesRes?.ok ? await phonesRes.json().catch(() => ({})) : {};
+      const phones: Array<{ id?: string; display_phone_number?: string; verified_name?: string }> =
+        Array.isArray(phonesData?.data) ? phonesData.data : [];
+
+      const realPhone = phones.find((p) => p.id && !isMetaTestNumber(p));
+      if (realPhone?.id) {
+        wabaId = candidateWaba;
+        phoneNumberId = String(realPhone.id);
+        selectedPhoneDisplay = realPhone.display_phone_number || phoneNumberId;
+        break;
+      }
+      if (!fallbackWaba) {
+        fallbackWaba = candidateWaba;
+        if (phones[0]?.id) {
+          fallbackPhoneId = String(phones[0].id);
+          fallbackPhoneDisplay = phones[0].display_phone_number || fallbackPhoneId;
+        }
+      }
+    }
+
+    if (!wabaId && fallbackWaba) {
+      wabaId = fallbackWaba;
+      phoneNumberId = fallbackPhoneId;
+      selectedPhoneDisplay = fallbackPhoneDisplay;
     }
 
     if (wabaId) {
@@ -188,19 +240,8 @@ export async function GET(req: NextRequest) {
         }
       ).catch(() => {});
 
-      const phonesRes = await fetch(
-        `https://graph.facebook.com/v21.0/${encodeURIComponent(
-          wabaId
-        )}/phone_numbers?fields=id,display_phone_number`,
-        { headers: { Authorization: `Bearer ${userToken}` }, cache: "no-store" }
-      ).catch(() => null);
-      if (phonesRes?.ok) {
-        const phonesData = await phonesRes.json().catch(() => ({}));
-        const firstPhone = Array.isArray(phonesData?.data) ? phonesData.data[0] : null;
-        if (firstPhone?.id) {
-          phoneNumberId = String(firstPhone.id);
-          summaryParts.push(`WhatsApp: ${firstPhone.display_phone_number || phoneNumberId}`);
-        }
+      if (phoneNumberId) {
+        summaryParts.push(`WhatsApp: ${selectedPhoneDisplay || phoneNumberId}`);
       }
     }
 
