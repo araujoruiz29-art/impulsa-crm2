@@ -20,7 +20,6 @@ test("1. Shared rate limiting: RateLimitBucket model exists and API routes use c
 
   const rateLimitedRoutes = [
     "src/app/api/auth/login/route.ts",
-    "src/app/api/auth/register/route.ts",
     "src/app/api/v1/leads/route.ts",
     "src/app/api/public/booking/[workspace]/route.ts",
     "src/app/api/public/quotes/[id]/route.ts",

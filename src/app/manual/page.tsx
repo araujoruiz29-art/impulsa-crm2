@@ -40,8 +40,8 @@ interface ConnectionGuide {
   subtitle: string;
   needs: string[];
   steps: string[];
-  portalLabel: string;
-  portalUrl: string;
+  portalLabel?: string;
+  portalUrl?: string;
   appHref: string;
   appLabel: string;
 }
@@ -50,12 +50,22 @@ const STANDARD_MODULES: ModuleGuide[] = [
   {
     id: "bandeja",
     title: "💬 Conversaciones (Bandeja Omnicanal)",
-    summary: "Todos tus chats de WhatsApp, Messenger, Instagram y Correo en un solo lugar.",
+    summary: "Atiende WhatsApp, Facebook Messenger, Instagram Direct y Correo desde una sola pantalla.",
     href: "/bandeja",
     bullets: [
-      "Responde manualmente o usa «Sugerencia IA» para redactar borradores en 1 clic.",
+      "Responde manualmente o usa «Sugerencia IA» para generar borradores inteligentes en 1 clic.",
       "Pausa o reactiva el Agente IA en cualquier chat individual cuando un asesor toma el control.",
-      "Crea una Proforma PDF o mueve la etapa del cliente sin salir de la conversación.",
+      "Crea una Proforma PDF, registra notas internas o mueve la etapa del cliente sin salir del chat.",
+    ],
+  },
+  {
+    id: "avisos",
+    title: "🔔 Avisos al Vendedor y Agenda de Tareas",
+    summary: "Recibe alertas en tiempo real cuando un cliente pide cotización o requiere atención humana.",
+    href: "/avisos",
+    bullets: [
+      "Cuando la IA detecta intención de compra o una consulta compleja, crea un aviso inmediato para el vendedor.",
+      "En Agenda y tareas (/agenda) organiza llamadas, seguimientos y citas pendientes por fecha.",
     ],
   },
   {
@@ -64,8 +74,8 @@ const STANDARD_MODULES: ModuleGuide[] = [
     summary: "Visualiza tus oportunidades por etapa, organiza tu cartera y convierte Leads en 1 clic.",
     href: "/embudo",
     bullets: [
-      "Arrastra tarjetas entre Nuevo Lead, Contactado, Cotizado, Seguimiento y Ganado.",
-      "En Leads y Contactos (/clientes) pulsa el botón de flechas (⇄) para convertir un Lead en Cuenta + Contacto + Acuerdo en 1 clic.",
+      "Arrastra tarjetas entre etapas en Ventas · Kanban para llevar control visual del cierre.",
+      "En Leads y Contactos (/clientes) pulsa el ícono de flechas (⇄) para convertir un Lead en Cuenta + Contacto + Acuerdo en 1 clic.",
       "Los contactos marcados como Compañero o Proveedor nunca reciben respuestas automáticas de la IA.",
     ],
   },
@@ -115,34 +125,34 @@ const STANDARD_MODULES: ModuleGuide[] = [
   },
   {
     id: "cotizaciones",
-    title: "📄 Cotizaciones PDF y Catálogo",
-    summary: "Genera proformas profesionales con tu logo, cuentas bancarias y SINPE.",
+    title: "📄 Cotizaciones PDF y Catálogo e Inventario",
+    summary: "Genera proformas profesionales con tu logo, cuentas bancarias, SINPE y numeración personalizada.",
     href: "/cotizaciones",
     bullets: [
-      "Carga productos manualmente o importa en bloque desde Sitio Web, Excel (.xlsx/.csv) o PDF en Catálogo e inventario.",
-      "Emite proformas PDF listas para enviar por WhatsApp o correo corporativo.",
-      "Si tienes Facturación Electrónica activa, convierte cualquier proforma en Factura 4.4 en 1 clic.",
+      "Carga productos manualmente o importa en bloque desde Sitio Web (URL), Excel (.xlsx/.csv) o PDF en Catálogo e inventario (/catalogo).",
+      "Emite proformas PDF con tu marca listas para enviar por WhatsApp o correo corporativo y registra abonos/pagos.",
+      "Configura el consecutivo inicial de proformas (desde 1 o el número que prefieras) en Conexiones y empresa.",
     ],
   },
   {
     id: "ia",
-    title: "🤖 Agente IA y Base de Conocimiento",
-    summary: "Entrena a tu asistente 24/7 con la personalidad y reglas de tu empresa.",
+    title: "🤖 Agente IA 24/7 y Base de Conocimiento",
+    summary: "Entrena a tu asistente con las políticas, catálogo y reglas de atención de tu empresa.",
     href: "/conocimiento",
     bullets: [
-      "En Conexiones → Agente de IA define el tono, idioma y reglas de atención de tu negocio.",
-      "En Conocimiento y docs sube políticas, horarios, garantías, envíos y preguntas frecuentes.",
-      "En Agente IA y reglas (/automatizaciones) prueba el bot antes de activarlo con clientes reales.",
+      "En Conexiones y empresa → Agente de IA alterna en 1 clic entre Modo Automático 24/7 y Respuesta Manual Total.",
+      "En Conocimiento y docs (/conocimiento) sube políticas, horarios, garantías, envíos y preguntas frecuentes.",
+      "En Agente IA y reglas (/automatizaciones) prueba el bot en el simulador antes de activarlo con clientes reales.",
     ],
   },
   {
     id: "campanas",
     title: "📣 Campañas WhatsApp y Ciclo 1-7-90",
-    summary: "Envía plantillas aprobadas por Meta y automatiza seguimientos.",
+    summary: "Envía plantillas aprobadas por Meta y automatiza seguimientos comerciales.",
     href: "/campanas",
     bullets: [
       "Selecciona una plantilla aprobada en WhatsApp Manager y filtra por etapa o etiqueta.",
-      "Activa secuencias automáticas de seguimiento (día 1, día 7, día 90) para no perder ventas.",
+      "Activa secuencias automáticas de seguimiento (día 1, día 7, día 90) para recuperar oportunidades.",
       "Respeta automáticamente a los clientes que solicitaron no recibir mensajes (opt-out).",
     ],
   },
@@ -169,14 +179,25 @@ const STANDARD_MODULES: ModuleGuide[] = [
     ],
   },
   {
+    id: "configuracion",
+    title: "⚙️ Equipo, Tienda Pública, Agenda y Respaldos",
+    summary: "Administra vendedores, enlaces públicos para clientes y respaldos en la nube.",
+    href: "/configuracion",
+    bullets: [
+      "En Equipo y Vendedores crea accesos para tu equipo comercial y reparte conversaciones.",
+      "En Vanguardia obtén tus enlaces públicos de Mini-Catálogo (/tienda) y Agenda de citas (/agendar).",
+      "En Respaldos y Nube descarga copias JSON de tu información o configura respaldos periódicos.",
+    ],
+  },
+  {
     id: "fe44",
     title: "🧾 Facturación Electrónica CR 4.4 (Hacienda)",
-    summary: "Emite Facturas, Tiquetes y Notas de Crédito firmados directo ante Hacienda.",
+    summary: "Emite Facturas, Tiquetes y Notas de Crédito firmados directo ante Hacienda Costa Rica.",
     href: "/facturacion",
     bullets: [
       "Sube tu llave criptográfica (.p12) + PIN y tus credenciales ATV en la pestaña Configuración.",
       "Busca códigos CABYS oficiales en línea al agregar líneas de producto o servicio.",
-      "Descarga XML firmado, respuesta de Hacienda y PDF desde el historial.",
+      "Convierte proformas aprobadas en Factura 4.4 y descarga XML firmado, respuesta de Hacienda y PDF.",
     ],
   },
 ];
@@ -208,57 +229,36 @@ const HOTEL_MODULES: ModuleGuide[] = [
 
 const CONNECTIONS: ConnectionGuide[] = [
   {
-    id: "whatsapp",
-    title: "1. WhatsApp Business (Meta Cloud API)",
-    subtitle: "Recibe y responde mensajes reales de WhatsApp desde la Bandeja.",
+    id: "meta",
+    title: "1. WhatsApp Business, Messenger e Instagram (Conexión en 1 Clic)",
+    subtitle: "Vincula todos tus canales de Meta automáticamente sin copiar tokens ni webhooks a mano.",
     needs: [
-      "Cuenta en Meta Business / Developers",
-      "Token Permanente (System User Token)",
-      "Phone Number ID y WABA ID",
+      "Tu cuenta de Facebook administradora de la Página y de WhatsApp Business",
+      "Cuenta de Instagram Profesional vinculada a tu Página de Facebook (opcional)",
     ],
     steps: [
-      "Entra a Meta Developers → Tu App → WhatsApp → Configuración de la API.",
-      "Copia el Phone Number ID, WABA ID y genera un Token Permanente (System User).",
-      "En el CRM ve a Conexiones y empresa → Meta Cloud API & WhatsApp, pega los datos y guarda.",
-      "Copia la URL del Webhook y tu Verify Token del CRM y pégalos en Meta → Webhook (suscribe el campo «messages»).",
-    ],
-    portalLabel: "Abrir Meta Developers",
-    portalUrl: "https://developers.facebook.com/apps/",
-    appHref: "/configuracion",
-    appLabel: "Ir a Conexiones Meta",
-  },
-  {
-    id: "social",
-    title: "2. Facebook Messenger e Instagram Direct",
-    subtitle: "Centraliza mensajes de tu Página de Facebook e Instagram Profesional.",
-    needs: [
-      "Página de Facebook vinculada a tu Instagram Profesional",
-      "Facebook Page ID",
-      "Token Permanente con permisos pages_messaging e instagram_manage_messages",
-    ],
-    steps: [
-      "En tu Página de Facebook → Configuración → Información de la página copia el Page ID.",
-      "Pega el Page ID en Conexiones y empresa → sección Facebook Messenger e Instagram Direct.",
-      "Guarda y pulsa «Verificar Messenger e Instagram» para detectar tu cuenta de Instagram automáticamente.",
+      "Ve a Conexiones y empresa (/configuracion) → pestaña «Meta Cloud API & WhatsApp».",
+      "Haz clic en el botón azul «Conectar con Meta (1 clic)» e inicia sesión con tu cuenta de Facebook.",
+      "Selecciona tu Página, cuenta de Instagram y número de WhatsApp Business: el CRM configura automáticamente tokens permanentes y webhooks.",
+      "Pulsa «Verificar WhatsApp» o «Enviar WhatsApp Prueba» para confirmar que todo quedó activo (la sección manual avanzada solo es necesaria para casos especiales).",
     ],
     portalLabel: "Abrir Meta Business Suite",
     portalUrl: "https://business.facebook.com/",
-    appHref: "/configuracion",
-    appLabel: "Ir a Conexiones Meta",
+    appHref: "/configuracion?tab=meta",
+    appLabel: "Conectar Meta (1 clic)",
   },
   {
     id: "email",
-    title: "3. Correo Corporativo (SMTP + IMAP)",
-    subtitle: "Envía proformas y recibe correos de clientes directo en el CRM.",
+    title: "2. Correo Corporativo Multi-Cuenta (SMTP + IMAP)",
+    subtitle: "Envía proformas PDF, campañas de Email Marketing y recibe correos en la Bandeja.",
     needs: [
-      "Servidor SMTP y puerto (ej. 465 SSL)",
-      "Servidor IMAP y puerto (ej. 993 SSL)",
-      "Correo y contraseña (o contraseña de aplicación si usas Gmail/Workspace)",
+      "Dirección de correo y contraseña (si usas Gmail o Google Workspace, usa una «Contraseña de aplicación» de 16 caracteres)",
+      "Servidor SMTP (ej. puerto 465 SSL) e IMAP (ej. puerto 993 SSL) de tu proveedor",
     ],
     steps: [
-      "Ve a Conexiones y empresa → pestaña Correo SMTP / IMAP.",
-      "Haz clic en «Agregar otro correo» y completa los datos SMTP e IMAP de tu proveedor.",
-      "Guarda y pulsa «Probar» para confirmar envío y recepción.",
+      "Ve a Conexiones y empresa (/configuracion) → pestaña «Correo SMTP / IMAP».",
+      "Agrega una o varias cuentas de correo corporativo y marca cuál será la cuenta predeterminada.",
+      "Guarda los cambios y pulsa «Probar SMTP» y «Probar IMAP» para confirmar envío y recepción.",
     ],
     portalLabel: "Contraseñas de aplicación Google",
     portalUrl: "https://myaccount.google.com/apppasswords",
@@ -267,22 +267,38 @@ const CONNECTIONS: ConnectionGuide[] = [
   },
   {
     id: "ai",
-    title: "4. Agente de IA (Google Gemini)",
-    subtitle: "Activa respuestas inteligentes 24/7 con la personalidad de tu empresa.",
+    title: "3. Agente de IA (Google Gemini) y Modo Manual / 24-7",
+    subtitle: "Activa respuestas inteligentes en textos, audios y fotos con la personalidad de tu marca.",
     needs: [
-      "API Key gratuita o de pago de Google AI Studio (empieza con AIza...)",
-      "Instrucciones y base de conocimiento de tu negocio",
+      "API Key de Google AI Studio (empieza con AIza...)",
+      "Instrucciones de atención y políticas en Conocimiento y docs",
     ],
     steps: [
       "Crea tu API Key en Google AI Studio y cópiala.",
-      "En el CRM ve a Conexiones y empresa → pestaña Agente de IA, pega la API Key y guarda.",
-      "Redacta las Instrucciones / Personalidad y Base de Conocimiento de tu empresa.",
-      "Pulsa «Probar Conexión IA (Gemini)» para verificar que responde correctamente.",
+      "Ve a Conexiones y empresa (/configuracion) → pestaña «Agente de IA», pega la llave y guarda.",
+      "Elige arriba si deseas «IA Automática 24/7» o «Respuesta 100% Manual» (donde la IA solo te da borradores sugeridos).",
+      "Pulsa «Probar Conexión IA (Gemini)» para confirmar que responde correctamente.",
     ],
     portalLabel: "Obtener API Key en Google AI Studio",
     portalUrl: "https://aistudio.google.com/apikey",
     appHref: "/configuracion",
     appLabel: "Ir a Agente de IA",
+  },
+  {
+    id: "team_public",
+    title: "4. Equipo de Ventas, Tienda Pública y Respaldos",
+    subtitle: "Configura accesos para tus asesores, enlaces públicos para clientes y copias de seguridad.",
+    needs: [
+      "Correos de tus asesores para crearles usuario en Equipo y Vendedores",
+      "Productos cargados en Catálogo si deseas compartir tu Mini-Catálogo Web",
+    ],
+    steps: [
+      "En Conexiones y empresa → «Equipo y Vendedores» agrega tus asesores para asignarles leads, acuerdos y tickets.",
+      "En «Vanguardia · Tienda · API · Auditoría» copia tus enlaces públicos de Mini-Catálogo Web y Agenda de Citas.",
+      "En «Respaldos y Nube» descarga un respaldo JSON cuando lo necesites.",
+    ],
+    appHref: "/configuracion",
+    appLabel: "Ir a Configuración",
   },
   {
     id: "fe44",
@@ -308,28 +324,29 @@ const CONNECTIONS: ConnectionGuide[] = [
 
 const TROUBLESHOOTING = [
   {
-    q: "No llegan mensajes de WhatsApp al CRM",
-    a: "Verifica en Meta Developers que el Webhook esté verificado con tu Verify Token y suscrito al campo «messages».",
+    id: "meta",
+    q: "No llegan mensajes de WhatsApp, Messenger o Instagram al CRM",
+    a: "Entra a Conexiones y empresa → Meta Cloud API & WhatsApp y pulsa «Reconectar / Actualizar Meta (1 clic)» para renovar permisos y webhooks automáticamente, luego usa «Verificar WhatsApp».",
   },
   {
-    q: "El Agente IA no responde en un chat",
-    a: "Revisa que la IA no esté pausada en ese chat, que el Modo Manual Total esté apagado y que tu API Key de Gemini sea válida.",
+    id: "ia",
+    q: "El Agente IA no responde automáticamente en un chat",
+    a: "Revisa que no esté activo el «Modo Manual Total» en Conexiones → Agente de IA, que la IA no esté pausada en ese chat individual y que el contacto no esté marcado como Compañero/Proveedor.",
   },
   {
-    q: "El correo corporativo da error de autenticación",
-    a: "Si usas Gmail o Google Workspace, genera una «Contraseña de aplicación» de 16 caracteres en lugar de tu clave normal.",
-  },
-  {
-    q: "Hacienda rechaza una factura",
-    a: "Confirma que el código CABYS sea de 13 dígitos, que el .p12 corresponda al ambiente (Sandbox vs Producción) y revisa el detalle en el historial.",
-  },
-  {
+    id: "blueprint",
     q: "No puedo mover un Acuerdo a otra etapa en el Kanban (/negocios)",
-    a: "Esa etapa tiene una regla Blueprint obligatoria (por ejemplo, exige monto mayor a 0, fecha estimada de cierre o motivo de pérdida). Completa el campo o ajusta las reglas en Personalización y Blueprint (/personalizacion).",
+    a: "Esa etapa tiene una regla Blueprint obligatoria (por ejemplo, exige monto mayor a 0, fecha estimada de cierre o motivo de pérdida). Completa ese dato en el acuerdo o ajusta las reglas en Personalización y Blueprint (/personalizacion).",
   },
   {
-    q: "Una campaña de Email Marketing muestra 0 enviados",
-    a: "Verifica que tengas una cuenta SMTP configurada en Conexiones y empresa (/configuracion) y que tus clientes en esa etapa/segmento tengan correo registrado y no estén marcados como opt-out.",
+    id: "email_camp",
+    q: "Una campaña de Email Marketing muestra 0 enviados o error SMTP",
+    a: "Verifica tu cuenta en Conexiones → Correo SMTP / IMAP (si usas Gmail/Workspace requiere una «Contraseña de aplicación» de 16 caracteres) y confirma que los clientes de ese segmento tengan correo registrado y no estén en opt-out.",
+  },
+  {
+    id: "fe44",
+    q: "Hacienda rechaza una factura electrónica",
+    a: "Confirma que el código CABYS sea de 13 dígitos, que el .p12 corresponda al ambiente (Sandbox vs Producción) y revisa el detalle devuelto por Hacienda en el historial.",
   },
 ];
 
@@ -341,7 +358,7 @@ export default function ManualPage() {
   const [workspaceId, setWorkspaceId] = useState("default");
   const [doneSteps, setDoneSteps] = useState<string[]>([]);
   const [openModuleId, setOpenModuleId] = useState<string>("bandeja");
-  const [openConnId, setOpenConnId] = useState<string>("whatsapp");
+  const [openConnId, setOpenConnId] = useState<string>("meta");
   const [showTrouble, setShowTrouble] = useState(false);
 
   useEffect(() => {
@@ -384,7 +401,7 @@ export default function ManualPage() {
     {
       id: "empresa",
       title: "1. Completa los datos de tu empresa",
-      desc: "Sube tu logotipo, teléfono, cuentas bancarias/SINPE y datos de proforma.",
+      desc: "Sube tu logotipo, teléfono, cuentas bancarias/SINPE y consecutivo de proformas PDF.",
       href: "/configuracion",
       cta: "Ir a Empresa",
     },
@@ -398,53 +415,56 @@ export default function ManualPage() {
         }
       : {
           id: "catalogo",
-          title: "2. Carga tu catálogo de productos o servicios",
-          desc: "Agrega precios e IVA para cotizar rápido y que la IA responda con datos reales.",
+          title: "2. Carga o importa tu catálogo de productos",
+          desc: "Agrega productos manualmente o impórtalos desde Sitio Web, Excel (.xlsx/.csv) o PDF.",
           href: "/catalogo",
           cta: "Ir a Catálogo",
         },
     {
+      id: "canales",
+      title: "3. Conecta WhatsApp, Redes (1 clic) y Correo",
+      desc: "Pulsa «Conectar con Meta (1 clic)» para WhatsApp/Messenger/IG y agrega tu correo SMTP/IMAP.",
+      href: "/configuracion?tab=meta",
+      cta: "Conectar Canales",
+    },
+    {
       id: "ia",
-      title: "3. Conecta tu Agente IA y Base de Conocimiento",
-      desc: "Pega tu API Key de Gemini, define la personalidad del bot y sube tus políticas.",
+      title: "4. Activa tu Agente IA y Base de Conocimiento",
+      desc: "Pega tu API Key de Gemini, elige Modo 24/7 o Manual y sube tus políticas y preguntas frecuentes.",
       href: "/conocimiento",
       cta: "Ir a Conocimiento",
     },
     {
-      id: "canales",
-      title: "4. Conecta WhatsApp, Redes y Correo",
-      desc: "Vincula Meta Cloud API y tu correo SMTP/IMAP para recibir todo en la Bandeja.",
-      href: "/configuracion",
-      cta: "Ir a Conexiones",
+      id: "personalizacion",
+      title: "5. Personaliza tu Pipeline, Blueprint y Campos Propios",
+      desc: "Ajusta etapas, probabilidades de pronóstico BI, reglas Blueprint y campos personalizados sin código.",
+      href: "/personalizacion",
+      cta: "Ir a Personalización",
     },
     hasFe44
       ? {
           id: "operar",
-          title: "5. Configura Facturación CR 4.4 y empieza a operar",
-          desc: "Sube tu .p12 + ATV si emites facturas electrónicas y atiende clientes desde la Bandeja.",
+          title: "6. Configura Facturación CR 4.4 y empieza a operar",
+          desc: "Sube tu .p12 + ATV si emites facturas electrónicas y gestiona clientes, acuerdos y tickets.",
           href: "/facturacion",
           cta: "Ir a Facturación",
         }
       : {
           id: "operar",
-          title: "5. Empieza a atender clientes desde la Bandeja",
-          desc: "Responde chats, mueve etapas en Ventas Kanban y envía cotizaciones PDF.",
+          title: "6. Empieza a operar tu CRM completo",
+          desc: "Atiende en Bandeja, convierte Leads en Cuentas + Acuerdos, gestiona Soporte SLA y revisa Reportes BI.",
           href: "/bandeja",
           cta: "Abrir Bandeja",
         },
-    {
-      id: "personalizacion",
-      title: "6. Personaliza tu Pipeline, Blueprint y Campos Propios",
-      desc: "Adapta etapas, probabilidades de pronóstico, reglas Blueprint y campos personalizados para Cuentas, Acuerdos y Tickets.",
-      href: "/personalizacion",
-      cta: "Ir a Personalización",
-    },
   ];
 
   const modulesList = [
     ...(isHotelMode ? HOTEL_MODULES : []),
     ...STANDARD_MODULES.filter((m) => m.id !== "fe44" || hasFe44),
   ];
+
+  const connectionsList = CONNECTIONS.filter((c) => c.id !== "fe44" || hasFe44);
+  const troubleList = TROUBLESHOOTING.filter((t) => t.id !== "fe44" || hasFe44);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-12">
@@ -457,10 +477,10 @@ export default function ManualPage() {
             </div>
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">
-                Centro de Ayuda y Conexiones · {brandName}
+                Manual de Uso y Conexiones · {brandName}
               </h1>
               <p className="text-xs text-slate-500">
-                Guía práctica paso a paso para poner en marcha tu plataforma sin complicaciones.
+                Guía actualizada de todos los módulos del CRM, conexión Meta en 1 clic, BI, Blueprint, Soporte SLA y Email Marketing.
               </p>
             </div>
           </div>
@@ -484,7 +504,7 @@ export default function ManualPage() {
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <Rocket className="w-4 h-4" /> 1. Inicio Rápido (5 pasos)
+            <Rocket className="w-4 h-4" /> 1. Inicio Rápido ({quickSteps.length} pasos)
           </button>
           <button
             type="button"
@@ -495,7 +515,7 @@ export default function ManualPage() {
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <Layers className="w-4 h-4" /> 2. Guía por Módulo
+            <Layers className="w-4 h-4" /> 2. Guía por Módulo ({modulesList.length})
           </button>
           <button
             type="button"
@@ -506,7 +526,7 @@ export default function ManualPage() {
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <Plug className="w-4 h-4" /> 3. Conectar WhatsApp, Correo, IA y Hacienda
+            <Plug className="w-4 h-4" /> 3. Conexiones Actuales ({connectionsList.length})
           </button>
         </div>
       </div>
@@ -517,7 +537,7 @@ export default function ManualPage() {
           <div className="flex items-center justify-between text-xs text-slate-500 px-1">
             <span>Marca cada paso conforme lo completes:</span>
             <span className="font-bold text-indigo-700">
-              {doneSteps.length} / {quickSteps.length} completados
+              {doneSteps.filter((id) => quickSteps.some((s) => s.id === id)).length} / {quickSteps.length} completados
             </span>
           </div>
           {quickSteps.map((st) => {
@@ -607,7 +627,7 @@ export default function ManualPage() {
       {/* TAB 3: CONEXIONES (ACORDEON) */}
       {tab === "conexiones" && (
         <div className="space-y-3">
-          {CONNECTIONS.map((c) => {
+          {connectionsList.map((c) => {
             const isOpen = openConnId === c.id;
             return (
               <div key={c.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -645,14 +665,16 @@ export default function ManualPage() {
                       </ol>
                     </div>
                     <div className="flex flex-wrap gap-2 pt-1">
-                      <a
-                        href={c.portalUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" /> {c.portalLabel}
-                      </a>
+                      {c.portalUrl && c.portalLabel && (
+                        <a
+                          href={c.portalUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> {c.portalLabel}
+                        </a>
+                      )}
                       <Link
                         href={c.appHref}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-white font-bold"
@@ -684,8 +706,8 @@ export default function ManualPage() {
             </button>
             {showTrouble && (
               <div className="p-4 space-y-2.5 text-xs border-t border-amber-100">
-                {TROUBLESHOOTING.map((t) => (
-                  <div key={t.q} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                {troubleList.map((t) => (
+                  <div key={t.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                     <div className="font-bold text-slate-900">{t.q}</div>
                     <div className="text-slate-600 mt-0.5">{t.a}</div>
                   </div>

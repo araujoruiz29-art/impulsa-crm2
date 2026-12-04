@@ -72,7 +72,7 @@ export async function GET() {
   });
 }
 
-// Create a brand new company workspace owned by the logged-in user
+// Create a brand new company workspace (SUPERADMIN only)
 export async function POST(req: NextRequest) {
   try {
     const guard = await requireOwnerOrAdmin();
@@ -80,7 +80,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: guard.error }, { status: guard.status });
     }
     const session = guard.session;
-    const ownerUserId = session.role === "SUPERADMIN" ? "superadmin" : session.userId;
+    if (session.role !== "SUPERADMIN") {
+      return NextResponse.json(
+        { error: "Solo el administrador de la plataforma puede crear nuevas empresas." },
+        { status: 403 }
+      );
+    }
+    const ownerUserId = "superadmin";
 
     const body = await req.json();
     const brandName = String(body.brandName || "").trim();
