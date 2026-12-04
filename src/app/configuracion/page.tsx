@@ -113,6 +113,8 @@ export default function ConfiguracionPage() {
   const [statusMsg, setStatusMsg] = useState("");
   const [testing, setTesting] = useState(false);
   const [testWaPhone, setTestWaPhone] = useState("");
+  const [metaOAuthReady, setMetaOAuthReady] = useState(true);
+  const [metaChannels, setMetaChannels] = useState({ whatsapp: false, facebook: false, instagram: false });
 
   const loadCloudSnapshots = async () => {
     const r = await fetch("/api/backup?cloud=1");
@@ -150,6 +152,8 @@ export default function ConfiguracionPage() {
     setCompany(data.company || {});
     setBankAccounts(data.company?.bankAccounts || []);
     setIntegrations(data.integrations || {});
+    if (typeof data.metaOAuthReady === "boolean") setMetaOAuthReady(data.metaOAuthReady);
+    if (data.metaChannels) setMetaChannels(data.metaChannels);
     setEmailAccounts(accData.accounts || []);
     const role = String(wsData?.role || "OWNER");
     setUserRole(role);
@@ -828,21 +832,63 @@ export default function ConfiguracionPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-bold text-blue-950">
-                  Conexión Rápida en 1 clic (WhatsApp + Facebook Messenger + Instagram)
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-blue-950 flex items-center gap-2 flex-wrap">
+                    <span>Conexión Rápida en 1 clic (WhatsApp + Facebook Messenger + Instagram)</span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        metaOAuthReady
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {metaOAuthReady ? "OAuth 1 clic listo" : "Falta META_MASTER_APP_ID/SECRET"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-blue-900/80 mt-0.5">
+                    Inicia sesión con tu cuenta de Facebook y el CRM detecta y configura automáticamente tu WhatsApp Business, Página de Facebook, Instagram Profesional, tokens permanentes y webhooks.
+                  </p>
                 </div>
-                <p className="text-xs text-blue-800 mt-0.5">
-                  Inicia sesión con tu cuenta de Facebook y el CRM configura automáticamente tus IDs, tokens permanentes y webhooks.
-                </p>
+                <a
+                  href="/api/meta/oauth/start"
+                  className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm whitespace-nowrap"
+                >
+                  {metaChannels.whatsapp || metaChannels.facebook || metaChannels.instagram
+                    ? "Reconectar / Actualizar Meta (1 clic)"
+                    : "Conectar con Meta (1 clic)"}
+                </a>
               </div>
-              <a
-                href="/api/meta/oauth/start"
-                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm whitespace-nowrap"
-              >
-                Conectar con Meta (1 clic)
-              </a>
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span
+                  className={`px-2.5 py-1 rounded-lg font-bold border ${
+                    metaChannels.whatsapp
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-white border-slate-200 text-slate-500"
+                  }`}
+                >
+                  {metaChannels.whatsapp ? "✅ WhatsApp conectado" : "○ WhatsApp pendiente"}
+                </span>
+                <span
+                  className={`px-2.5 py-1 rounded-lg font-bold border ${
+                    metaChannels.facebook
+                      ? "bg-blue-100/70 border-blue-300 text-blue-900"
+                      : "bg-white border-slate-200 text-slate-500"
+                  }`}
+                >
+                  {metaChannels.facebook ? "✅ Facebook Messenger conectado" : "○ Messenger pendiente"}
+                </span>
+                <span
+                  className={`px-2.5 py-1 rounded-lg font-bold border ${
+                    metaChannels.instagram
+                      ? "bg-pink-50 border-pink-200 text-pink-800"
+                      : "bg-white border-slate-200 text-slate-500"
+                  }`}
+                >
+                  {metaChannels.instagram ? "✅ Instagram Direct conectado" : "○ Instagram pendiente"}
+                </span>
+              </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">

@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerOrAdmin } from "@/lib/workspace";
 
 export async function GET(req: NextRequest) {
-  const origin = new URL(req.url).origin;
+  const reqOrigin = new URL(req.url).origin;
+  const origin = (process.env.NEXT_PUBLIC_APP_URL || reqOrigin).replace(/\/+$/, "");
   const auth = await requireOwnerOrAdmin();
   if (!auth.ok) {
     return NextResponse.redirect(

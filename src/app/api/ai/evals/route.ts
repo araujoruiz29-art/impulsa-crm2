@@ -88,6 +88,7 @@ export async function POST() {
           userMessage: c.input,
           channel: "WHATSAPP",
           clientName: "Tester",
+          dryRun: true,
         });
         const latencyMs = Date.now() - t0;
         const verdict = c.check(res.reply || "", workspaceId);
@@ -99,7 +100,9 @@ export async function POST() {
           reason: verdict.reason,
           latencyMs,
           mode: res.mode,
-          reply: (res.reply || "").slice(0, 220),
+          modelUsed: res.modelUsed || res.mode,
+          toolTraces: res.toolTraces || [],
+          reply: (res.reply || "").slice(0, 240),
         });
       } catch (err) {
         results.push({
@@ -110,6 +113,8 @@ export async function POST() {
           reason: err instanceof Error ? err.message : "Error ejecutando caso",
           latencyMs: Date.now() - t0,
           mode: "error",
+          modelUsed: "error",
+          toolTraces: [],
           reply: "",
         });
       }

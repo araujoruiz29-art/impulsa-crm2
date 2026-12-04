@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { extractQuoteDraftFromText, generateAiReply } from "@/lib/ai-agent";
+import { evaluateLeadSignals, extractQuoteDraftFromText, generateAiReply } from "@/lib/ai-agent";
 import { formatMoney } from "@/lib/format";
 import { getActiveWorkspaceId } from "@/lib/workspace";
 import { getIntegrationSettings } from "@/lib/prisma";
 import { callGeminiResilient } from "@/lib/gemini";
+import { AVAILABLE_DB_TOOLS } from "@/lib/ai-tools";
 
 export async function POST(req: NextRequest) {
   try {
@@ -60,6 +61,58 @@ export async function POST(req: NextRequest) {
       }
       const draft = await extractQuoteDraftFromText(text);
       return NextResponse.json({ draft });
+    }
+
+    // Interactive 24/7 Agent Simulator with live DB tool traces & lead qualification preview
+    if (action === "simulate") {
+      const workspaceId = await getActiveWorkspaceId();
+      if (workspaceId.startsWith("__")) {
+        return NextResponse.json(
+          { error: "Inicia sesión en una empresa activa para usar el Simulador del Agente IA." },
+          { status: 403 }
+        );
+      }
+
+      const userMessage = String(body.message || "").trim();
+      if (!userMessage) {
+        return NextResponse.json({ error: "Escribe un mensaje para simular." }, { status: 400 });
+      }
+
+      const channel = ["WHATSAPP", "INSTAGRAM", "FACEBOOK"].includes(String(body.channel || "").toUpperCase())
+        ? String(body.channel).toUpperCase()
+        : "WHATSAPP";
+      const clientName = String(body.clientName || "Cliente Simulado").trim();
+      const dryRun = body.dryRun !== false;
+      const history: { role: string; body: string }[] = Array.isArray(body.history)
+        ? body.history
+            .slice(-10)
+            .map((m: { role?: string; body?: string; text?: string }) => ({
+              role: m.role === "user" || /cliente/i.test(String(m.role || "")) ? "Cliente" : "Asistente",
+              body: String(m.body || m.text || ""),
+            }))
+            .filter((m: { body: string }) => m.body.trim().length > 0)
+        : [];
+
+      const [result, leadEval] = await Promise.all([
+        generateAiReply({
+          workspaceId,
+          userMessage,
+          channel,
+          clientName,
+          clientCompany: clientName,
+          conversationHistory: history,
+          dryRun,
+        }),
+        Promise.resolve(evaluateLeadSignals(userMessage, false)),
+      ]);
+
+      return NextResponse.json({
+        ...result,
+        dryRun,
+        channel,
+        leadEval,
+        availableTools: AVAILABLE_DB_TOOLS,
+      });
     }
 
     // Internal CRM Assistant: queries live CRM data and can create tasks / appointments!
@@ -169,9 +222,12 @@ export async function POST(req: NextRequest) {
     }
 
     let conversationHistory: { role: string; body: string }[] = [];
+    let clientId: string | undefined;
     let clientName = body.clientName || "";
+    let clientPhone = body.clientPhone || "";
     let clientCompany = body.clientCompany || "";
     let channel = body.channel || "WHATSAPP";
+    let conversationId: string | undefined;
     let userMessage = String(body.message || "").trim();
 
     if (body.conversationId) {
@@ -180,8 +236,11 @@ export async function POST(req: NextRequest) {
         include: { client: true, messages: { orderBy: { createdAt: "asc" }, take: 12 } },
       });
       if (conv) {
+        conversationId = conv.id;
         channel = conv.channel;
+        clientId = conv.clientId || undefined;
         clientName = conv.client?.contactName || conv.client?.company || conv.subject;
+        clientPhone = conv.client?.whatsapp || conv.client?.phone || conv.externalId || "";
         clientCompany = conv.client?.company || "";
         conversationHistory = conv.messages.map((m) => ({
           role: m.direction === "INBOUND" ? "Cliente" : "Asistente",
@@ -198,9 +257,13 @@ export async function POST(req: NextRequest) {
       workspaceId,
       userMessage: userMessage || "Hola, solicito información.",
       channel,
+      clientId,
       clientName,
+      clientPhone,
       clientCompany,
+      conversationId,
       conversationHistory,
+      dryRun: Boolean(body.dryRun),
     });
 
     return NextResponse.json(result);

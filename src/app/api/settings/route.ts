@@ -36,6 +36,15 @@ export async function GET() {
       process.env.CRM_DISABLE_AUTH === "true" ||
         (session && (session.role === "SUPERADMIN" || session.role === "OWNER"))
     ),
+    metaOAuthReady: Boolean(
+      (process.env.META_MASTER_APP_ID || "").trim() &&
+        (process.env.META_MASTER_APP_SECRET || "").trim()
+    ),
+    metaChannels: {
+      whatsapp: Boolean(integrations.metaAccessToken && integrations.metaPhoneNumberId),
+      facebook: Boolean(integrations.metaPageId && (integrations.metaPageAccessToken || integrations.metaAccessToken)),
+      instagram: Boolean(integrations.metaIgAccountId && (integrations.metaPageAccessToken || integrations.metaAccessToken)),
+    },
     company: {
       ...company,
       bankAccounts: parseBankAccounts(company.bankAccountsJson),

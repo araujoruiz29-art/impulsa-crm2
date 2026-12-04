@@ -76,8 +76,11 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
             workspaceId,
             userMessage: ctx.messageBody,
             channel: conv.channel,
+            clientId: client?.id,
             clientName: client?.contactName || client?.company,
+            clientPhone: client?.whatsapp || client?.phone || conv.externalId,
             clientCompany: client?.company,
+            conversationId: conv.id,
             conversationHistory: conv.messages.map((m) => ({
               role: m.direction === "INBOUND" ? "Cliente" : "Asistente",
               body: m.body,
@@ -149,7 +152,11 @@ export async function runTriggerAutomations(trigger: string, ctx: TriggerContext
             },
           });
 
-          summary = `Agente IA respondió automáticamente (${ai.mode})${
+          const toolsLabel =
+            ai.toolTraces && ai.toolTraces.length > 0
+              ? ` · Herramientas BD: ${ai.toolTraces.map((t) => t.tool).join(", ")}`
+              : "";
+          summary = `Agente IA respondió automáticamente (${ai.mode})${toolsLabel}${
             ai.storePhotos?.length ? ` + ${ai.storePhotos.length} foto(s) de la tienda` : ""
           }.`;
         } else {

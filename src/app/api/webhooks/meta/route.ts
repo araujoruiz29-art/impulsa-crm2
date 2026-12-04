@@ -1003,8 +1003,11 @@ export async function POST(req: NextRequest) {
             workspaceId: msgWsId,
             userMessage: bodyText,
             channel,
+            clientId: client.id,
             clientName: client.contactName || client.company,
+            clientPhone: client.whatsapp || client.phone || "",
             clientCompany: client.company,
+            conversationId: conv.id,
             conversationHistory: latestConv.messages.map((m) => ({
               role: m.direction === "INBOUND" ? "Cliente" : "Asistente",
               body: m.body,
