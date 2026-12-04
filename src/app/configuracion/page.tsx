@@ -57,11 +57,18 @@ export default function ConfiguracionPage() {
   const [metaOAuthReady, setMetaOAuthReady] = useState(true);
   const [metaChannels, setMetaChannels] = useState({ whatsapp: false, facebook: false, instagram: false });
   const [showMetaAdvanced, setShowMetaAdvanced] = useState(false);
-  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
 
-  const openProformaPreview = async () => {
+  const openProformaPreview = () => {
+    setPreviewModalOpen(true);
+  };
+
+  const closeProformaPreview = () => {
+    setPreviewModalOpen(false);
+  };
+
+  const handleRealPreviewPdf = async (mode: "open" | "download") => {
     setPreviewLoading(true);
     setStatusMsg("");
     try {
@@ -74,26 +81,26 @@ export default function ConfiguracionPage() {
         }),
       });
       if (!res.ok) {
-        setStatusMsg("❌ No se pudo generar la vista previa del machote PDF.");
+        setStatusMsg("❌ No se pudo generar el PDF real de muestra.");
         return;
       }
       const blob = await res.blob();
-      if (previewPdfUrl) URL.revokeObjectURL(previewPdfUrl);
       const url = URL.createObjectURL(blob);
-      setPreviewPdfUrl(url);
-      setPreviewModalOpen(true);
+      if (mode === "download") {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `proforma-muestra-${Number(company.nextQuoteNumber || 1001)}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      setStatusMsg("❌ Error de conexión generando la vista previa PDF.");
+      setStatusMsg("❌ Error de conexión generando el PDF de muestra.");
     } finally {
       setPreviewLoading(false);
-    }
-  };
-
-  const closeProformaPreview = () => {
-    setPreviewModalOpen(false);
-    if (previewPdfUrl) {
-      URL.revokeObjectURL(previewPdfUrl);
-      setPreviewPdfUrl(null);
     }
   };
 
@@ -1818,14 +1825,14 @@ export default function ConfiguracionPage() {
         )}
       </form>
 
-      {/* Proforma PDF Template Preview Modal */}
-      {previewModalOpen && previewPdfUrl && (
+      {/* Proforma PDF Template Preview Modal (Instant HTML Sheet + Real PDF Actions) */}
+      {previewModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={closeProformaPreview}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[88vh] flex flex-col overflow-hidden border border-slate-200"
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200 bg-slate-50">
@@ -1837,22 +1844,24 @@ export default function ConfiguracionPage() {
                   Refleja en vivo tu logotipo, datos fiscales, cuentas bancarias, SINPE y pie de página actuales.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <a
-                  href={previewPdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700"
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={previewLoading}
+                  onClick={() => handleRealPreviewPdf("open")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 disabled:opacity-60"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" /> Abrir en pestaña
-                </a>
-                <a
-                  href={previewPdfUrl}
-                  download="vista-previa-proforma.pdf"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-xs font-bold text-white"
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  {previewLoading ? "Generando..." : "Abrir PDF real"}
+                </button>
+                <button
+                  type="button"
+                  disabled={previewLoading}
+                  onClick={() => handleRealPreviewPdf("download")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0070C0] hover:bg-[#005a9e] text-xs font-bold text-white disabled:opacity-60"
                 >
-                  <Download className="w-3.5 h-3.5" /> Descargar PDF
-                </a>
+                  <Download className="w-3.5 h-3.5" /> Descargar PDF real
+                </button>
                 <button
                   type="button"
                   onClick={closeProformaPreview}
@@ -1863,12 +1872,190 @@ export default function ConfiguracionPage() {
                 </button>
               </div>
             </div>
-            <div className="flex-1 bg-slate-100">
-              <iframe
-                src={previewPdfUrl}
-                title="Vista previa del machote de Proforma PDF"
-                className="w-full h-full border-0"
-              />
+
+            {/* Paper Sheet Visual Preview matching generateProformaPdf */}
+            <div className="flex-1 overflow-y-auto bg-slate-200/80 p-4 sm:p-6">
+              <div className="mx-auto max-w-[720px] bg-white text-slate-900 shadow-lg rounded-sm border border-slate-200 p-7 sm:p-9 space-y-5 text-xs">
+                {/* Header: Logo left + Factura Proforma right */}
+                <div className="flex items-start justify-between gap-4 pb-3 border-b-2 border-[#0070C0]">
+                  <div className="min-w-0">
+                    {String(company.logoPath || "").trim() ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={String(company.logoPath)}
+                        alt={String(company.brandName || "Logo")}
+                        className="h-11 max-w-[195px] object-contain"
+                      />
+                    ) : (
+                      <div className="text-xl font-extrabold text-[#0070C0] tracking-tight">
+                        {String(company.brandName || "TU EMPRESA")}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xl font-bold text-slate-500">Factura Proforma</div>
+                  </div>
+                </div>
+
+                {/* Company info left + Meta box right */}
+                <div className="flex flex-col sm:flex-row justify-between gap-4">
+                  <div className="space-y-0.5 text-[11px] text-slate-600">
+                    <div className="text-xs font-bold text-slate-900">
+                      {String(company.companyName || company.brandName || "Razón Social")}
+                    </div>
+                    {String(company.taxId || "").trim() && (
+                      <div>Cédula Jurídica: {String(company.taxId)}</div>
+                    )}
+                    {String(company.address || "").trim() && <div>{String(company.address)}</div>}
+                    <div className="flex flex-wrap gap-x-3">
+                      {String(company.phone || "").trim() && <span>Tel: {String(company.phone)}</span>}
+                      {String(company.whatsapp || "").trim() && <span>WA: {String(company.whatsapp)}</span>}
+                    </div>
+                    {String(company.salesEmail || "").trim() && <div>Ventas: {String(company.salesEmail)}</div>}
+                    {String(company.billingEmail || "").trim() && (
+                      <div>Facturación: {String(company.billingEmail)}</div>
+                    )}
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 min-w-[200px] space-y-1 text-[11px]">
+                    <div className="flex justify-between gap-3">
+                      <span className="font-bold text-slate-600">PROFORMA N.º:</span>
+                      <span className="font-extrabold text-rose-700">
+                        #{Number(company.nextQuoteNumber || 1001)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="font-bold text-slate-600">FECHA:</span>
+                      <span className="font-semibold text-slate-900">
+                        {new Date().toLocaleDateString("es-CR")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="font-bold text-slate-600">VALIDEZ:</span>
+                      <span className="font-semibold text-slate-900">
+                        {String(company.defaultValidity || "30 días")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="font-bold text-slate-600">CONDICIÓN:</span>
+                      <span className="font-semibold text-slate-900">
+                        {String(company.defaultPaymentTerms || "CONTADO")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sample Client Block */}
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-[11px] grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <div>
+                    <span className="font-bold text-slate-700">Cliente:</span> Empresa Ejemplo S.A.
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-700">Contacto:</span> María Fernández
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-700">Dirección:</span> San José, Costa Rica
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-700">Asesor:</span>{" "}
+                    {String(company.defaultSeller || "Asesor Comercial")}
+                  </div>
+                </div>
+
+                {/* Sample Items Table */}
+                <div className="overflow-hidden rounded-md border border-slate-200">
+                  <table className="w-full text-[11px]">
+                    <thead className="bg-[#0070C0] text-white">
+                      <tr>
+                        <th className="py-2 px-2.5 text-center w-12">Cant.</th>
+                        <th className="py-2 px-2.5 text-left">Descripción</th>
+                        <th className="py-2 px-2.5 text-right w-24">P. Unitario</th>
+                        <th className="py-2 px-2.5 text-right w-24">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="bg-white">
+                        <td className="py-2.5 px-2.5 text-center font-semibold">2</td>
+                        <td className="py-2.5 px-2.5">
+                          <div className="font-bold text-slate-900">Servicio / Producto Principal de Muestra</div>
+                          <div className="text-[10px] text-slate-500">
+                            Descripción de ejemplo para visualizar tipografía y columnas.
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right">
+                          {String(company.defaultCurrency || "CRC") === "USD" ? "$120.00" : "₡45,000.00"}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right font-semibold">
+                          {String(company.defaultCurrency || "CRC") === "USD" ? "$240.00" : "₡90,000.00"}
+                        </td>
+                      </tr>
+                      <tr className="bg-[#D9E1F2]/70">
+                        <td className="py-2.5 px-2.5 text-center font-semibold">1</td>
+                        <td className="py-2.5 px-2.5">
+                          <div className="font-bold text-slate-900">Implementación y Acompañamiento</div>
+                          <div className="text-[10px] text-slate-600">
+                            Configuración inicial y entrega personalizada.
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right">
+                          {String(company.defaultCurrency || "CRC") === "USD" ? "$85.00" : "₡28,500.00"}
+                        </td>
+                        <td className="py-2.5 px-2.5 text-right font-semibold">
+                          {String(company.defaultCurrency || "CRC") === "USD" ? "$85.00" : "₡28,500.00"}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Totals + Payment Details */}
+                <div className="flex flex-col sm:flex-row justify-between gap-4 pt-1">
+                  <div className="flex-1 space-y-2 text-[11px]">
+                    {String(company.sinpe || "").trim() && (
+                      <div className="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900">
+                        <span className="font-bold">SINPE Móvil:</span> {String(company.sinpe)}
+                      </div>
+                    )}
+                    {bankAccounts.length > 0 && (
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                        <div className="font-bold text-slate-800">Cuentas Bancarias:</div>
+                        {bankAccounts.map((b, idx) => (
+                          <div key={idx} className="text-[10px] text-slate-600">
+                            <span className="font-semibold text-slate-800">{b.bank || "Banco"}</span>
+                            {b.accountNumber ? ` · Cta: ${b.accountNumber}` : ""}
+                            {b.iban ? ` · IBAN: ${b.iban}` : ""}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="w-full sm:w-56 space-y-1 text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-3 self-start">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal</span>
+                      <span>
+                        {String(company.defaultCurrency || "CRC") === "USD" ? "$287.61" : "₡104,867.26"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>IVA (13%)</span>
+                      <span>
+                        {String(company.defaultCurrency || "CRC") === "USD" ? "$37.39" : "₡13,632.74"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between pt-1.5 border-t border-slate-300 text-sm font-extrabold text-[#0070C0]">
+                      <span>TOTAL</span>
+                      <span>
+                        {String(company.defaultCurrency || "CRC") === "USD" ? "$325.00" : "₡118,500.00"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Blue Footer Banner */}
+                <div className="bg-[#0070C0] text-white text-center font-bold text-xs py-2.5 px-4 rounded-sm">
+                  {String(company.footerNote || `Gracias por preferir a ${String(company.brandName || "nuestra empresa")}`)}
+                </div>
+              </div>
             </div>
           </div>
         </div>
