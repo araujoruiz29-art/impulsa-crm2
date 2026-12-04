@@ -207,8 +207,18 @@ export async function POST(req: NextRequest) {
     if (targetWorkspace) {
       res.cookies.set(WORKSPACE_COOKIE, targetWorkspace.id, {
         httpOnly: false,
+        sameSite: "lax",
+        secure: isProd,
         path: "/",
         maxAge: 60 * 60 * 24 * 365,
+      });
+    } else {
+      res.cookies.set(WORKSPACE_COOKIE, "", {
+        httpOnly: false,
+        sameSite: "lax",
+        secure: isProd,
+        path: "/",
+        maxAge: 0,
       });
     }
     return res;

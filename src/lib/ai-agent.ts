@@ -222,16 +222,140 @@ async function callOpenAICompatibleWithTools(params: {
   throw new Error("El agente alcanzó el máximo de rondas de herramientas sin respuesta final.");
 }
 
+const NAME_WORD_STOPWORDS = new Set([
+  "el",
+  "la",
+  "los",
+  "las",
+  "un",
+  "una",
+  "tu",
+  "su",
+  "mi",
+  "nuestro",
+  "nuestra",
+  "muy",
+  "más",
+  "mas",
+  "asistente",
+  "agente",
+  "bot",
+  "oficial",
+  "virtual",
+  "ia",
+  "ai",
+  "vendedor",
+  "vendedora",
+  "asesor",
+  "asesora",
+  "amable",
+  "profesional",
+  "de",
+  "del",
+  "para",
+]);
+
+function isValidAssistantName(candidate: string): boolean {
+  const words = candidate
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return false;
+  return !words.some((w) => NAME_WORD_STOPWORDS.has(w));
+}
+
+export function extractLocalPersona(aiSystemPrompt: string): {
+  assistantName: string;
+  customGreeting: string;
+} {
+  const prompt = String(aiSystemPrompt || "").trim();
+  if (!prompt) {
+    return { assistantName: "", customGreeting: "" };
+  }
+
+  let assistantName = "";
+  const explicitNameMatch = prompt.match(
+    /^\s*(?:[-*•]\s*)?nombre(?:\s+del?\s+(?:asistente|agente|bot)|\s+de\s+la\s+asistente)?\s*:\s*([^\n.,;!?]{2,40})/im
+  );
+  if (explicitNameMatch?.[1]) {
+    const candidate = explicitNameMatch[1].trim().replace(/^["'«]|["'»]$/g, "").trim();
+    if (isValidAssistantName(candidate)) {
+      assistantName = candidate;
+    }
+  }
+
+  if (!assistantName) {
+    const triggerRegex = /\b(te\s+llamas|tu\s+nombre\s+es|ll[aá]mate|llamada|llamado|eres|soy)\s+([^\n.,;:!?()[\]]{2,40})/gi;
+    let match: RegExpExecArray | null;
+    while ((match = triggerRegex.exec(prompt)) !== null) {
+      const trigger = match[1].toLowerCase();
+      const tail = match[2].trim();
+      const titleMatch = tail.match(/^([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)/);
+      if (titleMatch?.[1] && isValidAssistantName(titleMatch[1])) {
+        assistantName = titleMatch[1].trim();
+        break;
+      }
+      if (/^(?:te\s+llamas|tu\s+nombre\s+es|ll[aá]mate)$/.test(trigger)) {
+        const lowerSingle = tail.match(/^([a-záéíóúñ]{2,25})\b/i);
+        if (lowerSingle?.[1] && isValidAssistantName(lowerSingle[1])) {
+          assistantName =
+            lowerSingle[1].charAt(0).toUpperCase() + lowerSingle[1].slice(1);
+          break;
+        }
+      }
+    }
+  }
+
+  let customGreeting = "";
+  const greetingMatch = prompt.match(
+    /^\s*(?:[-*•]\s*)?saludo(?:\s+(?:inicial|de\s+bienvenida|para\s+(?:clientes\s+nuevos|nuevos\s+clientes)))?\s*:\s*(.+)$/im
+  );
+  if (greetingMatch?.[1]) {
+    const raw = greetingMatch[1].trim();
+    if (
+      (raw.startsWith('"') && raw.endsWith('"')) ||
+      (raw.startsWith("'") && raw.endsWith("'")) ||
+      (raw.startsWith("«") && raw.endsWith("»"))
+    ) {
+      customGreeting = raw.slice(1, -1).trim();
+    } else {
+      customGreeting = raw;
+    }
+  }
+
+  return { assistantName, customGreeting };
+}
+
+function renderGreetingTemplate(
+  tpl: string,
+  vars: { clientName?: string; brandName: string; assistantName: string }
+): string {
+  return tpl
+    .replace(/\{\{?\s*cliente\s*\}?\}/gi, vars.clientName || "")
+    .replace(/\{\{?\s*empresa\s*\}?\}/gi, vars.brandName)
+    .replace(/\{\{?\s*asistente\s*\}?\}/gi, vars.assistantName || "tu asistente virtual")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([!?,.:])/g, "$1")
+    .trim();
+}
+
 // Local smart assistant backed by real DB tools when no API Key is entered yet (or as resilient fallback)
 async function localSmartReply(
   input: AiReplyInput,
   workspaceId: string,
-  toolCtx: AiToolContext
+  toolCtx: AiToolContext,
+  aiSystemPrompt = ""
 ): Promise<{ reply: string; toolTraces: AiToolTrace[] }> {
   const toolTraces: AiToolTrace[] = [];
   const company = await getCompanySettings(workspaceId);
   const q = input.userMessage.toLowerCase();
-  const greeting = input.clientName
+  const persona = extractLocalPersona(aiSystemPrompt);
+  const greeting = persona.assistantName
+    ? input.clientName
+      ? `¡Hola ${input.clientName}! Soy *${persona.assistantName}* de *${company.brandName}*.`
+      : `¡Hola! Soy *${persona.assistantName}*, asistente virtual de *${company.brandName}*.`
+    : input.clientName
     ? `¡Hola ${input.clientName}!`
     : `¡Hola! Gracias por escribir a *${company.brandName}*.`;
 
@@ -423,6 +547,17 @@ async function localSmartReply(
         toolTraces,
       };
     }
+  }
+
+  if (persona.customGreeting) {
+    return {
+      reply: renderGreetingTemplate(persona.customGreeting, {
+        clientName: input.clientName,
+        brandName: company.brandName,
+        assistantName: persona.assistantName,
+      }),
+      toolTraces,
+    };
   }
 
   return {
@@ -671,7 +806,7 @@ Mensaje actual del cliente:
     } catch (err) {
       const fallback = bookingCheck.fallbackReply
         ? { reply: bookingCheck.fallbackReply, toolTraces: [] as AiToolTrace[] }
-        : await localSmartReply(input, workspaceId, toolCtx);
+        : await localSmartReply(input, workspaceId, toolCtx, cfg.aiSystemPrompt || "");
       return {
         reply: fallback.reply,
         mode: "fallback",
@@ -710,7 +845,7 @@ Mensaje actual del cliente:
     } catch (err) {
       const fallback = bookingCheck.fallbackReply
         ? { reply: bookingCheck.fallbackReply, toolTraces: [] as AiToolTrace[] }
-        : await localSmartReply(input, workspaceId, toolCtx);
+        : await localSmartReply(input, workspaceId, toolCtx, cfg.aiSystemPrompt || "");
       return {
         reply: fallback.reply,
         mode: "fallback",
@@ -751,7 +886,7 @@ Mensaje actual del cliente:
     } catch (err) {
       const fallback = bookingCheck.fallbackReply
         ? { reply: bookingCheck.fallbackReply, toolTraces: [] as AiToolTrace[] }
-        : await localSmartReply(input, workspaceId, toolCtx);
+        : await localSmartReply(input, workspaceId, toolCtx, cfg.aiSystemPrompt || "");
       return {
         reply: fallback.reply,
         mode: "fallback",
@@ -766,7 +901,7 @@ Mensaje actual del cliente:
 
   const localRes = bookingCheck.fallbackReply
     ? { reply: bookingCheck.fallbackReply, toolTraces: [] as AiToolTrace[] }
-    : await localSmartReply(input, workspaceId, toolCtx);
+    : await localSmartReply(input, workspaceId, toolCtx, cfg.aiSystemPrompt || "");
   return {
     reply: localRes.reply,
     mode: "local",

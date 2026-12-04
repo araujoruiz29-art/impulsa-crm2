@@ -8,6 +8,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const workspaceId = await getActiveWorkspaceId();
+    if (workspaceId.startsWith("__")) {
+      return NextResponse.json({ error: "Sin acceso activo a esta empresa." }, { status: 403 });
+    }
     const [
       company,
       integrations,

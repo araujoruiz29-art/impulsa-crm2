@@ -4,6 +4,8 @@ import { getActiveWorkspaceId, getCurrentSession, requireOwnerOrAdmin, WORKSPACE
 import { normalizePlan, resolveEnabledModules } from "@/lib/plans";
 import { ensureDefaultWhatsAppAiRule } from "@/lib/automations";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await getCurrentSession();
   if (!session && process.env.CRM_DISABLE_AUTH !== "true") {
@@ -42,6 +44,7 @@ export async function GET() {
         defaultCurrency: c.defaultCurrency,
         defaultTaxMode: c.defaultTaxMode,
         defaultSeller: c.defaultSeller,
+        isClientOwned: c.ownerUserId !== "superadmin",
         plan: normalizePlan(c.plan),
         trialDaysLeft,
         enabledModules: resolveEnabledModules(c.plan, c.enabledModulesJson),
@@ -53,7 +56,7 @@ export async function GET() {
 
   const resolvedActive = workspaces.some((w) => w.id === activeId)
     ? activeId
-    : workspaces[0]?.id || "default";
+    : workspaces[0]?.id || (session?.role === "SUPERADMIN" ? "default" : "");
 
   let userName = "";
   if (session?.userId && session.userId !== "superadmin" && session.userId !== "platform_admin") {
@@ -62,15 +65,24 @@ export async function GET() {
       select: { name: true },
     });
     userName = dbUser?.name || "";
+  } else if (session?.role === "SUPERADMIN") {
+    userName = "SuperAdmin";
   }
 
-  return NextResponse.json({
-    activeWorkspaceId: resolvedActive,
-    role: session?.role || "SUPERADMIN",
-    userEmail: session?.email || "",
-    userName,
-    workspaces,
-  });
+  return NextResponse.json(
+    {
+      activeWorkspaceId: resolvedActive,
+      role: session?.role || (process.env.CRM_DISABLE_AUTH === "true" ? "SUPERADMIN" : "OWNER"),
+      userEmail: session?.email || "",
+      userName,
+      workspaces,
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, private",
+      },
+    }
+  );
 }
 
 // Create a brand new company workspace (SUPERADMIN only)
@@ -154,9 +166,16 @@ export async function POST(req: NextRequest) {
 
     await ensureDefaultWhatsAppAiRule(slug);
 
+    const isProd =
+      process.env.NODE_ENV === "production" &&
+      !req.url.includes("localhost") &&
+      !req.url.includes("127.0.0.1");
+
     const res = NextResponse.json({ workspace: company }, { status: 201 });
     res.cookies.set(WORKSPACE_COOKIE, slug, {
       httpOnly: false,
+      sameSite: "lax",
+      secure: isProd,
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });
@@ -185,9 +204,16 @@ export async function PATCH(req: NextRequest) {
   if (session && session.role !== "SUPERADMIN" && (exists.ownerUserId !== session.userId || !exists.active)) {
     return NextResponse.json({ error: "No tienes acceso a esta empresa." }, { status: 403 });
   }
+  const isProd =
+    process.env.NODE_ENV === "production" &&
+    !req.url.includes("localhost") &&
+    !req.url.includes("127.0.0.1");
+
   const res = NextResponse.json({ ok: true, activeWorkspaceId: workspaceId });
   res.cookies.set(WORKSPACE_COOKIE, workspaceId, {
     httpOnly: false,
+    sameSite: "lax",
+    secure: isProd,
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });

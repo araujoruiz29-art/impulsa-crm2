@@ -217,6 +217,11 @@ export default function PlatformAdminConsolePage() {
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
+    try {
+      localStorage.removeItem("impulsa_login_brand");
+    } catch {
+      // ignore storage errors
+    }
     window.location.href = "/login";
   };
 

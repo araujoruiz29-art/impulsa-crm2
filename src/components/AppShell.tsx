@@ -23,7 +23,6 @@ import {
   ChevronDown,
   Building2,
   Check,
-  Plus,
   LogOut,
   FileQuestion,
   Megaphone,
@@ -93,6 +92,7 @@ interface WorkspaceSummary {
   defaultCurrency: string;
   defaultTaxMode: string;
   defaultSeller: string;
+  isClientOwned?: boolean;
   plan?: PlanCode;
   trialDaysLeft?: number | null;
   enabledModules?: ModuleKey[];
@@ -167,22 +167,12 @@ const HOTEL_NAV_OVERRIDES: Record<string, { label: string; href?: string; icon?:
   "/manual": { label: "Guía del Hotel" },
 };
 
-const COLOR_PRESETS = [
-  { name: "Índigo Impulsa", value: "#1E1046" },
-  { name: "Azul Corporativo", value: "#0070C0" },
-  { name: "Esmeralda", value: "#065F46" },
-  { name: "Borgoña", value: "#881337" },
-  { name: "Grafito", value: "#0F172A" },
-];
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [newWsOpen, setNewWsOpen] = useState(false);
-  const [creatingWs, setCreatingWs] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -193,17 +183,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [activeWsId, setActiveWsId] = useState("default");
   const [currentUserName, setCurrentUserName] = useState("");
+  const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [userRole, setUserRole] = useState<string>("");
-
-  const [newWsForm, setNewWsForm] = useState({
-    brandName: "",
-    companyName: "",
-    primaryColor: "#1E1046",
-    accentColor: "#0070C0",
-    defaultCurrency: "CRC",
-    defaultTaxMode: "IVA_INCLUIDO",
-    defaultSeller: "Asesor",
-  });
 
   const [status, setStatus] = useState({
     alerts: 0,
@@ -216,8 +197,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const loadShellData = async () => {
     try {
       const [wsRes, dashRes] = await Promise.all([
-        fetch("/api/workspaces"),
-        fetch("/api/dashboard"),
+        fetch("/api/workspaces", { cache: "no-store" }),
+        fetch("/api/dashboard", { cache: "no-store" }),
       ]);
       if (wsRes.status === 401 || dashRes.status === 401) {
         window.location.href = "/login";
@@ -228,6 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setWorkspaces(wsData.workspaces);
         setActiveWsId(wsData.activeWorkspaceId || "default");
         if (typeof wsData.userName === "string") setCurrentUserName(wsData.userName);
+        if (typeof wsData.userEmail === "string") setCurrentUserEmail(wsData.userEmail);
         if (typeof wsData.role === "string") setUserRole(wsData.role);
         const active = wsData.workspaces.find(
           (w: WorkspaceSummary) => w.id === (wsData.activeWorkspaceId || "default")
@@ -370,32 +352,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.location.reload();
   };
 
-  const handleCreateWorkspace = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newWsForm.brandName.trim()) return;
-    setCreatingWs(true);
-    try {
-      const res = await fetch("/api/workspaces", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newWsForm),
-      });
-      if (res.ok) {
-        setNewWsOpen(false);
-        window.location.reload();
-      }
-    } finally {
-      setCreatingWs(false);
-    }
-  };
-
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!globalSearch.trim()) return;
     router.push(`/clientes`);
   };
 
-  const displayUserName = currentUserName || activeWs?.defaultSeller || (isHotelMode ? "Recepción" : "Usuario");
+  const displayUserName =
+    userRole === "SUPERADMIN"
+      ? currentUserName || "SuperAdmin"
+      : currentUserName || activeWs?.defaultSeller || (isHotelMode ? "Recepción" : "Usuario");
+  const isSuperAdminViewingClient = userRole === "SUPERADMIN" && Boolean(activeWs?.isClientOwned);
+  const roleLabel =
+    userRole === "SUPERADMIN"
+      ? "SuperAdmin"
+      : userRole === "AGENT"
+      ? "Vendedor"
+      : userRole === "OWNER"
+      ? "Dueño"
+      : "";
   const initials = displayUserName
     .split(" ")
     .filter(Boolean)
@@ -820,6 +795,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="max-w-[130px] sm:max-w-[180px] truncate">
                   {activeWs?.brandName || "Mi Empresa"}
                 </span>
+                {isSuperAdminViewingClient && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300/70 text-[10px] font-extrabold shrink-0">
+                    SuperAdmin
+                  </span>
+                )}
                 <span className="hidden lg:inline text-[11px] font-normal text-zinc-400 dark:text-zinc-500 tabular-nums">
                   · {activeWs?.clientsCount ?? 0} contactos
                 </span>
@@ -833,39 +813,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setSwitcherOpen(false)}
                   />
                   <div className="absolute right-0 mt-2 w-72 max-h-[calc(100vh-5rem)] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-xl z-40 p-2 space-y-1">
-                    <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Empresas ({workspaces.length})
-                    </div>
-                    {workspaces.map((ws) => {
-                      const isCurrent = ws.id === activeWsId;
-                      return (
-                        <button
-                          key={ws.id}
-                          onClick={() => switchWorkspace(ws.id)}
-                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition ${
-                            isCurrent ? "bg-slate-100" : "hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                    {isSuperAdminViewingClient && (
+                      <div className="px-2.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-950 leading-snug">
+                        👑 Sesión SuperAdmin · Estás viendo una empresa cliente con tu cuenta admin (el cliente solo ve su propia empresa).
+                      </div>
+                    )}
+                    {userRole === "SUPERADMIN" || workspaces.length > 1 ? (
+                      <>
+                        <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Empresas ({workspaces.length})
+                        </div>
+                        {workspaces.map((ws) => {
+                          const isCurrent = ws.id === activeWsId;
+                          return (
+                            <button
+                              key={ws.id}
+                              onClick={() => switchWorkspace(ws.id)}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition ${
+                                isCurrent ? "bg-slate-100" : "hover:bg-slate-50"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"
+                                  style={{ backgroundColor: ws.primaryColor || "#1E1046" }}
+                                >
+                                  {ws.brandName.slice(0, 2).toUpperCase()}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-slate-900 truncate">
+                                    {ws.brandName}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">
+                                    {ws.clientsCount} contactos · {ws.quotesCount} proformas
+                                  </div>
+                                </div>
+                              </div>
+                              {isCurrent && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </>
+                    ) : (
+                      activeWs && (
+                        <>
+                          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Tu empresa
+                          </div>
+                          <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">
                             <span
                               className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"
-                              style={{ backgroundColor: ws.primaryColor || "#1E1046" }}
+                              style={{ backgroundColor: activeWs.primaryColor || "#1E1046" }}
                             >
-                              {ws.brandName.slice(0, 2).toUpperCase()}
+                              {activeWs.brandName.slice(0, 2).toUpperCase()}
                             </span>
                             <div className="min-w-0">
                               <div className="text-xs font-bold text-slate-900 truncate">
-                                {ws.brandName}
+                                {activeWs.brandName}
                               </div>
                               <div className="text-[10px] text-slate-500">
-                                {ws.clientsCount} contactos · {ws.quotesCount} proformas
+                                {activeWs.clientsCount} contactos · {activeWs.quotesCount} proformas
                               </div>
                             </div>
                           </div>
-                          {isCurrent && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
-                        </button>
-                      );
-                    })}
+                        </>
+                      )
+                    )}
                     {userRole === "SUPERADMIN" && (
                       <div className="pt-1 mt-1 border-t border-slate-100 space-y-1">
                         <Link
@@ -879,16 +892,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           </span>
                           <span className="text-[10px] font-bold text-amber-700">/admin</span>
                         </Link>
-                        <button
-                          onClick={() => {
-                            setSwitcherOpen(false);
-                            setNewWsOpen(true);
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-900 hover:bg-indigo-50 transition"
-                        >
-                          <Plus className="w-4 h-4" />
-                          Crear nueva empresa
-                        </button>
                       </div>
                     )}
 
@@ -964,9 +967,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           {initials}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-800 truncate">
-                            {displayUserName}
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-xs font-bold text-slate-800 truncate">
+                              {displayUserName}
+                            </span>
+                            {roleLabel && (
+                              <span
+                                className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold shrink-0 ${
+                                  userRole === "SUPERADMIN"
+                                    ? "bg-amber-100 text-amber-900"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {roleLabel}
+                              </span>
+                            )}
                           </div>
+                          {currentUserEmail && (
+                            <div className="text-[10px] text-slate-500 truncate">
+                              {currentUserEmail}
+                            </div>
+                          )}
                           <div className="text-[10px] text-slate-500 truncate">
                             {activeWs?.defaultCurrency === "USD" ? "$ USD · IVA 13%" : "₡ Colones · IVA 13%"}
                           </div>
@@ -975,6 +996,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <button
                         onClick={async () => {
                           await fetch("/api/auth/logout", { method: "POST" });
+                          try {
+                            localStorage.removeItem("impulsa_login_brand");
+                          } catch {
+                            // ignore storage errors
+                          }
                           window.location.href = "/login";
                         }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
@@ -1021,109 +1047,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Modal: Create New Company Workspace (SUPERADMIN only) */}
-      {userRole === "SUPERADMIN" && newWsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-indigo-900" />
-                Crear Nueva Empresa (Multiempresa)
-              </h2>
-              <button onClick={() => setNewWsOpen(false)} className="p-1 rounded-lg hover:bg-slate-100">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-500">
-              Cada empresa tiene sus propios clientes, catálogo, proformas PDF, bandeja, Agente IA, logo y color de marca independientes.
-            </p>
-            <form onSubmit={handleCreateWorkspace} className="space-y-3 text-sm">
-              <div>
-                <label className="text-xs font-semibold text-slate-600">Nombre comercial *</label>
-                <input
-                  required
-                  value={newWsForm.brandName}
-                  onChange={(e) => setNewWsForm({ ...newWsForm, brandName: e.target.value })}
-                  placeholder="Ej. Estudio Norte, Consultora Global..."
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600">Razón social</label>
-                <input
-                  value={newWsForm.companyName}
-                  onChange={(e) => setNewWsForm({ ...newWsForm, companyName: e.target.value })}
-                  placeholder="Opcional (para Factura Proforma)"
-                  className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-600">Moneda</label>
-                  <select
-                    value={newWsForm.defaultCurrency}
-                    onChange={(e) => setNewWsForm({ ...newWsForm, defaultCurrency: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl bg-white"
-                  >
-                    <option value="CRC">₡ Colones (CRC)</option>
-                    <option value="USD">$ Dólares (USD)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-600">Impuesto</label>
-                  <select
-                    value={newWsForm.defaultTaxMode}
-                    onChange={(e) => setNewWsForm({ ...newWsForm, defaultTaxMode: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-xl bg-white"
-                  >
-                    <option value="IVA_INCLUIDO">IVA 13% Incluido</option>
-                    <option value="DESGLOSADO">IVA 13% Desglosado</option>
-                    <option value="EXONERADO">Exonerado (0%)</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1.5">
-                  Color principal de marca
-                </label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {COLOR_PRESETS.map((cp) => (
-                    <button
-                      type="button"
-                      key={cp.value}
-                      onClick={() => setNewWsForm({ ...newWsForm, primaryColor: cp.value })}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
-                        newWsForm.primaryColor === cp.value
-                          ? "border-slate-900 bg-slate-50 font-bold"
-                          : "border-slate-200"
-                      }`}
-                    >
-                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: cp.value }} />
-                      {cp.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setNewWsOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-xl"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingWs}
-                  className="btn-brand px-5 py-2 text-xs font-bold rounded-xl"
-                >
-                  {creatingWs ? "Creando..." : "Crear y cambiar a empresa"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
       {/* Live Alert Toast Banner */}
       {liveToast && (
         <div className="fixed top-16 right-4 z-50 max-w-sm bg-[#1e1046] text-white px-4 py-3 rounded-2xl shadow-2xl border border-indigo-400/40 flex items-center gap-3 text-xs">

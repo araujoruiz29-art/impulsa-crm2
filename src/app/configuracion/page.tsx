@@ -135,7 +135,7 @@ export default function ConfiguracionPage() {
     const [res, accRes, wsRes] = await Promise.all([
       fetch("/api/settings"),
       fetch("/api/email-accounts"),
-      fetch("/api/workspaces"),
+      fetch("/api/workspaces", { cache: "no-store" }),
     ]);
     const [data, accData, wsData] = await Promise.all([res.json(), accRes.json(), wsRes.json()]);
     setCompany(data.company || {});
@@ -1340,13 +1340,48 @@ export default function ConfiguracionPage() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-600">Instrucciones / Personalidad del Agente</label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-slate-600">
+                  Instrucciones / Personalidad del Agente (Nombre y Saludo de Bienvenida)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentPrompt = String(integrations.aiSystemPrompt || "").trim();
+                    if (
+                      currentPrompt &&
+                      !window.confirm(
+                        "¿Deseas reemplazar tus instrucciones actuales por la plantilla recomendada de nombre y saludo?"
+                      )
+                    ) {
+                      return;
+                    }
+                    const empresaLabel = String(company.brandName || "nuestra empresa").trim() || "nuestra empresa";
+                    const template = [
+                      `Nombre: Sofía`,
+                      `Saludo inicial: ¡Hola! 👋 Bienvenido a ${empresaLabel}. Soy Sofía, tu asistente virtual. ¿En qué producto, servicio o cotización te puedo ayudar hoy?`,
+                      ``,
+                      `Eres Sofía, la asistente virtual amable y profesional de ${empresaLabel}.`,
+                      `- Saluda siempre con calidez a los clientes nuevos usando el saludo inicial de arriba.`,
+                      `- Pregunta qué necesitan, comparte precios y horarios reales de la base de datos y ofrece preparar una cotización o conectarlos con un asesor humano cuando estén listos para comprar.`,
+                      `- Responde en mensajes cortos, claros y naturales en español.`,
+                    ].join("\n");
+                    setIntegrations({ ...integrations, aiSystemPrompt: template });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#1E1046] border border-indigo-200 text-[11px] font-bold transition"
+                >
+                  ✨ Insertar plantilla de nombre y saludo
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Las líneas <code>Nombre:</code> y <code>Saludo inicial:</code> funcionan tanto con API Key (Gemini / OpenAI / OpenRouter) como en modo <strong>IA Local</strong>. Para respuestas conversacionales completas en cada chat, pega tu API Key arriba.
+              </p>
               <textarea
-                rows={5}
+                rows={7}
                 value={String(integrations.aiSystemPrompt || "")}
                 onChange={(e) => setIntegrations({ ...integrations, aiSystemPrompt: e.target.value })}
-                placeholder="Ej. Eres el asistente virtual de [Nombre de tu empresa]. Responde con amabilidad y claridad, consulta qué producto o servicio necesita el cliente, confirma disponibilidad y precios de nuestro catálogo y pasa el caso a un asesor cuando esté listo para comprar."
-                className="w-full mt-1 px-3 py-2 text-xs border border-slate-200 rounded-xl"
+                placeholder="Ej.&#10;Nombre: Sofía&#10;Saludo inicial: ¡Hola! 👋 Bienvenido a [Tu Empresa]. Soy Sofía, tu asistente virtual. ¿En qué te podemos ayudar hoy?&#10;&#10;Eres Sofía, asesora virtual amable y clara..."
+                className="w-full mt-1.5 px-3 py-2 text-xs border border-slate-200 rounded-xl"
               />
             </div>
 
@@ -1603,21 +1638,38 @@ export default function ConfiguracionPage() {
                   <Download className="w-4 h-4 text-[#0070C0]" /> 1. Exportar Respaldo Completo (JSON)
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Descarga un archivo JSON con <strong>empresas, usuarios, clientes, conversaciones, proformas PDF, catálogo, campañas, ciclo 1-7-90, horarios, correos y llaves</strong> para guardarlo en Drive o restaurarlo en cualquier momento.
+                  Descarga un archivo JSON con{" "}
+                  <strong>
+                    {userRole === "SUPERADMIN"
+                      ? "empresas, usuarios, clientes, conversaciones, proformas PDF, catálogo, campañas, ciclo 1-7-90, horarios, correos y llaves"
+                      : "clientes, conversaciones, proformas PDF, catálogo, campañas, ciclo 1-7-90, horarios, correos y configuración de tu empresa"}
+                  </strong>{" "}
+                  para guardarlo en Drive o restaurarlo en cualquier momento.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href="/api/backup?full=1"
-                    className="btn-brand inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl"
-                  >
-                    <Download className="w-4 h-4" /> Descargar Migración Completa (JSON)
-                  </a>
-                  <a
-                    href="/api/backup"
-                    className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-100"
-                  >
-                    Solo empresa actual
-                  </a>
+                  {userRole === "SUPERADMIN" ? (
+                    <>
+                      <a
+                        href="/api/backup?full=1"
+                        className="btn-brand inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl"
+                      >
+                        <Download className="w-4 h-4" /> Descargar Migración Completa (JSON)
+                      </a>
+                      <a
+                        href="/api/backup"
+                        className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-100"
+                      >
+                        Solo empresa actual
+                      </a>
+                    </>
+                  ) : (
+                    <a
+                      href="/api/backup"
+                      className="btn-brand inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl"
+                    >
+                      <Download className="w-4 h-4" /> Descargar Respaldo de mi Empresa (JSON)
+                    </a>
+                  )}
                 </div>
               </div>
 
