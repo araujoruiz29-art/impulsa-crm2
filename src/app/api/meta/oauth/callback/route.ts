@@ -4,7 +4,7 @@ import { getIntegrationSettings, prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
-  const origin = url.origin;
+  const origin = (process.env.NEXT_PUBLIC_APP_URL || url.origin).replace(/\/+$/, "");
   const fail = (msg: string) =>
     NextResponse.redirect(
       `${origin}/configuracion?tab=meta&meta_error=${encodeURIComponent(msg)}`
@@ -95,17 +95,28 @@ export async function GET(req: NextRequest) {
     ).catch(() => null);
     if (pagesRes?.ok) {
       const pagesData = await pagesRes.json().catch(() => ({}));
-      const firstPage = Array.isArray(pagesData?.data) ? pagesData.data[0] : null;
-      if (firstPage?.id && firstPage?.access_token) {
-        pageId = String(firstPage.id);
-        pageToken = String(firstPage.access_token);
-        summaryParts.push(`Facebook: ${firstPage.name || pageId}`);
+      const pagesList: Array<{
+        id?: string;
+        name?: string;
+        access_token?: string;
+        instagram_business_account?: { id?: string; username?: string };
+      }> = Array.isArray(pagesData?.data) ? pagesData.data : [];
+      // Prefer a page that already has an Instagram Business Account linked
+      const bestPage =
+        pagesList.find((p) => p.id && p.access_token && p.instagram_business_account?.id) ||
+        pagesList.find((p) => p.id && p.access_token) ||
+        null;
+
+      if (bestPage?.id && bestPage?.access_token) {
+        pageId = String(bestPage.id);
+        pageToken = String(bestPage.access_token);
+        summaryParts.push(`Facebook: ${bestPage.name || pageId}`);
 
         // Auto-subscribe Page to CRM webhooks (Messenger + IG)
         await fetch(
           `https://graph.facebook.com/v21.0/${encodeURIComponent(
             pageId
-          )}/subscribed_apps?subscribed_fields=messages,messaging_postbacks`,
+          )}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,feed`,
           {
             method: "POST",
             headers: { Authorization: `Bearer ${pageToken}` },
@@ -113,10 +124,10 @@ export async function GET(req: NextRequest) {
           }
         ).catch(() => {});
 
-        if (firstPage.instagram_business_account?.id) {
-          igId = String(firstPage.instagram_business_account.id);
-          const igUser = firstPage.instagram_business_account.username
-            ? `@${firstPage.instagram_business_account.username}`
+        if (bestPage.instagram_business_account?.id) {
+          igId = String(bestPage.instagram_business_account.id);
+          const igUser = bestPage.instagram_business_account.username
+            ? `@${bestPage.instagram_business_account.username}`
             : igId;
           summaryParts.push(`Instagram: ${igUser}`);
         }
@@ -206,6 +217,7 @@ export async function GET(req: NextRequest) {
         metaIgAccountId: igId || existing.metaIgAccountId,
         metaAppSecret: appSecret,
         metaPublicWebhookUrl: existing.metaPublicWebhookUrl || origin,
+        metaAutoReply: Boolean(wabaId || pageId || igId) ? true : existing.metaAutoReply,
       },
     });
 
@@ -213,6 +225,18 @@ export async function GET(req: NextRequest) {
       summaryParts.length > 0
         ? summaryParts.join(" · ")
         : "Cuenta conectada (no se detectaron Páginas o WABA con permisos).";
+
+    await prisma.auditLog.create({
+      data: {
+        workspaceId,
+        actorEmail: "meta-oauth",
+        actorRole: "SYSTEM",
+        action: "META_OAUTH_CONNECTED",
+        entityType: "IntegrationSettings",
+        entityId: workspaceId,
+        summary: `Meta OAuth 1 clic completado: ${summary}`,
+      },
+    }).catch(() => {});
 
     return NextResponse.redirect(
       `${origin}/configuracion?tab=meta&meta_connected=${encodeURIComponent(summary)}`
