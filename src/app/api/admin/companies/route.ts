@@ -376,25 +376,68 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Empresa no encontrada." }, { status: 404 });
     }
 
+    const convIds = (
+      await prisma.conversation.findMany({ where: { workspaceId: id }, select: { id: true } })
+    ).map((c) => c.id);
+    if (convIds.length > 0) {
+      await prisma.message.deleteMany({ where: { conversationId: { in: convIds } } });
+    }
+    const quoteIds = (
+      await prisma.quote.findMany({ where: { workspaceId: id }, select: { id: true } })
+    ).map((q) => q.id);
+    if (quoteIds.length > 0) {
+      await prisma.quoteItem.deleteMany({ where: { quoteId: { in: quoteIds } } });
+      await prisma.quotePayment.deleteMany({ where: { quoteId: { in: quoteIds } } });
+    }
+    const seqIds = (
+      await prisma.followUpSequence.findMany({ where: { workspaceId: id }, select: { id: true } })
+    ).map((s) => s.id);
+    if (seqIds.length > 0) {
+      await prisma.sequenceEnrollment.deleteMany({ where: { sequenceId: { in: seqIds } } });
+      await prisma.sequenceStep.deleteMany({ where: { sequenceId: { in: seqIds } } });
+    }
+    const ruleIds = (
+      await prisma.automationRule.findMany({ where: { workspaceId: id }, select: { id: true } })
+    ).map((r) => r.id);
+    if (ruleIds.length > 0) {
+      await prisma.automationLog.deleteMany({ where: { ruleId: { in: ruleIds } } });
+    }
+
     await Promise.allSettled([
       prisma.quote.deleteMany({ where: { workspaceId: id } }),
       prisma.conversation.deleteMany({ where: { workspaceId: id } }),
-      prisma.client.deleteMany({ where: { workspaceId: id } }),
-      prisma.product.deleteMany({ where: { workspaceId: id } }),
-      prisma.emailAccount.deleteMany({ where: { workspaceId: id } }),
+      prisma.activity.deleteMany({ where: { workspaceId: id } }),
+      prisma.sellerAlert.deleteMany({ where: { workspaceId: id } }),
+      prisma.followUpSequence.deleteMany({ where: { workspaceId: id } }),
       prisma.automationRule.deleteMany({ where: { workspaceId: id } }),
+      prisma.campaign.deleteMany({ where: { workspaceId: id } }),
+      prisma.emailCampaign.deleteMany({ where: { workspaceId: id } }),
+      prisma.emailTemplate.deleteMany({ where: { workspaceId: id } }),
+      prisma.emailAccount.deleteMany({ where: { workspaceId: id } }),
+      prisma.knowledgeDocument.deleteMany({ where: { workspaceId: id } }),
+      prisma.booking.deleteMany({ where: { workspaceId: id } }),
+      prisma.auditLog.deleteMany({ where: { workspaceId: id } }),
+      prisma.whatsAppCall.deleteMany({ where: { workspaceId: id } }),
+      prisma.innovationRadarItem.deleteMany({ where: { workspaceId: id } }),
       prisma.hotelReservation.deleteMany({ where: { workspaceId: id } }),
       prisma.hotelRoomType.deleteMany({ where: { workspaceId: id } }),
       prisma.hotelSeasonalRate.deleteMany({ where: { workspaceId: id } }),
       prisma.hotelProfile.deleteMany({ where: { id } }),
       prisma.fiscalDocument.deleteMany({ where: { workspaceId: id } }),
       prisma.fiscalConfig.deleteMany({ where: { id } }),
+      prisma.supportTicket.deleteMany({ where: { workspaceId: id } }),
+      prisma.deal.deleteMany({ where: { workspaceId: id } }),
+      prisma.pipelineStage.deleteMany({ where: { workspaceId: id } }),
+      prisma.customFieldDefinition.deleteMany({ where: { workspaceId: id } }),
+      prisma.product.deleteMany({ where: { workspaceId: id } }),
       prisma.integrationSettings.deleteMany({ where: { id } }),
       prisma.user.deleteMany({
         where: { workspaceId: id, role: { notIn: ["SUPERADMIN", "PLATFORM_ADMIN"] } },
       }),
     ]);
 
+    await prisma.client.deleteMany({ where: { workspaceId: id } });
+    await prisma.account.deleteMany({ where: { workspaceId: id } });
     await prisma.companySettings.delete({ where: { id } });
 
     return NextResponse.json({

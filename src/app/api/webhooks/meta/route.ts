@@ -47,8 +47,9 @@ export async function POST(req: NextRequest) {
     const payload = JSON.parse(rawBody);
     const entries = Array.isArray(payload.entry) ? payload.entry : [];
 
-    // Resolve target workspace from Meta phone_number_id or Page/IG entry.id (fallback to "default")
-    let targetWorkspaceId = "default";
+    // Strict multi-tenant routing: resolve target workspace from Meta phone_number_id or Page/IG entry.id
+    // NEVER fall back to "default" — if no active company owns this channel, ignore safely (HTTP 200).
+    let targetWorkspaceId: string | null = null;
     const firstPhoneId = entries[0]?.changes?.[0]?.value?.metadata?.phone_number_id;
     const firstEntryId = entries[0]?.id ? String(entries[0].id) : "";
     if (firstPhoneId) {
@@ -65,6 +66,18 @@ export async function POST(req: NextRequest) {
         select: { id: true },
       });
       if (matchedSocial) targetWorkspaceId = matchedSocial.id;
+    }
+
+    if (!targetWorkspaceId) {
+      return NextResponse.json({ ok: true, ignored: true, reason: "workspace_not_connected" });
+    }
+
+    const activeCompany = await prisma.companySettings.findUnique({
+      where: { id: targetWorkspaceId },
+      select: { id: true, active: true },
+    });
+    if (!activeCompany || !activeCompany.active) {
+      return NextResponse.json({ ok: true, ignored: true, reason: "workspace_inactive" });
     }
 
     const cfg = await getIntegrationSettings(targetWorkspaceId);

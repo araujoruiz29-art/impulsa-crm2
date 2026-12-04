@@ -89,28 +89,7 @@ export async function getCompanySettings(explicitWorkspaceId?: string) {
         data: {
           id: "default",
           ownerUserId: "superadmin",
-          bankAccountsJson: JSON.stringify([
-            {
-              bank: "Banco Nacional de Costa Rica (BN)",
-              accountNumber: "100-01-012-009956-0",
-              iban: "CR93015101210010099565",
-            },
-            {
-              bank: "Banco de Costa Rica (BCR)",
-              accountNumber: "215-0009236-3",
-              iban: "CR82015201215000923631",
-            },
-            {
-              bank: "Banco BAC",
-              accountNumber: "917581761",
-              iban: "CR19010200009175817612",
-            },
-            {
-              bank: "Banco Davivienda",
-              accountNumber: "",
-              iban: "CR65010406940300320211",
-            },
-          ]),
+          bankAccountsJson: "[]",
         },
       });
     } else {
