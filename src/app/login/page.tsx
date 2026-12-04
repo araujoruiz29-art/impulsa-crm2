@@ -124,6 +124,22 @@ function LoginFormInner() {
           if (parsed && (parsed.logoPath || parsed.brandName)) {
             setCustomBrand(parsed);
           }
+          // Refresh latest logo from server if workspaceId is known
+          if (parsed?.workspaceId) {
+            fetch(`/api/public/brand?workspace=${encodeURIComponent(parsed.workspaceId)}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (active && d?.brand && (d.brand.logoPath || d.brand.brandName)) {
+                  setCustomBrand(d.brand);
+                  try {
+                    localStorage.setItem("impulsa_login_brand", JSON.stringify(d.brand));
+                  } catch {
+                    // ignore
+                  }
+                }
+              })
+              .catch(() => {});
+          }
         }
       } catch {
         // ignore parse errors
@@ -134,6 +150,34 @@ function LoginFormInner() {
       active = false;
     };
   }, [workspaceParam]);
+
+  // Also load company logo automatically when user types or browser autofills email
+  useEffect(() => {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes("@") || !trimmed.includes(".")) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/public/brand?email=${encodeURIComponent(trimmed)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && data?.brand && (data.brand.logoPath || data.brand.brandName)) {
+          setCustomBrand(data.brand);
+          try {
+            localStorage.setItem("impulsa_login_brand", JSON.stringify(data.brand));
+          } catch {
+            // ignore
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [email]);
 
   // Automatically remove solid white background from any uploaded client logo
   useEffect(() => {
@@ -222,44 +266,8 @@ function LoginFormInner() {
         }}
       />
 
-      {/* Top Navigation Bar — Always Impulsa CRM */}
-      <header className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => setLogoAnimKey((k) => k + 1)}
-          className="flex items-center gap-2.5 group cursor-pointer"
-          title="Repetir animación del logo"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-7 h-7">
-            <defs>
-              <linearGradient id="nav-sun" x1="32" y1="20" x2="126" y2="143" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#FFEB22" />
-                <stop offset=".47" stopColor="#FFDC08" />
-                <stop offset="1" stopColor="#FFAA00" />
-              </linearGradient>
-              <linearGradient id="nav-blue" x1="86" y1="28" x2="150" y2="53" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#00B8EE" />
-                <stop offset="1" stopColor="#1254FF" />
-              </linearGradient>
-              <linearGradient id="nav-pink" x1="16" y1="134" x2="73" y2="107" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#F95599" />
-                <stop offset="1" stopColor="#E82068" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M53 15C71 15 86 29 86 48C86 67 94 80 113 80C132 80 146 94 146 113C146 132 132 146 113 146C94 146 80 132 80 113C80 94 67 81 48 81C29 81 15 67 15 48C15 29 32 15 53 15Z"
-              fill="url(#nav-sun)"
-            />
-            <circle cx="123" cy="42" r="33" fill="#1254FF" />
-            <circle cx="117" cy="47" r="29" fill="url(#nav-blue)" />
-            <circle cx="39" cy="121" r="33" fill="#F64C8D" />
-            <circle cx="35" cy="125" r="28" fill="url(#nav-pink)" />
-          </svg>
-          <span className="font-display font-bold text-lg tracking-tight text-white">
-            impulsa <span className="text-[10px] font-semibold tracking-[3px] text-[#7cc4ff] uppercase ml-0.5">CRM</span>
-          </span>
-        </button>
-
+      {/* Minimal Top Bar (no repetitive logo) */}
+      <header className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-6 pb-2 flex items-center justify-end">
         <div className="flex items-center gap-2 text-xs text-slate-400">
           <span className="hidden sm:inline">¿Necesitas ayuda?</span>
           <a

@@ -4,7 +4,18 @@ import { prisma } from "@/lib/prisma";
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const workspaceId = (searchParams.get("workspace") || "").trim();
+    let workspaceId = (searchParams.get("workspace") || "").trim();
+    const email = (searchParams.get("email") || "").trim().toLowerCase();
+
+    if (!workspaceId && email && email.includes("@")) {
+      const user = await prisma.user.findUnique({
+        where: { email },
+        select: { workspaceId: true },
+      });
+      if (user?.workspaceId) {
+        workspaceId = user.workspaceId;
+      }
+    }
 
     if (!workspaceId) {
       return NextResponse.json({ brand: null });
