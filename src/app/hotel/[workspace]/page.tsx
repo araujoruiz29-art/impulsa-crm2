@@ -138,7 +138,13 @@ export default async function PublicHotelMicrositePage({
             <div key={r.id} className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs flex flex-col">
               <div className="h-48 bg-slate-900">
                 {r.imageUrl ? (
-                  <img src={r.imageUrl} alt={r.name} className="w-full h-full object-cover" />
+                  <img
+                    src={r.imageUrl}
+                    alt={r.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-slate-500">
                     <BedDouble className="w-10 h-10" />

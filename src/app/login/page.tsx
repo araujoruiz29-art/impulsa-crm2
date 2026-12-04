@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail, ArrowRight, ShieldCheck, Building2, User } from "lucide-react";
 
@@ -60,11 +61,12 @@ function LoginFormInner() {
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-xl p-8 space-y-5">
         {/* Exact Impulsa CRM Logo */}
         <div className="flex flex-col items-center justify-center gap-1.5">
-          <img
+          <Image
             src="/brand/impulsa-symbol.svg"
             alt="impulsa CRM"
             width={68}
             height={68}
+            priority
             className="w-[68px] h-[68px] object-contain"
           />
           <span className="flex flex-col items-center font-bold text-[28px] leading-[1.08] tracking-[-1px] text-[#22115d]">

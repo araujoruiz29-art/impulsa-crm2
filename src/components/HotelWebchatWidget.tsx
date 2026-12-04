@@ -303,7 +303,13 @@ export function HotelWebchatWidget({
                 {m.quotes.map((q) => (
                   <div key={q.roomId} className="bg-white rounded-2xl border border-indigo-200 overflow-hidden shadow-xs">
                     {q.imageUrl && (
-                      <img src={q.imageUrl} alt={q.name} className="w-full h-28 object-cover" />
+                      <img
+                        src={q.imageUrl}
+                        alt={q.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-28 object-cover"
+                      />
                     )}
                     <div className="p-3 space-y-1.5">
                       <div className="flex items-start justify-between gap-2">

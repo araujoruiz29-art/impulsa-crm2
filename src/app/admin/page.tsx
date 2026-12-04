@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import {
   ShieldCheck,
   Building2,
@@ -298,9 +299,12 @@ export default function PlatformAdminConsolePage() {
       <header className="bg-[#140A33] text-white border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img
+            <Image
               src="/brand/impulsa-symbol.svg"
               alt="impulsa CRM"
+              width={36}
+              height={36}
+              priority
               className="w-9 h-9 object-contain"
             />
             <div>
