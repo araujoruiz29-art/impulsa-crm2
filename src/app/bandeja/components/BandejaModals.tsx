@@ -118,14 +118,14 @@ export function BandejaModals({
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-900">
-                Simulador Local de WhatsApp / Meta Lead Ads
+                Simulador de Mensajes Entrantes
               </h2>
               <button onClick={() => setSimOpen(false)} className="p-1 rounded-lg hover:bg-slate-100">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-xs text-slate-500">
-              Prueba en tu PC cómo entra un cliente nuevo, se crea en la base de datos y responde
+              Prueba cómo entra un cliente nuevo, se crea en la base de datos y responde
               automáticamente tu Agente de IA o las reglas de Meta Ads.
             </p>
             <form onSubmit={runSimulation} className="space-y-3 text-sm">

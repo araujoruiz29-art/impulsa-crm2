@@ -781,7 +781,7 @@ export default function BandejaPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Bandeja Omnicanal</h1>
           <p className="text-sm text-slate-500">
-            WhatsApp Business (Meta Cloud API), Correo Corporativo (IMAP/SMTP), Facebook e Instagram con Agente de IA.
+            WhatsApp Business, Correo Corporativo, Facebook Messenger e Instagram con Agente de IA.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

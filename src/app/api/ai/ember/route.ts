@@ -17,16 +17,23 @@ interface SuggestedRoute {
 
 const ROUTE_CATALOG: Array<{ keywords: RegExp; label: string; href: string }> = [
   { keywords: /anuncio|meta ads|reel|video|foto|guion|campaña|ciclo|1-7-90|whatsapp masivo/i, label: "Ir a Campañas y Anuncios FB/IG", href: "/campanas" },
+  { keywords: /email marketing|plantilla.*correo|correo masivo|campaña.*correo/i, label: "Ir a Email Marketing", href: "/email-marketing" },
   { keywords: /cotiz|proforma|pdf|iva|mayoreo/i, label: "Ir a Cotizaciones PDF", href: "/cotizaciones" },
-  { keywords: /bandeja|chat|conversaci|comentario|instagram|messenger|correo|compra real|compañero/i, label: "Ir a Conversaciones", href: "/bandeja" },
+  { keywords: /factur|hacienda|cabys|p12|atv|comprobante/i, label: "Ir a Facturación CR 4.4", href: "/facturacion" },
+  { keywords: /bandeja|chat|conversaci|comentario|instagram|messenger|correo|compra real|compañero|respuesta r[aá]pida/i, label: "Ir a Conversaciones", href: "/bandeja" },
   { keywords: /cuestionario|entrenar|conocimiento|horario|documento|pol[ií]tica/i, label: "Ir a Conocimiento y docs", href: "/conocimiento" },
   { keywords: /catalogo|catálogo|inventario|producto|foto web/i, label: "Ir a Catálogo e inventario", href: "/catalogo" },
+  { keywords: /cuenta|empresa.*360|b2b|b2c|pyme/i, label: "Ir a Cuentas y Empresas", href: "/cuentas" },
+  { keywords: /acuerdo|deal|blueprint|negocio|pron[oó]stico/i, label: "Ir a Acuerdos · Deals", href: "/negocios" },
+  { keywords: /soporte|ticket|sla|reclamo|garant[ií]a/i, label: "Ir a Soporte y Tickets", href: "/soporte" },
+  { keywords: /reporte|bi|anomal[ií]a|win rate|estad[ií]stica/i, label: "Ir a Reportes BI", href: "/reportes" },
+  { keywords: /personaliz|campo.*personalizado|etapa.*pipeline|sin c[oó]digo/i, label: "Ir a Personalización y Blueprint", href: "/personalizacion" },
   { keywords: /kanban|embudo|pipeline|venta|oportunidad/i, label: "Ir a Ventas · Kanban", href: "/embudo" },
-  { keywords: /contacto|cliente|excel|csv|importar/i, label: "Ir a Contactos", href: "/clientes" },
+  { keywords: /contacto|cliente|lead|excel|csv|importar|convertir/i, label: "Ir a Contactos y Leads", href: "/clientes" },
   { keywords: /aviso|alerta|vendedor|pausa/i, label: "Ir a Avisos al vendedor", href: "/avisos" },
-  { keywords: /agenda|cita|reporte|tarea/i, label: "Ir a Agenda y reportes", href: "/agenda" },
+  { keywords: /agenda|cita|tarea/i, label: "Ir a Agenda y tareas", href: "/agenda" },
   { keywords: /regla|automatiz|bot|agente|simulador/i, label: "Ir a Agente IA y reglas", href: "/automatizaciones" },
-  { keywords: /conexi|logo|equipo|vendedor|usuario|respaldo|backup|smtp|token|webhook|empresa/i, label: "Ir a Conexiones y empresa", href: "/configuracion" },
+  { keywords: /conexi|logo|equipo|vendedor|usuario|respaldo|backup|smtp|meta|whatsapp|empresa/i, label: "Ir a Conexiones y empresa", href: "/configuracion" },
   { keywords: /manual|gu[ií]a|pdf|ayuda/i, label: "Abrir Manual de Uso", href: "/manual" },
 ];
 

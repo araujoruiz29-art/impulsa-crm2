@@ -139,7 +139,17 @@ export default function ConfiguracionPage() {
       const qTab = qs.get("tab");
       const metaOk = qs.get("meta_connected");
       const metaErr = qs.get("meta_error");
-      if (qTab === "meta") setTab("meta");
+      if (
+        qTab === "company" ||
+        qTab === "email" ||
+        qTab === "meta" ||
+        qTab === "ai" ||
+        qTab === "team" ||
+        qTab === "vanguardia" ||
+        qTab === "backup"
+      ) {
+        setTab(qTab);
+      }
       if (metaOk) setStatusMsg(`✅ Meta conectado en 1 clic · ${metaOk}`);
       if (metaErr) setStatusMsg(`❌ Error Meta OAuth: ${metaErr}`);
       if (qTab || metaOk || metaErr) {
@@ -279,7 +289,7 @@ export default function ConfiguracionPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Configuración, Integraciones y Respaldos</h1>
         <p className="text-sm text-slate-500">
-          Conecta tu correo corporativo (SMTP/IMAP), Meta Cloud API (WhatsApp, Messenger, IG, Lead Ads), Agente de IA y los datos de tu Factura Proforma.
+          Conecta WhatsApp, Messenger e Instagram en 1 clic, correo corporativo, Agente de IA, equipo de ventas y datos de tu empresa.
         </p>
       </div>
 
@@ -776,10 +786,10 @@ export default function ConfiguracionPage() {
           <div className="space-y-5 text-sm">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Meta Cloud API Oficial (WhatsApp Business + Messenger + Instagram + Lead Ads)
+                WhatsApp Business, Messenger, Instagram y Meta Ads
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Tu CRM ya expone el Webhook oficial listo para recibir mensajes de WhatsApp, Messenger, Instagram y formularios de Meta Ads.
+                Conecta todos tus canales de Meta en 1 clic: el CRM configura automáticamente permisos, tokens permanentes y webhooks.
               </p>
             </div>
 

@@ -142,9 +142,9 @@ export async function GET() {
     const onboardingSteps = [
       {
         id: "whatsapp",
-        label: "1. Conectar WhatsApp (Meta Cloud API)",
+        label: "1. Conectar WhatsApp y Redes (1 clic)",
         done: connections.whatsappConnected,
-        href: "/configuracion",
+        href: "/configuracion?tab=meta",
       },
       {
         id: "docs",

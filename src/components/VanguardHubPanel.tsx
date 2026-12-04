@@ -612,7 +612,7 @@ export function VanguardHubPanel({
               </span>
             </div>
             <p className="text-slate-600 mt-0.5">
-              Recibe y realiza llamadas de voz por WhatsApp directo en el navegador, con grabación y resumen IA automático. En Meta Developers → WhatsApp → Webhooks recuerda suscribir el campo <code>calls</code>.
+              Recibe y realiza llamadas de voz por WhatsApp directo en el navegador, con grabación y resumen IA automático.
             </p>
           </div>
           <div className="flex items-center gap-2">

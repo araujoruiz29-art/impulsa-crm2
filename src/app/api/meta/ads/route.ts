@@ -86,7 +86,7 @@ export async function GET() {
         adAccountId: adAccountId || "",
         currency: company.defaultCurrency || "CRC",
         warning:
-          "Agrega tu Meta Ad Account ID (ej. act_808438614331546) y un Token con permisos ads_read y ads_management en Conexiones y empresa → Meta Cloud API para ver, crear y pausar/activar tus campañas de Facebook e Instagram aquí.",
+          "Conecta tu cuenta en Conexiones y empresa → Meta Cloud API & WhatsApp («Conectar con Meta (1 clic)») y verifica tu Meta Ad Account ID (ej. act_123456789) para ver, crear y pausar/activar tus campañas de Facebook e Instagram aquí.",
         adCampaigns: [] as MetaAdCampaign[],
         crmAttribution,
       });
@@ -248,7 +248,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "Primero guarda tu Meta Ad Account ID (ej. act_808438614331546) y tu Token con permiso ads_management en Conexiones y empresa → Meta Cloud API.",
+              "Conecta primero tu cuenta en Conexiones y empresa → Meta Cloud API & WhatsApp («Conectar con Meta (1 clic)») con tu Meta Ad Account ID (ej. act_123456789).",
           },
           { status: 400 }
         );

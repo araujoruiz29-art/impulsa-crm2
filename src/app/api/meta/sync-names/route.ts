@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Falta configurar el Token de Página de Meta en Conexiones y empresa.",
+          error: "Conecta Facebook/Instagram desde Conexiones y empresa → «Conectar con Meta (1 clic)».",
         },
         { status: 400 }
       );

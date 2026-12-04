@@ -25,7 +25,7 @@ export async function GET() {
         {
           templates: [],
           warning:
-            "Falta configurar el Token Permanente y el WABA ID en Conexiones y empresa → Meta Cloud API.",
+            "Conecta tu WhatsApp Business desde Conexiones y empresa → Meta Cloud API & WhatsApp («Conectar con Meta (1 clic)») para ver tus plantillas aprobadas.",
         },
         { status: 200 }
       );

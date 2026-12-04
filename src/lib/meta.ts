@@ -150,9 +150,9 @@ export async function sendMetaSocialMessage(input: SendMetaSocialInput) {
       ok: true,
       simulated: true,
       externalMessageId: `sim-${input.channel.toLowerCase()}-${Date.now()}`,
-      info: `Falta configurar Token de Página y ${
-        input.channel === "INSTAGRAM" ? "Instagram Account ID / Page ID" : "Facebook Page ID"
-      }: guardado en modo simulador.`,
+      info: `Conecta ${
+        input.channel === "INSTAGRAM" ? "Instagram" : "Facebook Messenger"
+      } en Conexiones y empresa → «Conectar con Meta (1 clic)»: guardado en modo simulador.`,
     };
   }
 
@@ -565,7 +565,7 @@ export async function configureWhatsAppCallingSettings(opts: {
   if (!cfg.metaAccessToken || !cfg.metaPhoneNumberId) {
     return {
       ok: false,
-      error: "Conecta primero tu Token Permanente y Phone Number ID de WhatsApp Cloud API.",
+      error: "Conecta primero WhatsApp Business en Conexiones y empresa → «Conectar con Meta (1 clic)».",
     };
   }
   try {

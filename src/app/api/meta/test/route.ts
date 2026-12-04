@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
           {
             ok: false,
             error:
-              "Primero pega tu Facebook Page ID (o Instagram Account ID) y el Token de Página (o Token Permanente) y guarda.",
+              "Conecta primero tu Página de Facebook e Instagram usando el botón «Conectar con Meta (1 clic)».",
           },
           { status: 400 }
         );
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     if (!cfg.metaAccessToken || !cfg.metaPhoneNumberId) {
       return NextResponse.json(
-        { ok: false, error: "Primero pega tu Token de Acceso y tu WhatsApp Phone Number ID y guarda." },
+        { ok: false, error: "Conecta primero tu WhatsApp Business usando el botón «Conectar con Meta (1 clic)»." },
         { status: 400 }
       );
     }
@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
       const to = normalizeCRPhone(String(body.to || ""));
       if (!to) {
         return NextResponse.json(
-          { ok: false, error: "Ingresa un número destino válido (ej. 8449-1975 o 50684491975)." },
+          { ok: false, error: "Ingresa un número destino válido (ej. 8888-8888 o 50688888888)." },
           { status: 400 }
         );
       }

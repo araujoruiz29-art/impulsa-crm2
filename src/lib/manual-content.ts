@@ -24,7 +24,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     group: "NAVEGACIÓN GENERAL",
     summary:
       "Es la estructura principal de impulsa CRM. Desde aquí cambias de módulo, buscas contactos, revisas el estado de tus integraciones y cambias entre empresas si manejas más de un negocio.",
-    tip: "Cada empresa creada desde el selector superior (o registrada desde /login?mode=register) es 100% independiente y privada: tiene sus propios contactos, proformas PDF, correos, WhatsApp, catálogo y Agente de IA.",
+    tip: "Cada empresa habilitada por el administrador de la plataforma desde /admin es 100% independiente y privada: tiene sus propios contactos, proformas PDF, correos, WhatsApp, catálogo y Agente de IA.",
     buttons: [
       {
         control: "Buscar contacto o proforma...",
@@ -32,28 +32,16 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         purpose: "Buscador rápido para ir directo al directorio de clientes.",
       },
       {
-        control: "Insignias de estado (BD / WA / Mail / IA)",
-        location: "Menú izquierdo (abajo)",
+        control: "Menú de Empresa, Estado (BD / WA / Mail / IA) y Cerrar sesión",
+        location: "Barra superior derecha (selector de empresa)",
         purpose:
-          "Muestran si la base de datos, WhatsApp Business, Correo SMTP/IMAP y Gemini IA están activos. Al hacer clic te llevan directo a Conexiones y empresa.",
+          "Permite cambiar entre tus empresas asignadas, ver tu plan activo e insignias de estado (BD, WhatsApp, Correo e IA) y cerrar sesión de forma segura.",
       },
       {
         control: "Manual de Uso",
         location: "Menú izquierdo (sección IA y Sistema)",
         purpose:
-          "Abre esta guía completa con 2 pestañas (Manual de Uso y Manual Interno de Conexiones) lista para imprimir o guardar como PDF.",
-      },
-      {
-        control: "Cerrar sesión (ícono puerta)",
-        location: "Esquina inferior izquierda",
-        purpose:
-          "Cierra tu sesión segura en el navegador. Úsalo si accedes desde una computadora compartida.",
-      },
-      {
-        control: "Selector de Empresa (Mi Empresa ▾)",
-        location: "Barra superior derecha",
-        purpose:
-          "Permite cambiar entre tus empresas registradas o crear una nueva empresa independiente con el botón «+ Crear nueva empresa».",
+          "Abre esta guía completa con 3 pestañas (Inicio Rápido, Guía por Módulo y Conexiones Actuales) lista para imprimir o guardar como PDF.",
       },
       {
         control: "🔥 Ember IA · Agente de Ayuda (botón flotante)",
@@ -77,7 +65,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     group: "TU ESPACIO",
     summary:
       "Vista ejecutiva en tiempo real del negocio: monto en negociación, proformas enviadas y ganadas, mensajes sin leer, avisos de compra urgentes y tareas del día. Excluye automáticamente contactos marcados como Compañero/Agente o Proveedor (Sin IA) para que tus métricas reflejen solo clientes reales.",
-    tip: "Es la primera pantalla que conviene revisar cada mañana: en menos de 1 minuto ves si hay clientes listos para comprar o mensajes pendientes. La tarjeta de «Puesta en marcha» se oculta sola en cuanto WhatsApp y Correo están conectados.",
+    tip: "Es la primera pantalla que conviene revisar cada mañana: en menos de 1 minuto ves si hay clientes listos para comprar, mensajes pendientes o pasos restantes en «Puesta en marcha (5 pasos)».",
     buttons: [
       {
         control: "Actualizar",
@@ -115,7 +103,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     route: "/bandeja",
     group: "TU ESPACIO",
     summary:
-      "Centraliza en una sola pantalla todos los mensajes entrantes y salientes de WhatsApp Business (+506 8449-1975), Correo Corporativo (ventas@ y uniformes@), Messenger e Instagram, asistidos por el Agente de IA. Unifica automáticamente hilos del mismo número de WhatsApp para evitar chats duplicados.",
+      "Centraliza en una sola pantalla todos los mensajes entrantes y salientes de WhatsApp Business, Correo Corporativo multi-cuenta, Messenger e Instagram, asistidos por el Agente de IA. Unifica automáticamente hilos del mismo número de WhatsApp para evitar chats duplicados.",
     tip: "Si activas «🆕 IA: Solo Clientes Nuevos», el bot atenderá únicamente a prospectos nuevos (etapa Nuevo Lead) sin intervenir en clientes existentes. Y para compañeros de trabajo o agentes, toca «👥 Compañero · Sin IA» una sola vez para apagarles la IA para siempre.",
     buttons: [
       {
@@ -164,7 +152,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         control: "Pestañas separadas por canal y correo + «Acomodar conexiones»",
         location: "Debajo del encabezado",
         purpose:
-          "Separa automáticamente cada buzón corporativo en su propia bandeja (ej. ventas@ y uniformes@ por separado, nunca revueltos) junto a WhatsApp, Messenger e Instagram. Con «Acomodar conexiones» puedes reordenar (← / →) u ocultar canales que no uses.",
+          "Separa automáticamente cada buzón corporativo en su propia bandeja (ej. ventas@ y soporte@ por separado, nunca revueltos) junto a WhatsApp, Messenger e Instagram. Con «Acomodar conexiones» puedes reordenar (← / →) u ocultar canales que no uses.",
       },
       {
         control: "Tomar control (👤 AGENTE) / Devolver al bot (🤖)",
@@ -425,7 +413,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         control: "Enviar por Correo (✉️)",
         location: "Columna «Acciones Rápidas»",
         purpose:
-          "Abre la ventana de envío SMTP: eliges si enviar desde ventas@ o uniformes@, editas el texto y el sistema adjunta el PDF automáticamente.",
+          "Abre la ventana de envío SMTP: eliges desde cuál cuenta corporativa enviar, editas el texto y el sistema adjunta el PDF automáticamente.",
       },
       {
         control: "Enviar por WhatsApp (💬)",
@@ -657,13 +645,13 @@ export const MANUAL_SECTIONS: ManualSection[] = [
         control: "Pestaña 2 · Correo SMTP / IMAP",
         location: "Segunda pestaña",
         purpose:
-          "Administra múltiples correos corporativos (ventas@ y uniformes@). Incluye botones para Agregar cuenta, Guardar, Probar conexión SMTP/IMAP, Sincronizar bandeja y marcar cuenta Predeterminada.",
+          "Administra múltiples correos corporativos (ej. ventas@ y soporte@). Incluye botones para Agregar cuenta, Guardar, Probar conexión SMTP/IMAP, Sincronizar bandeja y marcar cuenta Predeterminada.",
       },
       {
-        control: "Pestaña 3 · Meta Cloud API, Messenger, Instagram y Meta Ads",
+        control: "Pestaña 3 · Meta Cloud API & WhatsApp (Conexión en 1 clic)",
         location: "Tercera pestaña",
         purpose:
-          "URL del Webhook universal (con Copiar), Token Permanente, Phone Number ID, WABA ID, Meta Ad Account ID (act_...) y bloque dedicado de Facebook Messenger e Instagram Direct (Page ID, IG ID auto-detectado, Token de Página y botón «Verificar Messenger e Instagram»).",
+          "Botón «Conectar con Meta (1 clic)» para vincular automáticamente WhatsApp Business, Facebook Messenger e Instagram Direct sin copiar tokens ni webhooks a mano, más botones de verificación y envío de prueba (con sección Avanzada/Manual colapsable solo para casos especiales).",
       },
       {
         control: "Pestaña 4 · Agente de IA",
@@ -821,7 +809,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       },
       {
         control: "Sitio Web del Hotel (/hotel/[id]) y Webchat Ember (/hotel-widget/[id])",
-        location: "Pie del menú lateral (Modo Hotel)",
+        location: "Menú superior de empresa / Habitaciones (Modo Hotel)",
         purpose:
           "Micro-sitio público y asistente IA multilingüe (ES/EN/PT/FR) que cotiza estadías reales y registra reservas directo en Bandeja, Kanban y Alertas de Recepción.",
       },
@@ -867,7 +855,7 @@ export const DAILY_ROUTINE = [
   {
     step: "2. Sincronizar Correos y Controlar la IA en Bandeja",
     detail:
-      "En «Conversaciones», haz clic en «Sincronizar Correo IMAP» para traer correos de ventas@ y uniformes@. Verifica si prefieres «🆕 IA: Solo Clientes Nuevos» activo, y marca cualquier compañero o agente con «👥 Compañero · Sin IA» para que el bot nunca le responda.",
+      "En «Conversaciones», haz clic en «Sincronizar Correo IMAP» para traer tus correos corporativos. Verifica si prefieres «🆕 IA: Solo Clientes Nuevos» activo, y marca cualquier compañero o agente con «👥 Compañero · Sin IA» para que el bot nunca le responda.",
   },
   {
     step: "3. Emitir y Enviar Proformas PDF",

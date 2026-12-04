@@ -1188,7 +1188,7 @@ export default function CampanasPage() {
               </div>
             ) : (
               <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                No se encontraron campañas publicitarias en esta cuenta todavía. Conecta tu <strong>Meta Ad Account ID</strong> en <em>Conexiones y empresa → Meta Cloud API</em> o crea tu primer anuncio con el botón superior.
+                No se encontraron campañas publicitarias en esta cuenta todavía. Conecta Meta en <em>Conexiones y empresa → Meta Cloud API &amp; WhatsApp</em> (1 clic) o crea tu primer anuncio con el botón superior.
               </div>
             )}
           </div>
@@ -1418,7 +1418,7 @@ export default function CampanasPage() {
                 {creatingAdCamp ? "Creando en Meta Ads..." : "🚀 Crear Campaña (Pausada) en Meta Ads"}
               </button>
               <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-950">
-                <strong>💬 Extra activado:</strong> Si suscribes los campos <code>feed</code> (Page) y <code>comments</code> (Instagram) en tu Webhook, la IA también responde automáticamente los comentarios de <em>&ldquo;Precio&rdquo;</em> y <em>&ldquo;Ubicación&rdquo;</em> enviando DM privado al instante.
+                <strong>💬 Extra activado:</strong> Al conectar Meta en 1 clic, la IA también responde automáticamente los comentarios de <em>&ldquo;Precio&rdquo;</em> y <em>&ldquo;Ubicación&rdquo;</em> en Facebook e Instagram enviando un DM privado al instante.
               </div>
             </form>
           </div>

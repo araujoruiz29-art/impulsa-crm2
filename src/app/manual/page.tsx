@@ -262,7 +262,7 @@ const CONNECTIONS: ConnectionGuide[] = [
     ],
     portalLabel: "Contraseñas de aplicación Google",
     portalUrl: "https://myaccount.google.com/apppasswords",
-    appHref: "/configuracion",
+    appHref: "/configuracion?tab=email",
     appLabel: "Ir a Correo SMTP/IMAP",
   },
   {
@@ -281,7 +281,7 @@ const CONNECTIONS: ConnectionGuide[] = [
     ],
     portalLabel: "Obtener API Key en Google AI Studio",
     portalUrl: "https://aistudio.google.com/apikey",
-    appHref: "/configuracion",
+    appHref: "/configuracion?tab=ai",
     appLabel: "Ir a Agente de IA",
   },
   {
