@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCompanySettings, prisma } from "@/lib/prisma";
 import { getActiveWorkspaceId } from "@/lib/workspace";
 
-export const QUICK_REPLIES_DOC_TITLE = "__QUICK_REPLIES__";
-export const QUICK_REPLIES_CATEGORY = "__SYSTEM_QUICK_REPLIES__";
+const QUICK_REPLIES_DOC_TITLE = "__QUICK_REPLIES__";
+const QUICK_REPLIES_CATEGORY = "__SYSTEM_QUICK_REPLIES__";
 
-export interface QuickReplyItem {
+interface QuickReplyItem {
   id: string;
   cmd: string;
   label: string;
